@@ -17,6 +17,7 @@ import { useApp } from '../AppContext';
 import { useToast } from '../components/useToast';
 import { Card } from '../components/Card';
 import { Icon } from '../components/Icon';
+import { NoticeMarkdown } from '../components/NoticeMarkdown';
 import { LangSwitch } from '../components/LangSwitch';
 
 export function S13Privacy() {
@@ -70,7 +71,7 @@ export function S13Privacy() {
           </span>
           <h1 className="screen-title" style={{ margin: 0 }}>{t('title.privacy')}</h1>
         </div>
-        <p style={{ whiteSpace: 'pre-line', margin: 0 }}>{t(aiEnabled() ? 'notice.bodyV2' : 'notice.body')}</p>
+        <NoticeMarkdown text={t('notice.bodyV2')} />
       </Card>
       {consentDate && <p className="hint">{t('notice.consentDate', { date: consentDate })}</p>}
       <p className="hint">{t('notice.deleteAll')}</p>

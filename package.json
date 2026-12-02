@@ -23,6 +23,7 @@
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^6.3.0",
+    "canvas": "^3.2.3",
     "jsdom": "^29.1.1",
     "oxlint": "^1.94.0",
     "pg": "^8.23.1",

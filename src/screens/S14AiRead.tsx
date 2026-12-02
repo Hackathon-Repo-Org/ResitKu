@@ -96,15 +96,15 @@ export function S14AiRead() {
             <span className="tile-icon" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
               <Icon name="info" size={22} />
             </span>
-            <strong>{t('btn.useAi')}</strong>
+            <strong>{t('btn.aiExtract')}</strong>
           </div>
-          <p style={{ margin: 0 }}>{t('msg.aiConsentBody')}</p>
+          <p style={{ margin: 0 }}>{t('msg.aiConsentPrompt')}</p>
           <div className="row" style={{ marginTop: 12 }}>
             <Button variant="primary" onClick={() => void agree()} busy={busy}>
-              {t('btn.agree')}
+              {t('btn.aiYes')}
             </Button>
             <Button variant="outline" onClick={decline}>
-              {t('btn.decline')}
+              {t('btn.aiNo')}
             </Button>
           </div>
         </Card>
@@ -113,9 +113,14 @@ export function S14AiRead() {
       {phase === 'reading' && (
         <>
           {photo && (
-            <div className="photo-frame">
-              <img src={photo.objectUrl} alt={t('title.receipt')} />
-            </div>
+            <>
+              <div className="photo-frame">
+                <img src={photo.objectUrl} alt={t('title.receipt')} />
+              </div>
+              <p className="hint" style={{ textAlign: 'center', margin: 0 }}>
+                {t('hint.aiSensitive')}
+              </p>
+            </>
           )}
           <Card>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

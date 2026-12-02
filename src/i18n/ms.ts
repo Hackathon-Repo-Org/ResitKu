@@ -143,17 +143,26 @@ export const ms: Record<string, string> = {
   'msg.resitSaved': 'Resit disimpan',
 
 
-  // AI receipt reading (TASK-048, §8.8)
+  // AI receipt reading (TASK-048, §8.8; FQ-030: exact §13.4 text)
   'msg.aiReading': 'Sedang membaca resit…',
   'msg.aiFailed': 'Bacaan AI tidak berjaya. Isi secara manual.',
-  'btn.useAi': 'Guna AI?',
-  'msg.aiConsentBody': 'Gambar resit akan dihantar ke perkhidmatan AI untuk dibaca. Butiran yang dicadangkan akan diisi supaya anda boleh semak. Anda boleh tarik balik kebenaran ini pada bila-bila masa di halaman Privasi.',
+  'btn.aiExtract': 'Ekstrak resit',
   'label.aiPermission': 'Kebenaran AI',
+  'label.aiStateOn': 'AI: Dibenarkan',
+  'label.aiStateOff': 'AI: Tidak dibenarkan',
+  'btn.aiAllow': 'Benarkan AI',
+  'btn.aiWithdraw': 'Tarik balik kebenaran',
+  'msg.aiConsentPrompt': 'Ekstrak resit dengan AI? Gambar resit ini akan dihantar kepada ILMU oleh YTL AI Labs untuk mengekstrak pembekal, tarikh dan jumlah. Anda akan semak dulu sebelum simpan. Tiada gambar dihantar jika anda pilih Tidak. Jangan ekstrak resit yang menunjukkan nama penuh, nombor telefon, alamat atau butiran bank. Anda boleh ubah pilihan ini di Privasi.',
+  'btn.aiYes': 'Ya, benarkan',
+  'btn.aiNo': 'Tidak, isi sendiri',
+  'hint.aiSensitive': 'Hanya ekstrak resit yang tidak sensitif',
   'tag.aiCheck': 'Sila semak',
   'hint.aiMissing': 'Maklumat tiada pada resit, sila isi',
   'warn.aiTotalMismatch': 'Jumlah tidak sepadan, sila semak',
   'label.aiToggle': 'Baca resit dengan AI',
-  'notice.bodyV2': 'Aplikasi ini menyimpan: e-mel log masuk anda, rekod jualan dan perbelanjaan yang anda masukkan, gambar resit yang anda ambil, dan pilihan persetujuan anda. Data disimpan di pelayan awan (Supabase, Singapura). Hanya akaun anda boleh melihat rekod anda; pasukan pembangun boleh mengakses data hanya untuk tujuan teknikal. Jika anda bersetuju, gambar resit yang anda pilih akan dihantar kepada perkhidmatan AI untuk membaca butiran (nama pembekal, tarikh, jumlah) dan mencadangkannya supaya anda boleh semak dan simpan. Gambar tidak dihantar kepada mana-mana perkhidmatan AI tanpa kebenaran anda. Aplikasi ini bukan perkhidmatan e-Invois dan bukan nasihat cukai. Simpan resit kertas asal anda. Anda boleh padam mana-mana rekod pada bila-bila masa. Untuk padam semua data, hubungi pasukan.',
+  'btn.requestDeleteAll': 'Minta padam semua data',
+  'msg.confirmRequestDelete': 'Minta pasukan memadam akaun, rekod dan gambar anda dalam masa 7 hari?',
+  'msg.requestSent': 'Permintaan dihantar. Pasukan akan memadam data anda dalam masa 7 hari.',
 
   // Screen titles
   'title.login': 'ResitKu',
@@ -170,6 +179,7 @@ export const ms: Record<string, string> = {
   'notice.title': 'Notis privasi',
   'notice.body':
     'Aplikasi ini menyimpan: e-mel log masuk anda, rekod jualan dan perbelanjaan yang anda masukkan, gambar resit yang anda ambil, dan pilihan persetujuan anda. Data disimpan di pelayan awan (Supabase, Singapura). Hanya akaun anda boleh melihat rekod anda; pasukan pembangun boleh mengakses data hanya untuk tujuan teknikal. Gambar tidak dihantar kepada mana-mana perkhidmatan AI. Aplikasi ini bukan perkhidmatan e-Invois dan bukan nasihat cukai. Simpan resit kertas asal anda. Anda boleh padam mana-mana rekod pada bila-bila masa. Untuk padam semua data, hubungi pasukan.',
+  'notice.bodyV2': '**Notis privasi ResitKu** (versi 2)\n*ResitKu ialah prototaip untuk Ilmucode Jom Bina Hackathon. Pengekstrakan gambar resit dilakukan oleh model ILMU oleh YTL AI Labs.*\n\n**1. Siapa kami**\nResitKu dibina oleh pasukan pelajar ResitKu untuk Ilmucode Jom Bina Hackathon. Kami bertanggungjawab ke atas data anda dalam aplikasi ini. Untuk sebarang permintaan, gunakan butang **Minta padam semua data** di **Privasi**, atau hubungi ahli pasukan yang memperkenalkan aplikasi ini kepada anda.\n\n**2. Data yang disimpan**\n- E-mel log masuk anda\n- Resit pembekal yang anda simpan: gambar resit, tarikh, nama pembekal, jumlah, cukai dan kategori\n- Rekod jualan dan senarai pencuci mulut anda\n- Nama perniagaan (jika anda isi, untuk resit jualan)\n- Pilihan persetujuan anda (notis ini dan kebenaran AI) dan tarikhnya\n- Rekod penggunaan AI: masa, berjaya atau gagal, tempoh. **Tiada gambar atau teks resit disimpan dalam rekod ini.**\n\nKami tidak meminta No. IC, TIN, alamat, butiran bank atau butiran pembeli.\n\n**3. Siapa yang memproses data anda**\n|Siapa|Apa yang mereka lakukan|Data yang mereka terima|\n|Pasukan ResitKu|Membina dan menjaga aplikasi. Boleh mengakses data hanya untuk membaiki masalah teknikal|Semua data di atas, hanya bila perlu|\n|Supabase (pelayan di Singapura)|Menyimpan akaun, rekod dan gambar resit anda|Semua data di atas|\n|Model ILMU oleh YTL AI Labs (api.ilmu.ai)|Mengekstrak butiran resit daripada gambar, hanya jika anda benarkan AI|Hanya gambar resit yang anda pilih untuk diekstrak|\n|Amazon Web Services (AWS, Singapura)|Menghantar halaman aplikasi, dan menghantar gambar yang anda pilih kepada model ILMU|Alamat IP dan maklumat pelayar biasa; gambar yang anda pilih hanya semasa diproses (tidak disimpan)|\n\n**4. AI (Ekstrak resit)**\n- Gambar dihantar kepada ILMU hanya selepas anda tekan **Ya** pada soalan kebenaran AI.\n- AI hanya mencadangkan butiran. Anda semak dan tekan Simpan sendiri. AI tidak menyimpan, mengubah atau memadam rekod anda.\n- Anda boleh tarik balik kebenaran AI pada bila-bila masa di **Privasi**. Selepas itu, tiada gambar dihantar kepada AI.\n- **Kami belum dapat mengesahkan** berapa lama YTL AI Labs menyimpan gambar yang dihantar, atau sama ada ia digunakan untuk tujuan lain. Penggunaan ILMU tertakluk kepada terma YTL AI Labs. Jika anda tidak mahu gambar dihantar, pilih **Tidak**. Aplikasi tetap berfungsi sepenuhnya tanpa AI.\n- **Pilih resit yang tidak sensitif sahaja untuk diekstrak.** Elakkan resit yang menunjukkan nama penuh, nombor telefon, alamat, No. IC atau butiran bank. Untuk resit seperti itu, pilih **Tidak, isi sendiri**.\n- Sebelum dihantar, gambar dikecilkan dan maklumat tersembunyi dalam fail gambar (seperti lokasi GPS dan model telefon) dibuang.\n\n**5. Pilihan dan hak anda**\n- Anda boleh padam mana-mana resit atau jualan pada bila-bila masa. Gambar resit dipadam bersama.\n- Untuk padam akaun dan semua data, tekan **Minta padam semua data** di **Privasi**. Pasukan akan memadam akaun, rekod dan gambar anda dalam masa 7 hari.\n- Anda boleh baca notis ini semula di **Privasi**.\n\n**6. Penting**\n- Aplikasi ini bukan perkhidmatan e-Invois dan bukan nasihat cukai. Untuk soalan cukai, hubungi LHDN atau penasihat cukai.\n- Simpan resit kertas asal anda.\n\nDengan menekan **Setuju**, anda bersetuju data anda disimpan dan diproses seperti di atas. Kebenaran AI akan ditanya secara berasingan.',
   'notice.consentDate': 'Anda bersetuju pada: {date}',
   'notice.deleteAll': 'Untuk padam semua data, hubungi pasukan.',
 

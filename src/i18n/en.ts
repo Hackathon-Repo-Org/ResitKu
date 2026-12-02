@@ -142,17 +142,26 @@ export const en: Record<string, string> = {
   'msg.resitSaved': 'Receipt saved',
 
 
-  // AI receipt reading (TASK-048, §8.8)
+  // AI receipt reading (TASK-048, §8.8; FQ-030: exact §13.4 text)
   'msg.aiReading': 'Reading the receipt…',
   'msg.aiFailed': 'AI reading failed. Please fill in manually.',
-  'btn.useAi': 'Use AI?',
-  'msg.aiConsentBody': 'The receipt photo will be sent to an AI service to be read. The suggested details will be filled in for you to check. You can withdraw this permission at any time on the Privacy page.',
+  'btn.aiExtract': 'Extract receipt',
   'label.aiPermission': 'AI permission',
+  'label.aiStateOn': 'AI: Allowed',
+  'label.aiStateOff': 'AI: Not allowed',
+  'btn.aiAllow': 'Allow AI',
+  'btn.aiWithdraw': 'Withdraw permission',
+  'msg.aiConsentPrompt': 'Extract this receipt with AI? This receipt photo will be sent to ILMU by YTL AI Labs to extract the supplier, date and total. You check everything before saving. No photo is sent if you choose No. Do not extract receipts that show a full name, phone number, address or bank details. You can change this in Privacy.',
+  'btn.aiYes': 'Yes, allow',
+  'btn.aiNo': "No, I'll type it",
+  'hint.aiSensitive': 'Only extract non-sensitive receipts',
   'tag.aiCheck': 'Please check',
   'hint.aiMissing': 'Not on the receipt, please fill in',
   'warn.aiTotalMismatch': 'Total does not match, please check',
   'label.aiToggle': 'Read receipts with AI',
-  'notice.bodyV2': 'This app stores your login email, the sales and expense records you enter, the receipt photos you take, and your consent choice. Data is kept on a cloud server (Supabase, Singapore). Only your account can see your records; the development team can access data for technical purposes only. If you agree, receipt photos you choose will be sent to an AI service to read the details (supplier name, date, total) and suggest them for you to check and save. Photos are not sent to any AI service without your permission. This app is not an e-Invoice service and not tax advice. Keep your paper originals. You can delete any record at any time. To delete all your data, contact the team.',
+  'btn.requestDeleteAll': 'Request deletion of all data',
+  'msg.confirmRequestDelete': 'Ask the team to delete your account, records and photos within 7 days?',
+  'msg.requestSent': 'Request sent. The team will delete your data within 7 days.',
 
   // Screen titles
   'title.login': 'ResitKu',
@@ -169,6 +178,7 @@ export const en: Record<string, string> = {
   'notice.title': 'Privacy notice',
   'notice.body':
     'This app stores your login email, the sales and expense records you enter, the receipt photos you take, and your consent choice. Data is kept on a cloud server (Supabase, Singapore). Only your account can see your records; the development team can access data for technical purposes only. Photos are not sent to any AI service. This app is not an e-Invoice service and not tax advice. Keep your paper originals. You can delete any record at any time. To delete all your data, contact the team.',
+  'notice.bodyV2': '**ResitKu privacy notice** (version 2)\n*ResitKu is a prototype for the Ilmucode Jom Bina Hackathon. Receipt photo extraction is done by the ILMU model by YTL AI Labs.*\n\n**1. Who we are**\nResitKu is built by the ResitKu student team for the Ilmucode Jom Bina Hackathon. We are responsible for your data in this app. For any request, use the **Request deletion of all data** button in **Privacy**, or contact the team member who introduced this app to you.\n\n**2. What we store**\n- Your login email\n- Supplier receipts you save: receipt photo, date, supplier name, total, tax and category\n- Your sales records and dessert list\n- Business name (if you enter it, for sales resits)\n- Your consent choices (this notice and AI permission) and their dates\n- AI usage records: time, success or failure, duration. **No photo or receipt text is kept in these records.**\n\nWe never ask for IC number, TIN, address, bank details or buyer details.\n\n**3. Who processes your data**\n|Who|What they do|Data they receive|\n|ResitKu team|Builds and maintains the app. Accesses data only to fix technical problems|All of the above, only when needed|\n|Supabase (servers in Singapore)|Stores your account, records and receipt photos|All of the above|\n|ILMU model by YTL AI Labs (api.ilmu.ai)|Extracts receipt details from a photo, only if you allow AI|Only the receipt photo you choose to extract|\n|Amazon Web Services (AWS, Singapore)|Delivers the app pages, and passes the photo you choose to the ILMU model|Your IP address and normal browser information; the photo you choose only while it is processed (not stored)|\n\n**4. AI (Extract receipt)**\n- A photo is sent to ILMU only after you tap **Yes** on the AI permission question.\n- AI only suggests details. You check them and tap Save yourself. AI never saves, changes or deletes your records.\n- You can withdraw AI permission at any time in **Privacy**. After that, no photos are sent to AI.\n- **We have not been able to confirm** how long YTL AI Labs keeps photos sent to it, or whether they are used for other purposes. Use of ILMU is subject to YTL AI Labs terms. If you do not want photos sent, choose **No**. The app works fully without AI.\n- **Only extract receipts that are not sensitive.** Avoid receipts that show a full name, phone number, address, IC number or bank details. For those, choose **No, I\'ll type it**.\n- Before sending, the photo is made smaller and hidden file information (such as GPS location and phone model) is removed.\n\n**5. Your choices and rights**\n- You can delete any receipt or sale at any time. The receipt photo is deleted with it.\n- To delete your account and all data, tap **Request deletion of all data** in **Privacy**. The team will delete your account, records and photos within 7 days.\n- You can read this notice again in **Privacy**.\n\n**6. Important**\n- This app is not an e-Invoice service and not tax advice. For tax questions, contact LHDN or a tax adviser.\n- Keep your paper receipts.\n\nBy tapping **Agree**, you agree that your data is stored and processed as described above. AI permission is asked separately.',
   'notice.consentDate': 'You agreed on: {date}',
   'notice.deleteAll': 'To delete all your data, contact the team.',
 

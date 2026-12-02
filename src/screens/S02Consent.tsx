@@ -9,6 +9,7 @@ import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Icon } from '../components/Icon';
+import { NoticeMarkdown } from '../components/NoticeMarkdown';
 import { useApp } from '../AppContext';
 
 export function S02Consent() {
@@ -40,7 +41,7 @@ export function S02Consent() {
           </span>
           <h1 className="screen-title" style={{ margin: 0 }}>{t('notice.title')}</h1>
         </div>
-        <p style={{ whiteSpace: 'pre-line', margin: 0 }}>{t('notice.body')}</p>
+        <NoticeMarkdown text={t('notice.bodyV2')} />
       </Card>
       {error && <p className="error-text">{error}</p>}
       <Button variant="primary" onClick={() => choose('agree')} busy={busy}>
