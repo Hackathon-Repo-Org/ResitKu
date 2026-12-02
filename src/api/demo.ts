@@ -20,8 +20,51 @@ export async function startDemo(): Promise<Result<null>> {
     if (signInErr) throw new Error(signInErr.message);
     const { error: rpcErr } = await supabase.rpc('seed_demo_data');
     if (rpcErr) throw new Error(rpcErr.message);
+
+    // FQ-010: the seeded no-total receipt has photo_path set but no object.
+    // Upload the public sample receipt there so the demo receipt view shows a
+    // real photo. Best-effort: a failure here must not block the demo itself.
+    await uploadDemoPhoto().catch(() => undefined);
     return null;
   });
+}
+
+// Find the demo receipt that has a photo path but no total and upload the
+// bundled sample-receipt.jpg to its paths (same object for full and thumb).
+async function uploadDemoPhoto(): Promise<void> {
+  const uid = (await supabase.auth.getUser()).data.user?.id;
+  if (!uid) return;
+
+  const { data: rows, error } = await supabase
+    .from('receipts')
+    .select('id, photo_path, thumb_path')
+    .eq('user_id', uid)
+    .is('total_sen', null)
+    .not('photo_path', 'is', null)
+    .limit(1);
+  if (error || !rows || rows.length === 0) return;
+
+  const receipt = rows[0];
+  const res = await fetch('/demo/sample-receipt.jpg');
+  if (!res.ok) return;
+  const blob = await res.blob();
+
+  const uploads: Promise<unknown>[] = [];
+  if (receipt.photo_path) {
+    uploads.push(
+      supabase.storage
+        .from(bucket)
+        .upload(receipt.photo_path, blob, { upsert: true, contentType: 'image/jpeg' }),
+    );
+  }
+  if (receipt.thumb_path && receipt.thumb_path !== receipt.photo_path) {
+    uploads.push(
+      supabase.storage
+        .from(bucket)
+        .upload(receipt.thumb_path, blob, { upsert: true, contentType: 'image/jpeg' }),
+    );
+  }
+  await Promise.all(uploads);
 }
 
 // FUNC-024
@@ -41,6 +84,9 @@ export async function resetDemo(): Promise<Result<null>> {
 
     const { error: rpcErr } = await supabase.rpc('reset_demo_data');
     if (rpcErr) throw new Error(rpcErr.message);
+
+    // FQ-010: the re-seeded no-total receipt needs its photo object too.
+    await uploadDemoPhoto().catch(() => undefined);
     return null;
   });
 }

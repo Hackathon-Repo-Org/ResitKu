@@ -240,39 +240,63 @@ export async function updateReceipt(
 
     if (photo) {
       const newPath = `${uid}/${id}-v${version}.jpg`;
+      const thumbPath = `${uid}/${id}-v${version}_thumb.jpg`;
       const { error: e1 } = await supabase.storage
         .from(bucket)
         .upload(newPath, photo.full, { upsert: true, contentType: 'image/jpeg' });
       if (e1 && !ignoredUploadError(e1)) throw new Error(e1.message);
       const { error: e2 } = await supabase.storage
         .from(bucket)
-        .upload(`${uid}/${id}-v${version}_thumb.jpg`, photo.thumb, { upsert: true, contentType: 'image/jpeg' });
+        .upload(thumbPath, photo.thumb, { upsert: true, contentType: 'image/jpeg' });
       if (e2 && !ignoredUploadError(e2)) throw new Error(e2.message);
+
+      // FQ-008: if the row update fails below (e.g. CONFLICT), the just-uploaded
+      // objects must not stay orphaned in storage. Removal is best-effort — a
+      // failure to clean up is not surfaced over the original error.
+      const cleanupNew = () =>
+        supabase.storage.from(bucket).remove([newPath, thumbPath]).then(
+          () => undefined,
+          () => undefined,
+        );
+
+      const patch: Record<string, unknown> = { ...fields };
+      patch.photo_path = newPath;
+      patch.thumb_path = thumbPath;
+
+      // One version-checked update commits the whole edit.
+      const { data, error } = await supabase
+        .from('receipts')
+        .update(patch)
+        .eq('id', id)
+        .eq('version', version)
+        .select();
+      if (error) {
+        await cleanupNew();
+        throw new Error(error.message);
+      }
+      if (!data || data.length === 0) {
+        await cleanupNew();
+        throw new Error('CONFLICT: version mismatch');
+      }
+
+      // Row committed: clean up the old photo objects (missing = fine; errors are
+      // non-fatal because the row already points at the new photo).
+      if (current.photo_path) {
+        const oldPaths = [current.photo_path];
+        if (current.thumb_path) oldPaths.push(current.thumb_path);
+        await supabase.storage.from(bucket).remove(oldPaths);
+      }
+      return data[0] as ReceiptRow;
     }
 
-    const patch: Record<string, unknown> = { ...fields };
-    if (photo) {
-      patch.photo_path = `${uid}/${id}-v${version}.jpg`;
-      patch.thumb_path = `${uid}/${id}-v${version}_thumb.jpg`;
-    }
-
-    // One version-checked update commits the whole edit.
     const { data, error } = await supabase
       .from('receipts')
-      .update(patch)
+      .update({ ...fields })
       .eq('id', id)
       .eq('version', version)
       .select();
     if (error) throw new Error(error.message);
     if (!data || data.length === 0) throw new Error('CONFLICT: version mismatch');
-
-    // Row committed: clean up the old photo objects (missing = fine; errors are
-    // non-fatal because the row already points at the new photo).
-    if (photo && current.photo_path) {
-      const oldPaths = [current.photo_path];
-      if (current.thumb_path) oldPaths.push(current.thumb_path);
-      await supabase.storage.from(bucket).remove(oldPaths);
-    }
     return data[0] as ReceiptRow;
   });
 }
