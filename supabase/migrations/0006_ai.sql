@@ -94,12 +94,18 @@ begin
       using errcode = 'P0001';
   end if;
 
-  -- notice consent (as before) + AI consent for the demo banner flow
+  -- notice consent + AI consent for the demo flow. FQ-023: both rows use the
+  -- CURRENT notice_version from app_config (0006 set it to 2; a hard-coded 1
+  -- made judges land on the notice with every demo save refused).
   insert into public.consents (user_id, notice_version, kind, choice)
-  values (auth.uid(), 1, 'notice', 'agree');
+  values (auth.uid(),
+    (select value::int from public.app_config where key = 'notice_version'),
+    'notice', 'agree');
 
   insert into public.consents (user_id, notice_version, kind, choice)
-  values (auth.uid(), 1, 'ai', 'agree');
+  values (auth.uid(),
+    (select value::int from public.app_config where key = 'notice_version'),
+    'ai', 'agree');
 
   insert into public.desserts (id, user_id, name, price_sen) values
     (gen_random_uuid(), auth.uid(), 'Kek Lapis',    1200),
