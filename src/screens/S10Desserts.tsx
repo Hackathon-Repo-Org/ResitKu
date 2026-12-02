@@ -12,6 +12,7 @@ import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { MoneyInput } from '../components/MoneyInput';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { useDiscardWarning } from '../components/useDiscardWarning';
 import { ErrorState } from '../components/states';
 import { Icon } from '../components/Icon';
 
@@ -34,6 +35,10 @@ export function S10Desserts() {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState<DessertRow | null>(null);
   const navigate = useNavigate();
+
+  // REQ-042: warn before discarding entered dessert details.
+  const formDirty = Boolean(editing && (name.trim() || priceSen !== null));
+  const guardedCancel = useDiscardWarning(formDirty, () => setEditing(null));
 
   // External data fetch: results land in state from the async callback
   // (no synchronous setState inside the effect body).
@@ -189,7 +194,7 @@ export function S10Desserts() {
             <Button variant="primary" onClick={() => void save()} busy={busy}>
               {t('btn.save')}
             </Button>
-            <Button onClick={() => setEditing(null)} disabled={busy}>
+            <Button onClick={guardedCancel} disabled={busy}>
               {t('btn.cancel')}
             </Button>
           </div>

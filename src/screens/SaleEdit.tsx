@@ -15,6 +15,7 @@ import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { MoneyInput } from '../components/MoneyInput';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { useDiscardWarning } from '../components/useDiscardWarning';
 import { ErrorState } from '../components/states';
 import { useToast } from '../components/Toast';
 import type { SaleRow } from '../api/sales';
@@ -34,6 +35,15 @@ export function SaleEdit() {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const { ToastEl, showToast } = useToast();
+
+  // REQ-042: warn before discarding typed edits.
+  const formDirty = Boolean(
+    sale &&
+      (quantity !== (sale.quantity ?? 1) ||
+        priceSen !== sale.unit_price_sen ||
+        discountSen !== sale.discount_sen),
+  );
+  const guardedBack = useDiscardWarning(formDirty, () => navigate('/records'));
 
   // External data fetch: results land in state from the async callback
   // (no synchronous setState inside the effect body).
@@ -224,7 +234,7 @@ export function SaleEdit() {
         <Button onClick={() => navigate(`/sales/${sale.id}/resit`)}>{t('btn.makeResit')}</Button>
       )}
 
-      <Button variant="linklike" onClick={() => navigate('/records')}>
+      <Button variant="linklike" onClick={guardedBack}>
         {t('btn.back')}
       </Button>
 
