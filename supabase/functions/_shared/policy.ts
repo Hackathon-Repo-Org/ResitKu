@@ -1,10 +1,12 @@
-// L5 · policy — FUNC-037 (§8.8.6). Runs in the edge function (Deno).
+// L5 · policy — FUNC-037 (§8.8.6). Runtime-neutral: the supabase-js import is
+// a bare specifier resolved by the AWS build (esbuild alias) and by Deno's
+// import map at runtime.
 // Kill switch (env AI_ENABLED), AI consent (RPC has_ai_consent with the user's
 // JWT), and limits counted in ai_usage with the service role:
 // anonymous (demo) ≤ 5 calls total; real users ≤ 50 per MYT day.
 // Failed calls count too, so retry loops cannot run up cost.
 
-import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 export type PolicyResult =
   | { ok: true }

@@ -35,6 +35,16 @@ export function aiEnabled(): boolean {
   return import.meta.env.VITE_AI_ENABLED === 'true';
 }
 
+/**
+ * TASK-051: the gateway endpoint. Default: the Supabase edge function
+ * (read-receipt). Set VITE_AI_URL to the Lambda Function URL to switch —
+ * e.g. https://<lambda-id>.lambda-url.ap-southeast-1.on.aws/
+ */
+function gatewayUrl(): string | null {
+  const custom = import.meta.env.VITE_AI_URL as string | undefined;
+  return custom && custom.startsWith('https://') ? custom.replace(/\/$/, '') : null;
+}
+
 /** FUNC-031: call the edge function. AI never saves; the caller fills the form. */
 export async function readReceiptAI(
   photo: Blob,
@@ -54,15 +64,35 @@ export async function readReceiptAI(
     signal?.addEventListener('abort', onCallerAbort);
 
     try {
-      const { data, error } = await supabase.functions.invoke('read-receipt', {
-        body: {
-          image: b64,
-          mime: 'image/jpeg',
-          clientRequestId: crypto.randomUUID(),
-        },
-      });
-      if (error) throw new Error(error.message);
-      const payload = data as { ok: boolean; data?: AiSuggestion; error?: AiClientError };
+      let payload: { ok: boolean; data?: AiSuggestion; error?: AiClientError };
+      const url = gatewayUrl();
+      if (url) {
+        // Lambda Function URL path: same request/response contract (§8.8.11).
+        const res = await fetch(`${url}/read-receipt`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${(await supabase.auth.getSession()).data.session?.access_token ?? ''}`,
+          },
+          body: JSON.stringify({
+            image: b64,
+            mime: 'image/jpeg',
+            clientRequestId: crypto.randomUUID(),
+          }),
+          signal: timeout.signal,
+        });
+        payload = (await res.json()) as typeof payload;
+      } else {
+        const { data, error } = await supabase.functions.invoke('read-receipt', {
+          body: {
+            image: b64,
+            mime: 'image/jpeg',
+            clientRequestId: crypto.randomUUID(),
+          },
+        });
+        if (error) throw new Error(error.message);
+        payload = data as typeof payload;
+      }
       if (payload && payload.ok && payload.data) {
         return { ok: true, data: payload.data };
       }

@@ -4,7 +4,7 @@
 // Expected failures return HTTP 200 with { ok:false, error }; only unexpected
 // crashes return 500. The raw model text never reaches the browser.
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from '@supabase/supabase-js';
 import { checkAiPolicy, logUsage } from '../_shared/policy.ts';
 import { callIlmu } from '../_shared/ilmu.ts';
 import { parseModelOutput } from '../_shared/parse.ts';
@@ -12,12 +12,17 @@ import { normaliseSuggestion } from '../_shared/normalise.ts';
 import { PROMPT_VERSION } from '../_shared/prompt.ts';
 import type { ReadReceiptResponse } from '../_shared/types.ts';
 
+// Runtime-neutral env access: the Deno adapter at the bottom of this file (and
+// the AWS adapter in aws/read-receipt/handler.ts) both install a global envGet.
+const envGet = (name: string): string | undefined =>
+  (globalThis as unknown as { envGet?: (n: string) => string | undefined }).envGet?.(name);
+
 const MAX_BYTES = 600 * 1024; // 600 KB decoded
 
 // FQ-025: echo the request's Origin when it is in ALLOWED_ORIGINS, so the
 // production Vercel origin (and localhost) both work; '*' only as fallback.
 function corsHeaders(req: Request): Record<string, string> {
-  const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? 'http://localhost:5173')
+  const allowed = (envGet('ALLOWED_ORIGINS') ?? 'http://localhost:5173')
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
@@ -38,7 +43,7 @@ function json(body: ReadReceiptResponse, req: Request, status = 200): Response {
   });
 }
 
-Deno.serve(async (req: Request) => {
+export async function handlerMain(req: Request): Promise<Response> {
   // 1) method + CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders(req) });
@@ -52,9 +57,9 @@ Deno.serve(async (req: Request) => {
 
   try {
     // 2) auth: Supabase client with the request's Authorization header
-    const url = Deno.env.get('SUPABASE_URL') ?? '';
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const url = envGet('SUPABASE_URL') ?? '';
+    const anonKey = envGet('SUPABASE_ANON_KEY') ?? '';
+    const serviceRoleKey = envGet('SUPABASE_SERVICE_ROLE_KEY');
     const authHeader = req.headers.get('Authorization') ?? '';
     const authed = createClient(url, anonKey, {
       global: { headers: { Authorization: authHeader } },
@@ -110,7 +115,7 @@ Deno.serve(async (req: Request) => {
       userJwt: authHeader.replace('Bearer ', ''),
       userId: user.id,
       isAnonymous,
-      aiEnabled: Deno.env.get('AI_ENABLED') === 'true',
+      aiEnabled: envGet('AI_ENABLED') === 'true',
       serviceRoleKey,
     });
     if (!policy.ok) {
@@ -118,19 +123,19 @@ Deno.serve(async (req: Request) => {
     }
 
     // 5) provider call (mock when ILMU_MOCK=1)
-    const mock = Deno.env.get('ILMU_MOCK') === '1';
+    const mock = envGet('ILMU_MOCK') === '1';
     const call = await callIlmu({
       imageB64,
       mime,
-      apiKey: Deno.env.get('ILMU_API_KEY') ?? '',
-      apiUrl: Deno.env.get('ILMU_API_URL') ?? '',
-      model: Deno.env.get('ILMU_MODEL') ?? 'ilmu-vision-v1.3',
-      timeoutMs: Number(Deno.env.get('ILMU_TIMEOUT_MS') ?? 20000),
+      apiKey: envGet('ILMU_API_KEY') ?? '',
+      apiUrl: envGet('ILMU_API_URL') ?? '',
+      model: envGet('ILMU_MODEL') ?? 'ilmu-vision-v1.3',
+      timeoutMs: Number(envGet('ILMU_TIMEOUT_MS') ?? 20000),
       mock,
     });
 
     const ms = Date.now() - started;
-    const model = Deno.env.get('ILMU_MODEL') ?? 'ilmu-vision-v1.3';
+    const model = envGet('ILMU_MODEL') ?? 'ilmu-vision-v1.3';
 
     // 6) parse + normalise
     if (!call.ok) {
@@ -176,4 +181,13 @@ Deno.serve(async (req: Request) => {
       model,
     });
   }
-});
+}
+
+// Deno adapter: register envGet + start the server when running under Deno.
+// (The AWS build never executes this file directly; it imports handlerMain.)
+if (typeof Deno !== 'undefined') {
+  (globalThis as unknown as { envGet: (n: string) => string | undefined }).envGet = (
+    n: string,
+  ) => Deno.env.get(n);
+  Deno.serve(async (req: Request) => handlerMain(req));
+}

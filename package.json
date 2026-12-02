@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "build:lambda": "node scripts/build-lambda.mjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },
@@ -19,11 +20,13 @@
     "react-router-dom": "^6.30.6"
   },
   "devDependencies": {
+    "@types/aws-lambda": "^8.10.164",
     "@types/node": "^26.6.6",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^6.3.0",
     "canvas": "^3.2.3",
+    "esbuild": "^0.28.2",
     "jsdom": "^29.1.1",
     "oxlint": "^1.94.0",
     "pg": "^8.23.1",
