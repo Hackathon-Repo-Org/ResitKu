@@ -89,7 +89,8 @@ select is(
 
 -- after agreeing, it is true (FUNC-005 write path)
 insert into public.consents (user_id, notice_version, choice)
-values ('aaaaaaaa-1111-1111-1111-111111111111', 1, 'agree');
+values ('aaaaaaaa-1111-1111-1111-111111111111',
+  (select value::int from public.app_config where key = 'notice_version'), 'agree');
 select is(
   (select public.has_current_consent()),
   true,
@@ -185,7 +186,8 @@ select is(
 select set_config('request.jwt.claims',
   json_build_object('sub', 'aaaaaaaa-2222-2222-2222-222222222222', 'role', 'authenticated')::text, true);
 insert into public.consents (user_id, notice_version, choice)
-values ('aaaaaaaa-2222-2222-2222-222222222222', 1, 'agree');
+values ('aaaaaaaa-2222-2222-2222-222222222222',
+  (select value::int from public.app_config where key = 'notice_version'), 'agree');
 insert into public.sales (id, user_id, sale_date, kind, item_name, unit_price_sen, quantity, total_sen)
 values ('dddddddd-0001-0000-0000-000000000004', 'aaaaaaaa-2222-2222-2222-222222222222', today_myt(), 'item', 'X', 100, 1, 100);
 select throws_ok(

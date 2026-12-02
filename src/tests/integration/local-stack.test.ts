@@ -37,8 +37,13 @@ beforeAll(async () => {
   if (error || !data.session) throw new Error('test user signup failed: ' + error?.message);
   uid = data.session.user.id;
 
-  // consent so writes are allowed (TEST-049 premise inverted for setup)
-  const c = await client.from('consents').insert({ user_id: uid, notice_version: 1, choice: 'agree' });
+  // consent so writes are allowed (TEST-049 premise inverted for setup).
+  // FQ-024: use the CURRENT notice_version from app_config, not a hard-coded 1.
+  const { data: cfg } = await client.from('app_config').select('value').eq('key', 'notice_version').single();
+  const noticeVersion = cfg ? Number(cfg.value) : 1;
+  const c = await client
+    .from('consents')
+    .insert({ user_id: uid, notice_version: noticeVersion, kind: 'notice', choice: 'agree' });
   if (c.error) throw new Error('consent setup failed: ' + c.error.message);
 });
 
