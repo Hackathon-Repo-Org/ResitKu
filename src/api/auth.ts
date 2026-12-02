@@ -10,7 +10,15 @@ import { clearDraft } from '../lib/draft';
 export async function signIn(email: string, password: string): Promise<Result<Session>> {
   return guard(async () => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(error.message);
+    if (error) {
+      // FQ-019: wrong credentials are a validation error → msg.loginWrong.
+      // Network failures stay NETWORK; anything else keeps its own mapping.
+      const msg = error.message ?? '';
+      const wrongCredentials =
+        msg.includes('Invalid login credentials') || (error.status === 400 && !msg.includes('fetch'));
+      if (wrongCredentials) throw new Error('VALIDATION: invalid login credentials');
+      throw new Error(msg);
+    }
     return data.session as Session;
   });
 }
