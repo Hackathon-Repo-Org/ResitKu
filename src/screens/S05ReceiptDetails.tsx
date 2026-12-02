@@ -34,15 +34,32 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   // One id per form, reused on every retry (REQ-029, §19 note 3).
   const receiptId = useMemo(() => (edit && id ? id : newId()), [edit, id]);
 
-  const [photo, setPhoto] = useState<PendingPhoto | null>(null);
-  const [date, setDate] = useState(todayMYT());
+  // REQ-043: a draft saved on session expiry is restored here via lazy state
+  // initialisers (no effect, no cascading render).
+  const DRAFT_KEY = 'receipt-new';
+  const draftFields = edit ? null : loadDraftFields(DRAFT_KEY);
+
+  const [photo, setPhoto] = useState<PendingPhoto | null>(
+    cameWithPhoto ? getPendingPhoto() : null,
+  );
+  const [date, setDate] = useState<string>(
+    (draftFields && typeof draftFields.date === 'string' && draftFields.date) || todayMYT(),
+  );
   const [dateValid, setDateValid] = useState(true);
-  const [supplier, setSupplier] = useState('');
-  const [totalSen, setTotalSen] = useState<number | null>(null);
+  const [supplier, setSupplier] = useState<string>(
+    (draftFields && typeof draftFields.supplier === 'string' && draftFields.supplier) || '',
+  );
+  const [totalSen, setTotalSen] = useState<number | null>(
+    draftFields && typeof draftFields.totalSen === 'number' ? draftFields.totalSen : null,
+  );
   const [totalValid, setTotalValid] = useState(true);
-  const [taxSen, setTaxSen] = useState<number | null>(null);
+  const [taxSen, setTaxSen] = useState<number | null>(
+    draftFields && typeof draftFields.taxSen === 'number' ? draftFields.taxSen : null,
+  );
   const [showMore, setShowMore] = useState(false);
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState<string>(
+    (draftFields && typeof draftFields.category === 'string' && draftFields.category) || '',
+  );
   const [recent, setRecent] = useState<string[]>([]);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -51,30 +68,26 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   const [duplicate, setDuplicate] = useState<ReceiptRow | null>(null);
   const { toast, showToast, ToastEl } = useToast();
 
-  const DRAFT_KEY = 'receipt-new';
-
-  // REQ-043: restore a draft saved when the session expired mid-entry.
+  // REQ-043: the drafted photo blob lives in IndexedDB (async), so it is the one
+  // part that genuinely needs an effect to load from external storage.
   useEffect(() => {
-    if (edit) return;
-    const fields = loadDraftFields(DRAFT_KEY);
-    if (fields) {
-      if (typeof fields.date === 'string') setDate(fields.date);
-      if (typeof fields.supplier === 'string') setSupplier(fields.supplier);
-      if (typeof fields.totalSen === 'number') setTotalSen(fields.totalSen);
-      if (typeof fields.taxSen === 'number') setTaxSen(fields.taxSen);
-      if (typeof fields.category === 'string') setCategory(fields.category);
-      void loadDraftPhoto(DRAFT_KEY).then((p) => {
-        if (p) setPhoto({ full: p.full, thumb: p.thumb, objectUrl: URL.createObjectURL(p.full) });
-      });
-    }
-  }, [edit]);
+    if (edit || cameWithPhoto) return;
+    let cancelled = false;
+    void loadDraftPhoto(DRAFT_KEY).then((p) => {
+      if (p && !cancelled) {
+        setPhoto({ full: p.full, thumb: p.thumb, objectUrl: URL.createObjectURL(p.full) });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [edit, cameWithPhoto]);
 
   useEffect(() => {
-    if (cameWithPhoto) setPhoto(getPendingPhoto());
     void listRecentSuppliers().then((r) => {
       if (r.ok) setRecent(r.data);
     });
-  }, [cameWithPhoto]);
+  }, []);
 
   // Keep the draft current while the form is filled (survives reload + expiry).
   useEffect(() => {
@@ -187,7 +200,7 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
         setBusy(false);
       }
     },
-    [busy, date, dateValid, edit, photo, receiptId, supplier, totalSen, totalValid, taxSen, category, version, navigate, showToast],
+    [date, dateValid, edit, photo, receiptId, supplier, totalSen, totalValid, taxSen, category, version, navigate, showToast],
   );
 
   if (duplicate) {

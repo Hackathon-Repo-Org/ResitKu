@@ -204,9 +204,12 @@ export async function getReceipt(id: string): Promise<Result<ReceiptRow & { phot
 // FUNC-012: updateReceipt ------------------------------------------------------------
 // Version-checked update: an empty result set (0 matching rows) → CONFLICT
 // (no silent overwrite, REQ-013). Uses .select() without .single() so an empty
-// update returns [] instead of a PostgREST error (ISS-035). The photo upload
-// happens only after the row update succeeds, so a conflict never replaces
-// the stored photo.
+// update returns [] instead of a PostgREST error (ISS-035).
+// Photo replacement (FQ-005 / ISS-038): the new photo goes to a VERSIONED path
+// (…/id-v<n>.jpg) and the row is updated ONCE with both fields and the new paths.
+// A mid-edit failure can therefore never leave a half-updated row, and a version
+// conflict never touches the stored photo. The old photo objects are removed only
+// after the row update committed.
 export async function updateReceipt(
   id: string,
   version: number,
@@ -217,35 +220,58 @@ export async function updateReceipt(
     const uid = (await supabase.auth.getUser()).data.user?.id;
     if (!uid) throw new Error('AUTH_EXPIRED');
 
+    // Read the current row first: needed for the old photo paths and the
+    // photo-or-total invariant (REQ-004) when fields change them.
+    const { data: current, error: getErr } = await supabase
+      .from('receipts')
+      .select('photo_path, thumb_path, total_sen')
+      .eq('id', id)
+      .maybeSingle();
+    if (getErr) throw new Error(getErr.message);
+    if (!current) throw new Error('NOT_FOUND');
+
+    const willHavePhoto = photo ? true : current.photo_path !== null;
+    const willHaveTotal =
+      fields.total_sen !== undefined ? fields.total_sen !== null : current.total_sen !== null;
+    if (!willHavePhoto && !willHaveTotal) {
+      // REQ-004: the edit would strip both the photo and the total — refuse.
+      throw new Error('VALIDATION: receipt needs a photo or a total');
+    }
+
+    if (photo) {
+      const newPath = `${uid}/${id}-v${version}.jpg`;
+      const { error: e1 } = await supabase.storage
+        .from(bucket)
+        .upload(newPath, photo.full, { upsert: true, contentType: 'image/jpeg' });
+      if (e1 && !ignoredUploadError(e1)) throw new Error(e1.message);
+      const { error: e2 } = await supabase.storage
+        .from(bucket)
+        .upload(`${uid}/${id}-v${version}_thumb.jpg`, photo.thumb, { upsert: true, contentType: 'image/jpeg' });
+      if (e2 && !ignoredUploadError(e2)) throw new Error(e2.message);
+    }
+
+    const patch: Record<string, unknown> = { ...fields };
+    if (photo) {
+      patch.photo_path = `${uid}/${id}-v${version}.jpg`;
+      patch.thumb_path = `${uid}/${id}-v${version}_thumb.jpg`;
+    }
+
+    // One version-checked update commits the whole edit.
     const { data, error } = await supabase
       .from('receipts')
-      .update({ ...fields })
+      .update(patch)
       .eq('id', id)
       .eq('version', version)
       .select();
     if (error) throw new Error(error.message);
     if (!data || data.length === 0) throw new Error('CONFLICT: version mismatch');
 
-    if (photo) {
-      const { error: e1 } = await supabase.storage
-        .from(bucket)
-        .upload(`${uid}/${id}.jpg`, photo.full, { upsert: true, contentType: 'image/jpeg' });
-      if (e1 && !ignoredUploadError(e1)) throw new Error(e1.message);
-      const { error: e2 } = await supabase.storage
-        .from(bucket)
-        .upload(`${uid}/${id}_thumb.jpg`, photo.thumb, { upsert: true, contentType: 'image/jpeg' });
-      if (e2 && !ignoredUploadError(e2)) throw new Error(e2.message);
-
-      // Record the new photo paths in a second version-checked update.
-      const { data: after, error: afterErr } = await supabase
-        .from('receipts')
-        .update({ photo_path: `${uid}/${id}.jpg`, thumb_path: `${uid}/${id}_thumb.jpg` })
-        .eq('id', id)
-        .eq('version', data[0].version)
-        .select();
-      if (afterErr) throw new Error(afterErr.message);
-      if (!after || after.length === 0) throw new Error('CONFLICT: version mismatch');
-      return after[0] as ReceiptRow;
+    // Row committed: clean up the old photo objects (missing = fine; errors are
+    // non-fatal because the row already points at the new photo).
+    if (photo && current.photo_path) {
+      const oldPaths = [current.photo_path];
+      if (current.thumb_path) oldPaths.push(current.thumb_path);
+      await supabase.storage.from(bucket).remove(oldPaths);
     }
     return data[0] as ReceiptRow;
   });
