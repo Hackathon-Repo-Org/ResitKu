@@ -124,6 +124,9 @@ export const ms: Record<string, string> = {
 
   // Banner
   'banner.demo': 'Mod demo: data rekaan. Jangan muat naik resit peribadi.',
+  'hint.sampleReceipt': 'Muat turun resit contoh untuk cuba: {link}',
+  'label.sampleReceipt': 'resit demo (imej)',
+
 
   // Screen titles
   'title.login': 'ResitKu',

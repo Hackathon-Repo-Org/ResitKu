@@ -5,13 +5,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getTodayCounts } from '../api/records';
+import { resetDemo } from '../api/demo';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/states';
+import { useApp } from '../AppShell';
 
 export function S03Home() {
   const [counts, setCounts] = useState<{ receipts: number; sales: number } | null>(null);
   const [error, setError] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const { demo } = useApp();
 
   const load = useCallback(async () => {
     setError(false);
@@ -24,6 +30,14 @@ export function S03Home() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function doReset() {
+    setConfirmingReset(false);
+    setResetting(true);
+    await resetDemo();
+    setResetting(false);
+    void load();
+  }
 
   return (
     <div className="stack">
@@ -60,6 +74,28 @@ export function S03Home() {
           <Button>{t('btn.privacy')}</Button>
         </Link>
       </div>
+
+      {demo && (
+        <>
+          <Button variant="danger" onClick={() => setConfirmingReset(true)} busy={resetting}>
+            {t('btn.resetDemo')}
+          </Button>
+          <p className="hint" style={{ textAlign: 'center' }}>
+            {t('hint.sampleReceipt').split('{link}')[0]}
+            <a href="/demo/sample-receipt.jpg" download="sample-receipt.jpg">
+              {t('label.sampleReceipt')}
+            </a>
+          </p>
+        </>
+      )}
+
+      {confirmingReset && (
+        <ConfirmDialog
+          message={`${t('btn.resetDemo')}?`}
+          onConfirm={() => void doReset()}
+          onCancel={() => setConfirmingReset(false)}
+        />
+      )}
     </div>
   );
 }

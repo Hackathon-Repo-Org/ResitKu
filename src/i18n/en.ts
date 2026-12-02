@@ -123,6 +123,9 @@ export const en: Record<string, string> = {
 
   // Banner
   'banner.demo': 'Demo mode: made-up data. Do not upload personal receipts.',
+  'hint.sampleReceipt': 'Download the sample receipt to try it: {link}',
+  'label.sampleReceipt': 'demo receipt (image)',
+
 
   // Screen titles
   'title.login': 'ResitKu',
