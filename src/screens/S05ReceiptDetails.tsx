@@ -23,7 +23,7 @@ import { Button } from '../components/Button';
 import { DateInput } from '../components/DateInput';
 import { MoneyInput } from '../components/MoneyInput';
 import { useDiscardWarning } from '../components/useDiscardWarning';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/useToast';
 import { Card } from '../components/Card';
 import { Icon } from '../components/Icon';
 

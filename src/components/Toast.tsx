@@ -19,17 +19,3 @@ export function Toast({ message, error }: { message: ReactNode; error?: boolean 
     </div>
   );
 }
-
-export function useToast() {
-  const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null);
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 3000);
-    return () => clearTimeout(timer);
-  }, [toast]);
-  return {
-    toast,
-    showToast: (message: string, error?: boolean) => setToast({ message, error }),
-    ToastEl: toast ? <Toast message={toast.message} error={toast.error} /> : null,
-  };
-}

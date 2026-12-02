@@ -17,7 +17,7 @@ import { MoneyInput } from '../components/MoneyInput';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useDiscardWarning } from '../components/useDiscardWarning';
 import { ErrorState } from '../components/states';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/useToast';
 import type { SaleRow } from '../api/sales';
 
 export function SaleEdit() {

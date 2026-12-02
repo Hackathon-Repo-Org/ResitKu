@@ -16,7 +16,7 @@ import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { MoneyInput } from '../components/MoneyInput';
 import { EmptyState, ErrorState } from '../components/states';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/useToast';
 
 type Mode = 'item' | 'daily';
 

@@ -9,7 +9,7 @@ import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Icon } from '../components/Icon';
-import { useApp } from '../AppShell';
+import { useApp } from '../AppContext';
 
 export function S02Consent() {
   const [error, setError] = useState<string | null>(null);

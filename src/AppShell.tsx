@@ -1,7 +1,7 @@
 // TASK-013 · App shell: routes, auth guard, consent guard, demo banner (§8.3 routes).
 // Unauthenticated visit to any app route → /login; no current consent → /consent.
 
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -17,20 +17,7 @@ import { isDemoUser } from './api/demo';
 import { t, useLang } from './i18n';
 import { DemoBanner } from './components/states';
 import { AppHeader } from './components/AppHeader';
-
-type AppCtx = {
-  session: Session | null;
-  consent: ConsentStatus | 'unknown';
-  demo: boolean;
-  refreshConsent: () => Promise<void>;
-};
-const Ctx = createContext<AppCtx>({
-  session: null,
-  consent: 'unknown',
-  demo: false,
-  refreshConsent: async () => {},
-});
-export const useApp = () => useContext(Ctx);
+import { useApp, Ctx } from './AppContext';
 
 export function App() {
   // TASK-040: subscribing the ROOT component to language changes re-renders the
@@ -60,17 +47,17 @@ export function App() {
     // 'ready' gates the null-session branch: before the initial getSession()
     // resolves, session is null although the user may be logged in — treating
     // that as "no consent" bounced an agreed user back to the notice (TEST-004).
-    // The signed-out reset happens in the async callback, not synchronously.
-    if (session) {
-      void refreshConsent();
-      return;
-    }
-    if (ready) {
-      void Promise.resolve().then(() => {
+    // Both branches only launch async work: consent status comes from the DB
+    // (external sync), and the signed-out reset is deferred to a timer.
+    const timer = setTimeout(() => {
+      if (session) {
+        void refreshConsent();
+      } else if (ready) {
         setConsent('none');
         setDemo(false);
-      });
-    }
+      }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [session, ready, refreshConsent]);
 
   if (!ready) return <div className="app-shell" />;

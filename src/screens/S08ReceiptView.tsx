@@ -12,7 +12,7 @@ import { Button } from '../components/Button';
 import { PhotoZoom } from '../components/PhotoZoom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/states';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/useToast';
 import { Card } from '../components/Card';
 import type { ReceiptRow } from '../api/receipts';
 

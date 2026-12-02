@@ -1,7 +1,6 @@
 // TASK-013 · PhotoZoom (REQ-035): pinch on touch, +/− buttons and scroll on laptop.
 
 import { useRef, useState } from 'react';
-import { t } from '../i18n';
 
 type Props = { src: string; alt: string };
 
@@ -61,9 +60,3 @@ export function PhotoZoom({ src, alt }: Props) {
 function clamp(s: number) {
   return Math.min(5, Math.max(1, s));
 }
-
-export function photoZoomCss(h: number) {
-  return { maxHeight: h };
-}
-
-export const zoomHint = () => t('msg.canYouRead');

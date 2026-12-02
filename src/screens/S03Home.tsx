@@ -13,9 +13,11 @@ import { ErrorState } from '../components/states';
 import { LangSwitch } from '../components/LangSwitch';
 import { Tile, Card } from '../components/Card';
 import { Icon } from '../components/Icon';
-import { useApp } from '../AppShell';
+import { useApp } from '../AppContext';
 
 export function S03Home() {
+  // Date captured once per mount (purity: no impure call during render).
+  const [today] = useState(() => new Date().toLocaleDateString('en-GB'));
   const [counts, setCounts] = useState<{ receipts: number; sales: number } | null>(null);
   const [error, setError] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -59,7 +61,7 @@ export function S03Home() {
     <div className="stack">
       {/* Greeting card with today's date and counts (§8.7) */}
       <Card>
-        <div className="hint">{new Date().toLocaleDateString('en-GB')}</div>
+        <div className="hint">{today}</div>
         {counts === null && !error && <p className="hint">…</p>}
         {error && <ErrorState onRetry={() => void load()} />}
         {counts && counts.receipts + counts.sales > 0 && (
