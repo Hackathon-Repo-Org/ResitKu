@@ -10,6 +10,7 @@ import { signOut } from '../api/auth';
 import { resetDemo } from '../api/demo';
 import { getBusinessName, saveBusinessName } from '../api/resit';
 import { getAiConsent, recordAiConsent, aiEnabled } from '../api/ai';
+import { hasOpenDataRequest, requestDataDeletion } from '../api/dataRequests';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -27,6 +28,9 @@ export function S13Privacy() {
   const [businessName, setBusinessName] = useState('');
   const [nameBusy, setNameBusy] = useState(false);
   const [aiAgreed, setAiAgreed] = useState<boolean | null>(null);
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [requestBusy, setRequestBusy] = useState(false);
   const { demo } = useApp();
   const navigate = useNavigate();
   const { ToastEl, showToast } = useToast();
@@ -40,6 +44,9 @@ export function S13Privacy() {
     });
     void getAiConsent().then((r) => {
       if (r.ok) setAiAgreed(r.data === 'agreed');
+    });
+    void hasOpenDataRequest().then((r) => {
+      if (r.ok && r.data) setRequestOpen(true);
     });
   }, []);
 
@@ -74,7 +81,17 @@ export function S13Privacy() {
         <NoticeMarkdown text={t('notice.bodyV2')} />
       </Card>
       {consentDate && <p className="hint">{t('notice.consentDate', { date: consentDate })}</p>}
-      <p className="hint">{t('notice.deleteAll')}</p>
+      {!demo && (
+        <div>
+          {requestOpen ? (
+            <p className="hint">{t('msg.requestSent')}</p>
+          ) : (
+            <Button variant="danger" onClick={() => setConfirmingDelete(true)} busy={requestBusy}>
+              {t('btn.requestDeleteAll')}
+            </Button>
+          )}
+        </div>
+      )}
 
       <div>
         <label htmlFor="business-name">{t('field.businessName')}</label>
@@ -134,6 +151,26 @@ export function S13Privacy() {
       <Button variant="linklike" onClick={() => navigate('/')}>
         {t('btn.back')}
       </Button>
+
+      {confirmingDelete && (
+        <ConfirmDialog
+          message={t('msg.confirmRequestDelete')}
+          onConfirm={() => {
+            setConfirmingDelete(false);
+            setRequestBusy(true);
+            void requestDataDeletion().then((r) => {
+              setRequestBusy(false);
+              if (r.ok) {
+                setRequestOpen(true);
+                showToast(t('msg.requestSent'));
+              } else {
+                showToast(t('msg.notSaved'), true);
+              }
+            });
+          }}
+          onCancel={() => setConfirmingDelete(false)}
+        />
+      )}
 
       {confirmingReset && (
         <ConfirmDialog
