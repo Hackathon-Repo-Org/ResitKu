@@ -4,4 +4,8 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  test: {
+    // i18n and draft tests touch localStorage; supabase/api tests are not unit-tested here.
+    environment: 'jsdom',
+  },
 })
