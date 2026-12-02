@@ -30,10 +30,11 @@ export async function checkAiPolicy(opts: {
   if (consentErr) return { ok: false, error: 'NO_AI_CONSENT' };
   if (consentOk !== true) return { ok: false, error: 'NO_AI_CONSENT' };
 
-  // 3) limits — counted in ai_usage with the service role
+  // 3) limits — counted in ai_usage with the service role. Without the key the
+  // usage table cannot be written, so limits cannot be enforced: refuse rather
+  // than allow unlimited calls (FQ-026).
   if (!opts.serviceRoleKey) {
-    // No service key configured (e.g. local dry run): allow, log nothing.
-    return { ok: true };
+    return { ok: false, error: 'DISABLED' };
   }
   const admin = createClient(opts.url, opts.serviceRoleKey);
 
