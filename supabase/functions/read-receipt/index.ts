@@ -1,0 +1,173 @@
+// L4 · gateway — FUNC-033 handleReadReceipt (§8.8.5). Deno edge function.
+// POST/OPTIONS only, CORS from ALLOWED_ORIGINS, JWT auth, size and magic-byte
+// checks, policy gate, ILMU call (or mock), parse, normalise, usage log.
+// Expected failures return HTTP 200 with { ok:false, error }; only unexpected
+// crashes return 500. The raw model text never reaches the browser.
+
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { checkAiPolicy, logUsage } from '../_shared/policy.ts';
+import { callIlmu } from '../_shared/ilmu.ts';
+import { parseModelOutput } from '../_shared/parse.ts';
+import { normaliseSuggestion } from '../_shared/normalise.ts';
+import { PROMPT_VERSION } from '../_shared/prompt.ts';
+import type { ReadReceiptResponse } from '../_shared/types.ts';
+
+const MAX_BYTES = 600 * 1024; // 600 KB decoded
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': allowedOrigin(),
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function allowedOrigin(): string {
+  const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? 'http://localhost:5173').split(',');
+  return allowed[0]?.trim() ?? '*';
+}
+
+function json(body: ReadReceiptResponse, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  });
+}
+
+Deno.serve(async (req: Request) => {
+  // 1) method + CORS preflight
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: CORS_HEADERS });
+  }
+  if (req.method !== 'POST') {
+    return json({ ok: false, error: 'AUTH' }, 405);
+  }
+
+  const started = Date.now();
+  const requestId = crypto.randomUUID();
+
+  try {
+    // 2) auth: Supabase client with the request's Authorization header
+    const url = Deno.env.get('SUPABASE_URL') ?? '';
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const authHeader = req.headers.get('Authorization') ?? '';
+    const authed = createClient(url, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: userData, error: userErr } = await authed.auth.getUser();
+    if (userErr || !userData?.user) {
+      return json({ ok: false, error: 'AUTH' });
+    }
+    const user = userData.user;
+    const isAnonymous = user.is_anonymous ?? false;
+
+    // 3) body checks
+    let body: { image?: string; mime?: string; clientRequestId?: string };
+    try {
+      body = await req.json();
+    } catch {
+      return json({ ok: false, error: 'BAD_IMAGE' });
+    }
+    const mime = body.mime ?? 'image/jpeg';
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) {
+      return json({ ok: false, error: 'BAD_IMAGE' });
+    }
+    const imageB64 = body.image ?? '';
+    if (typeof imageB64 !== 'string' || imageB64 === '') {
+      return json({ ok: false, error: 'BAD_IMAGE' });
+    }
+
+    let bytes: Uint8Array;
+    try {
+      const bin = atob(imageB64);
+      bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    } catch {
+      return json({ ok: false, error: 'BAD_IMAGE' });
+    }
+    if (bytes.length > MAX_BYTES) {
+      return json({ ok: false, error: 'TOO_LARGE' });
+    }
+    // magic bytes
+    const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+    const isWebp =
+      bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
+    if (!isJpeg && !isPng && !isWebp) {
+      return json({ ok: false, error: 'BAD_IMAGE' });
+    }
+
+    // 4) policy: kill switch, consent, limits
+    const policy = await checkAiPolicy({
+      url,
+      anonKey,
+      userJwt: authHeader.replace('Bearer ', ''),
+      userId: user.id,
+      isAnonymous,
+      aiEnabled: Deno.env.get('AI_ENABLED') === 'true',
+      serviceRoleKey,
+    });
+    if (!policy.ok) {
+      return json({ ok: false, error: policy.error });
+    }
+
+    // 5) provider call (mock when ILMU_MOCK=1)
+    const mock = Deno.env.get('ILMU_MOCK') === '1';
+    const call = await callIlmu({
+      imageB64,
+      mime,
+      apiKey: Deno.env.get('ILMU_API_KEY') ?? '',
+      apiUrl: Deno.env.get('ILMU_API_URL') ?? '',
+      model: Deno.env.get('ILMU_MODEL') ?? 'ilmu-vision-v1.3',
+      timeoutMs: Number(Deno.env.get('ILMU_TIMEOUT_MS') ?? 20000),
+      mock,
+    });
+
+    const ms = Date.now() - started;
+    const model = Deno.env.get('ILMU_MODEL') ?? 'ilmu-vision-v1.3';
+
+    // 6) parse + normalise
+    if (!call.ok) {
+      await usageRow(serviceRoleKey, url, user.id, false, call.error, ms, model);
+      return json({ ok: false, error: call.error });
+    }
+
+    const parsed = parseModelOutput(call.text);
+    if (!parsed.ok) {
+      await usageRow(serviceRoleKey, url, user.id, false, 'PARSE_FAILED', ms, model);
+      return json({ ok: false, error: 'PARSE_FAILED' });
+    }
+
+    // MYT today for date validation
+    const myt = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+    const suggestion = normaliseSuggestion(parsed.data, myt);
+
+    await usageRow(serviceRoleKey, url, user.id, true, null, ms, model);
+    return json({ ok: true, data: suggestion });
+  } catch (e) {
+    // unexpected crash → 500; never log image or reply content
+    console.error(`read-receipt ${requestId} unexpected:`, e instanceof Error ? e.message : e);
+    return json({ ok: false, error: 'UPSTREAM' }, 500);
+  }
+
+  async function usageRow(
+    serviceKey: string | undefined,
+    url: string,
+    userId: string,
+    ok: boolean,
+    error: string | null,
+    ms: number,
+    model: string,
+  ): Promise<void> {
+    if (!serviceKey) return;
+    const admin = createClient(url, serviceKey);
+    await logUsage(admin, {
+      userId,
+      ok,
+      error,
+      ms,
+      promptVersion: PROMPT_VERSION,
+      model,
+    });
+  }
+});

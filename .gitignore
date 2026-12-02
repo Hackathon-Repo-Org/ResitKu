@@ -27,3 +27,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# Edge function local env (never commit)
+supabase/functions/.env

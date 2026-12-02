@@ -1,0 +1,133 @@
+// L6 · provider adapter — FUNC-034 (§8.8.7). Runs in the edge function (Deno).
+// ILMU_MOCK=1 short-circuits to a fixture (no key, no network).
+// Never log the key, the image, or the full reply text: status and latency only.
+
+import { PROMPT_V1 } from './prompt.ts';
+import { fixtureForHash, fallbackHash } from './mock.ts';
+
+export type IlmuCallInput = {
+  imageB64: string;
+  mime: string;
+  apiKey: string;
+  apiUrl: string;
+  model: string;
+  timeoutMs: number;
+  mock: boolean;
+};
+
+export type IlmuCallResult =
+  | { ok: true; text: string; status: number; ms: number; model: string; retried: boolean }
+  | { ok: false; error: 'TIMEOUT' | 'UPSTREAM' | 'UPSTREAM_AUTH'; status?: number; ms: number; model: string; retried: boolean };
+
+export async function callIlmu(input: IlmuCallInput): Promise<IlmuCallResult> {
+  const started = Date.now();
+  const model = input.model;
+
+  // Mock mode: pick the fixture by the image hash, simulate ~1s latency.
+  if (input.mock) {
+    const hashHex = await sha256Hex(input.imageB64).catch(() => fallbackHash(input.imageB64));
+    await new Promise((r) => setTimeout(r, 1000));
+    return {
+      ok: true,
+      text: fixtureForHash(hashHex).reply,
+      status: 200,
+      ms: Date.now() - started,
+      model,
+      retried: false,
+    };
+  }
+
+  const url = input.apiUrl.replace(/\/$/, '') + '/chat/completions';
+  const body = {
+    model,
+    temperature: 0,
+    max_tokens: 400,
+    // If the API supports response_format json_object, send it.
+    response_format: { type: 'json_object' },
+    messages: [
+      { role: 'system', content: PROMPT_V1.system },
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: PROMPT_V1.user },
+          { type: 'image_url', image_url: { url: `data:${input.mime};base64,${input.imageB64}` } },
+        ],
+      },
+    ],
+  };
+
+  let attempt = 0;
+  while (true) {
+    attempt++;
+    const res = await fetchOnce(url, input, body);
+    const ms = Date.now() - started;
+
+    if (res.ok) {
+      // Read the reply text from choices[0].message.content.
+      try {
+        const json = await res.json();
+        const text = json?.choices?.[0]?.message?.content;
+        if (typeof text === 'string') {
+          return { ok: true, text, status: res.status, ms, model, retried: attempt > 1 };
+        }
+        return { ok: false, error: 'UPSTREAM', status: res.status, ms, model, retried: attempt > 1 };
+      } catch {
+        return { ok: false, error: 'UPSTREAM', status: res.status, ms, model, retried: attempt > 1 };
+      }
+    }
+
+    // HTTP 401/403 from ILMU → UPSTREAM_AUTH
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, error: 'UPSTREAM_AUTH', status: res.status, ms, model, retried: attempt > 1 };
+    }
+
+    // Retry once only on 429/500/502/503/504 or network error, after 800ms,
+    // and only if ≥ 6s of the budget remains. Never retry 400/401/403/422.
+    const retriable = res.status === 429 || [500, 502, 503, 504].includes(res.status) || res.networkError === true;
+    const budgetLeft = input.timeoutMs - ms > 6000;
+    if (retriable && attempt === 1 && budgetLeft) {
+      await new Promise((r) => setTimeout(r, 800));
+      continue;
+    }
+
+    return { ok: false, error: 'UPSTREAM', status: res.status, ms, model, retried: attempt > 1 };
+  }
+}
+
+type OnceResult =
+  | { ok: true; status: number; json?: () => Promise<unknown> }
+  | { ok: false; status: number; networkError?: boolean };
+
+async function fetchOnce(url: string, input: IlmuCallInput, body: unknown): Promise<OnceResult> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), input.timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${input.apiKey}`,
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (res.ok) {
+      return { ok: true, status: res.status, json: () => res.json() };
+    }
+    return { ok: false, status: res.status };
+  } catch (e) {
+    // abort → TIMEOUT; anything else → network error (retriable)
+    const aborted = e instanceof Error && e.name === 'AbortError';
+    return { ok: false, status: aborted ? 408 : 0, networkError: !aborted };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function sha256Hex(s: string): Promise<string> {
+  const data = new TextEncoder().encode(s);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
