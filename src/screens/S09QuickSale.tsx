@@ -10,6 +10,7 @@ import { saveItemSale } from '../api/sales';
 import { newId } from '../lib/ids';
 import { formatMoney } from '../lib/money';
 import { todayMYT } from '../lib/dates';
+import { loadDraftFields, saveDraftFields, clearDraft } from '../lib/draft';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { MoneyInput } from '../components/MoneyInput';
@@ -29,8 +30,29 @@ export function S09QuickSale() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saleId, setSaleId] = useState(newId);
+  const [nameDraft, setNameDraft] = useState('');
   const navigate = useNavigate();
   const { ToastEl, showToast } = useToast();
+
+  const DRAFT_KEY = 'sale-new';
+
+  // REQ-043: restore draft from an expired session (fields only; no photo in sales).
+  useEffect(() => {
+    const fields = loadDraftFields(DRAFT_KEY);
+    if (fields) {
+      if (typeof fields.id === 'string') setSaleId(fields.id);
+      if (typeof fields.name === 'string') setNameDraft(fields.name);
+      if (typeof fields.quantity === 'number') setQuantity(fields.quantity);
+      if (typeof fields.priceSen === 'number') setPriceSen(fields.priceSen);
+      if (typeof fields.discountSen === 'number') setDiscountSen(fields.discountSen);
+    }
+  }, []);
+
+  // Keep the draft current while the form is filled.
+  useEffect(() => {
+    if (!selected) return;
+    saveDraftFields(DRAFT_KEY, { id: saleId, name: selected.name, quantity, priceSen, discountSen });
+  }, [selected, saleId, quantity, priceSen, discountSen]);
 
   const load = useCallback(async () => {
     setError(false);
@@ -43,6 +65,17 @@ export function S09QuickSale() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // REQ-043: re-select the drafted dessert once the list has loaded.
+  useEffect(() => {
+    if (desserts && nameDraft && !selected) {
+      const match = desserts.find((d) => d.name === nameDraft);
+      if (match) {
+        setSelected(match);
+        setNameDraft('');
+      }
+    }
+  }, [desserts, nameDraft, selected]);
 
   const total = useMemo(() => {
     if (priceSen === null || quantity < 1) return null;
@@ -91,9 +124,12 @@ export function S09QuickSale() {
     });
     setBusy(false);
     if (!r.ok) {
-      setSaveError(t('msg.notSaved')); // form kept; same id reused on retry (BR-26)
-      return;
+      // Draft stays current; REQ-043 session-expiry path sends her to login.
+      setSaveError(t(r.error === 'AUTH_EXPIRED' ? 'msg.sessionExpired' : 'msg.notSaved'));
+      if (r.error === 'AUTH_EXPIRED') navigate('/login', { state: { from: '/sell' } });
+      return; // same id reused on retry (BR-26), so no second sale
     }
+    clearDraft(DRAFT_KEY);
     showToast(t('msg.saleSaved'));
     // Reset form and regenerate the id only after success (§19 note 3).
     setSelected(null);

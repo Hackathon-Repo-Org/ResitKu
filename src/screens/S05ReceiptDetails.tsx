@@ -9,6 +9,7 @@ import { newId } from '../lib/ids';
 import { formatMoney } from '../lib/money';
 import { todayMYT } from '../lib/dates';
 import { getPendingPhoto, clearPendingPhoto, type PendingPhoto } from '../lib/photoStore';
+import { loadDraftFields, saveDraftFields, clearDraft, loadDraftPhoto } from '../lib/draft';
 import {
   getReceipt,
   saveReceipt,
@@ -50,12 +51,36 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   const [duplicate, setDuplicate] = useState<ReceiptRow | null>(null);
   const { toast, showToast, ToastEl } = useToast();
 
+  const DRAFT_KEY = 'receipt-new';
+
+  // REQ-043: restore a draft saved when the session expired mid-entry.
+  useEffect(() => {
+    if (edit) return;
+    const fields = loadDraftFields(DRAFT_KEY);
+    if (fields) {
+      if (typeof fields.date === 'string') setDate(fields.date);
+      if (typeof fields.supplier === 'string') setSupplier(fields.supplier);
+      if (typeof fields.totalSen === 'number') setTotalSen(fields.totalSen);
+      if (typeof fields.taxSen === 'number') setTaxSen(fields.taxSen);
+      if (typeof fields.category === 'string') setCategory(fields.category);
+      void loadDraftPhoto(DRAFT_KEY).then((p) => {
+        if (p) setPhoto({ full: p.full, thumb: p.thumb, objectUrl: URL.createObjectURL(p.full) });
+      });
+    }
+  }, [edit]);
+
   useEffect(() => {
     if (cameWithPhoto) setPhoto(getPendingPhoto());
     void listRecentSuppliers().then((r) => {
       if (r.ok) setRecent(r.data);
     });
   }, [cameWithPhoto]);
+
+  // Keep the draft current while the form is filled (survives reload + expiry).
+  useEffect(() => {
+    if (edit) return;
+    saveDraftFields(DRAFT_KEY, { date, supplier, totalSen, taxSen, category, id: receiptId });
+  }, [edit, date, supplier, totalSen, taxSen, category, receiptId]);
 
   useEffect(() => {
     if (!edit || !id) return;
@@ -144,13 +169,18 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
             photo: photo ? { full: photo.full, thumb: photo.thumb } : undefined,
           });
           if (!r.ok) {
-            setSaveError(t('msg.notSaved')); // form and photo kept (BR-26/REQ-046)
+            // REQ-043: draft (fields + photo) already current; re-login restores it.
+            setSaveError(t(r.error === 'AUTH_EXPIRED' ? 'msg.sessionExpired' : 'msg.notSaved'));
+            if (r.error === 'AUTH_EXPIRED') {
+              navigate('/login', { state: { from: '/receipt/new/details' } });
+            }
             return;
           }
         }
 
         // Success: only now show "Resit disimpan" (REQ-027) and clean up.
         clearPendingPhoto();
+        clearDraft(DRAFT_KEY);
         showToast(t('msg.receiptSaved'));
         setTimeout(() => navigate('/', { replace: true }), 600);
       } finally {
