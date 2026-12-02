@@ -9,6 +9,7 @@ import type { Result } from '../lib/result';
 import { guard } from './errors';
 import { formatMoney } from '../lib/money';
 import { formatDate } from '../lib/dates';
+import { t } from '../i18n';
 import type { SaleRow } from './sales';
 
 export type ResitData = {
@@ -50,29 +51,20 @@ export async function saveBusinessName(name: string): Promise<Result<null>> {
   });
 }
 
-// Resit number: 1-based rank of this sale among the user's sales by created_at.
-// Two sales created in the same instant share the ranking (stable, no gap).
+// Resit number (FQ-013): stored once on the sale via assign_resit_no() and never
+// recomputed — deleting an earlier sale cannot renumber resits already issued.
 export async function buildResitData(sale: SaleRow): Promise<Result<ResitData>> {
   return guard(async () => {
-    const uid = (await supabase.auth.getSession()).data.session?.user?.id;
-    if (!uid) throw new Error('AUTH_EXPIRED');
-
-    const { data: earlier, error } = await supabase
-      .from('sales')
-      .select('id')
-      .eq('user_id', uid)
-      .lte('created_at', sale.created_at)
-      .order('created_at', { ascending: true });
-    if (error) throw new Error(error.message);
-
-    const rank = (earlier ?? []).findIndex((s) => s.id === sale.id) + 1;
-    const number = `R-${String(rank > 0 ? rank : 1).padStart(4, '0')}`;
+    // Assign (or read) the persistent number in one atomic RPC.
+    const { data: no, error: rpcErr } = await supabase.rpc('assign_resit_no', { sale_id: sale.id });
+    if (rpcErr) throw new Error(rpcErr.message);
+    const number = `R-${String(Math.max(1, Number(no) || 1)).padStart(4, '0')}`;
 
     const biz = await getBusinessName();
     const itemLine =
       sale.kind === 'daily_total'
-        ? 'Jumlah harian'
-        : `${sale.item_name ?? ''} × ${sale.quantity ?? 1}${sale.discount_sen ? ' (diskaun)' : ''}`;
+        ? t('label.dailyTotal')
+        : `${sale.item_name ?? ''} × ${sale.quantity ?? 1}${sale.discount_sen ? ` (${t('field.discount')})` : ''}`;
 
     return {
       businessName: biz.ok ? biz.data : null,

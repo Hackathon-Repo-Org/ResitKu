@@ -20,17 +20,30 @@ export function S03Home() {
   const [resetting, setResetting] = useState(false);
   const { demo } = useApp();
 
-  const load = useCallback(async () => {
-    setError(false);
-    setCounts(null);
-    const r = await getTodayCounts();
-    if (r.ok) setCounts(r.data);
-    else setError(true);
+  // External data fetch: results land in state from the async callback
+  // (no synchronous setState inside the effect body).
+  useEffect(() => {
+    let cancelled = false;
+    getTodayCounts().then((r) => {
+      if (cancelled) return;
+      if (r.ok) {
+        setCounts(r.data);
+        setError(false);
+      } else setError(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const load = useCallback(() => {
+    setCounts(null);
+    setError(false);
+    void getTodayCounts().then((r) => {
+      if (r.ok) setCounts(r.data);
+      else setError(true);
+    });
+  }, []);
 
   async function doReset() {
     setConfirmingReset(false);

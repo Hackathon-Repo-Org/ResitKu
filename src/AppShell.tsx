@@ -60,10 +60,16 @@ export function App() {
     // 'ready' gates the null-session branch: before the initial getSession()
     // resolves, session is null although the user may be logged in — treating
     // that as "no consent" bounced an agreed user back to the notice (TEST-004).
-    if (session) void refreshConsent();
-    else if (ready) {
-      setConsent('none');
-      setDemo(false);
+    // The signed-out reset happens in the async callback, not synchronously.
+    if (session) {
+      void refreshConsent();
+      return;
+    }
+    if (ready) {
+      void Promise.resolve().then(() => {
+        setConsent('none');
+        setDemo(false);
+      });
     }
   }, [session, ready, refreshConsent]);
 

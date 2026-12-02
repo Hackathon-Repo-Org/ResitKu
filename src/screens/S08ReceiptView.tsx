@@ -25,18 +25,32 @@ export function S08ReceiptView() {
   const [deleting, setDeleting] = useState(false);
   const { toast, showToast, ToastEl } = useToast();
 
-  const load = useCallback(async () => {
+  // External data fetch: results land in state from the async callback
+  // (no synchronous setState inside the effect body).
+  useEffect(() => {
+    let cancelled = false;
     if (!id) return;
-    setError(false);
-    setReceipt(null);
-    const r = await getReceipt(id);
-    if (r.ok) setReceipt(r.data);
-    else setError(true);
+    getReceipt(id).then((r) => {
+      if (cancelled) return;
+      if (r.ok) {
+        setReceipt(r.data);
+        setError(false);
+      } else setError(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const load = useCallback(() => {
+    if (!id) return;
+    setReceipt(null);
+    setError(false);
+    void getReceipt(id).then((r) => {
+      if (r.ok) setReceipt(r.data);
+      else setError(true);
+    });
+  }, [id]);
 
   async function doDelete() {
     if (!id) return;

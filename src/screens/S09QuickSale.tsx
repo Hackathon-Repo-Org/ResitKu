@@ -54,6 +54,7 @@ export function S09QuickSale() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [lastSavedSaleId, setLastSavedSaleId] = useState<string | null>(null);
+  const [lastSavedKind, setLastSavedKind] = useState<'item' | 'daily_total' | null>(null);
   const [saleId, setSaleId] = useState<string>(
     (draftFields && typeof draftFields.id === 'string' && draftFields.id) || newId(),
   );
@@ -142,6 +143,8 @@ export function S09QuickSale() {
     }
     clearDraft(DRAFT_KEY);
     showToast(t('msg.saleSaved'));
+    setLastSavedSaleId(r.data.id);
+    setLastSavedKind(r.data.kind);
     setDailySen(null);
     setDailySaleId(newId());
   }
@@ -193,6 +196,7 @@ export function S09QuickSale() {
     showToast(t('msg.saleSaved'));
     // FEAT-017: after a saved sale, offer the resit (UC-008 alternative).
     setLastSavedSaleId(r.data.id);
+    setLastSavedKind(r.data.kind);
     // Reset form and regenerate the id only after success (§19 note 3).
     setSelected(null);
     setQuantity(1);
@@ -328,7 +332,7 @@ export function S09QuickSale() {
         </>
       )}
 
-      {lastSavedSaleId && (
+      {lastSavedSaleId && lastSavedKind === 'item' && (
         <Button onClick={() => navigate(`/sales/${lastSavedSaleId}/resit`)}>
           {t('btn.makeResit')}
         </Button>

@@ -6,7 +6,7 @@
 begin;
 
 -- Two test users
-select plan(15);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-1111-1111-1111-111111111111', 'tap-a@test.local'),
@@ -144,6 +144,58 @@ select is(
   1,
   'FUNC-007 premise: idempotent insert keeps exactly one row'
 );
+
+
+-- FQ-013: persistent resit numbering. Deleting an earlier sale must NOT
+-- renumber resits already assigned.
+insert into public.sales (id, user_id, sale_date, kind, item_name, unit_price_sen, quantity, total_sen)
+values
+  ('dddddddd-0001-0000-0000-000000000001', 'aaaaaaaa-1111-1111-1111-111111111111', today_myt() - 2, 'item', 'A', 100, 1, 100),
+  ('dddddddd-0001-0000-0000-000000000002', 'aaaaaaaa-1111-1111-1111-111111111111', today_myt() - 1, 'item', 'B', 100, 1, 100),
+  ('dddddddd-0001-0000-0000-000000000003', 'aaaaaaaa-1111-1111-1111-111111111111', today_myt(), 'item', 'C', 100, 1, 100);
+
+select set_config('role', 'authenticated', true);
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'aaaaaaaa-1111-1111-1111-111111111111', 'role', 'authenticated')::text, true);
+
+select is(
+  (select public.assign_resit_no('dddddddd-0001-0000-0000-000000000002')),
+  1,
+  'FQ-013: first assigned resit number is 1'
+);
+select is(
+  (select public.assign_resit_no('dddddddd-0001-0000-0000-000000000003')),
+  2,
+  'FQ-013: second assigned resit number is 2'
+);
+select is(
+  (select public.assign_resit_no('dddddddd-0001-0000-0000-000000000003')),
+  2,
+  'FQ-013: re-requesting the same sale returns the same number'
+);
+
+delete from public.sales where id = 'dddddddd-0001-0000-0000-000000000002';
+select is(
+  (select resit_no from public.sales where id = 'dddddddd-0001-0000-0000-000000000003'),
+  2,
+  'FQ-013: deleting an earlier sale does NOT renumber existing resits'
+);
+
+-- switch to user B FIRST, consent (RLS requires it for sales writes), then insert
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'aaaaaaaa-2222-2222-2222-222222222222', 'role', 'authenticated')::text, true);
+insert into public.consents (user_id, notice_version, choice)
+values ('aaaaaaaa-2222-2222-2222-222222222222', 1, 'agree');
+insert into public.sales (id, user_id, sale_date, kind, item_name, unit_price_sen, quantity, total_sen)
+values ('dddddddd-0001-0000-0000-000000000004', 'aaaaaaaa-2222-2222-2222-222222222222', today_myt(), 'item', 'X', 100, 1, 100);
+select throws_ok(
+  $$select public.assign_resit_no('dddddddd-0001-0000-0000-000000000003')$$,
+  'NOT_FOUND',
+  'FQ-013: another user cannot number someone else sale'
+);
+
+select set_config('role', 'postgres', true);
+reset request.jwt.claims;
 
 select finish();
 

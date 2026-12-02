@@ -28,23 +28,42 @@ export function S07Find() {
   const [error, setError] = useState(false);
   const navigate = useNavigate();
 
-  const load = useCallback(async () => {
-    setError(false);
+  const load = useCallback(() => {
     setRows(null);
-    const r = await searchReceipts({
+    setError(false);
+    void searchReceipts({
       text: text || undefined,
       date: date || undefined,
       incompleteOnly: incompleteOnly || undefined,
       limit: text || date || incompleteOnly ? 50 : 20,
+    }).then((r) => {
+      if (r.ok) {
+        setRows(r.data);
+        setError(false);
+      } else setError(true);
     });
-    if (r.ok) {
-      setRows(r.data);
-    } else setError(true);
   }, [text, date, incompleteOnly]);
 
+  // External data fetch: results land in state from the async callback
+  // (no synchronous setState inside the effect body).
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    searchReceipts({
+      text: text || undefined,
+      date: date || undefined,
+      incompleteOnly: incompleteOnly || undefined,
+      limit: text || date || incompleteOnly ? 50 : 20,
+    }).then((r) => {
+      if (cancelled) return;
+      if (r.ok) {
+        setRows(r.data);
+        setError(false);
+      } else setError(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [text, date, incompleteOnly]);
 
   const noReceiptsAtAll = rows !== null && rows.length === 0 && !text && !date && !incompleteOnly && !error;
 

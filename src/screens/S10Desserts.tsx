@@ -34,17 +34,30 @@ export function S10Desserts() {
   const [confirming, setConfirming] = useState<DessertRow | null>(null);
   const navigate = useNavigate();
 
-  const load = useCallback(async () => {
-    setError(false);
-    setRows(null);
-    const r = await listDesserts();
-    if (r.ok) setRows(r.data);
-    else setError(true);
+  // External data fetch: results land in state from the async callback
+  // (no synchronous setState inside the effect body).
+  useEffect(() => {
+    let cancelled = false;
+    listDesserts().then((r) => {
+      if (cancelled) return;
+      if (r.ok) {
+        setRows(r.data);
+        setError(false);
+      } else setError(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const load = useCallback(() => {
+    setRows(null);
+    setError(false);
+    void listDesserts().then((r) => {
+      if (r.ok) setRows(r.data);
+      else setError(true);
+    });
+  }, []);
 
   // Draft stays current while the add/edit form is open (REQ-043).
   useEffect(() => {

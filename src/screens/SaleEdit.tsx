@@ -39,30 +39,43 @@ export function SaleEdit() {
   const [confirming, setConfirming] = useState(false);
   const { ToastEl, showToast } = useToast();
 
-  const load = useCallback(async () => {
-    if (!id) return;
-    setError(false);
-    setSale(null);
-    const r = await getSale(id);
-    if (r.ok) {
-      setSale(r.data);
-      // A draft (REQ-043) wins over the DB values: those are her typed edits.
-      const df = draftKey ? loadDraftFields(draftKey) : null;
-      setQuantity(
-        df && typeof df.quantity === 'number' ? df.quantity : (r.data.quantity ?? 1),
-      );
-      setPriceSen(
-        df && typeof df.priceSen === 'number' ? df.priceSen : r.data.unit_price_sen,
-      );
-      setDiscountSen(
-        df && typeof df.discountSen === 'number' ? df.discountSen : r.data.discount_sen,
-      );
-    } else setError(true);
-  }, [id]);
-
+  // External data fetch: results land in state from the async callback
+  // (no synchronous setState inside the effect body).
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    if (!id) return;
+    getSale(id).then((r) => {
+      if (cancelled) return;
+      if (r.ok) {
+        setSale(r.data);
+        // A draft (REQ-043) wins over the DB values: those are her typed edits.
+        const df = draftKey ? loadDraftFields(draftKey) : null;
+        setQuantity(
+          df && typeof df.quantity === 'number' ? df.quantity : (r.data.quantity ?? 1),
+        );
+        setPriceSen(
+          df && typeof df.priceSen === 'number' ? df.priceSen : r.data.unit_price_sen,
+        );
+        setDiscountSen(
+          df && typeof df.discountSen === 'number' ? df.discountSen : r.data.discount_sen,
+        );
+        setError(false);
+      } else setError(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, draftKey]);
+
+  const load = useCallback(() => {
+    if (!id) return;
+    setSale(null);
+    setError(false);
+    void getSale(id).then((r) => {
+      if (r.ok) setSale(r.data);
+      else setError(true);
+    });
+  }, [id]);
 
   // REQ-043: keep typed edits in a draft keyed per sale.
   useEffect(() => {
@@ -187,7 +200,7 @@ export function SaleEdit() {
         </div>
       )}
 
-      {sale && (
+      {sale && sale.kind === 'item' && (
         <Button onClick={() => navigate(`/sales/${sale.id}/resit`)}>{t('btn.makeResit')}</Button>
       )}
 
