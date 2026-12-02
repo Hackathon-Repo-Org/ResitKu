@@ -2,6 +2,9 @@
 // Opened from S11. Version conflict → msg.changedElsewhere, reload, no silent overwrite.
 // TASK-028/REQ-043: typed edits keep a draft keyed by the sale id, so a session
 // expiry mid-edit restores them after re-login instead of reverting to DB values.
+// FQ-016: the draft stores the sale version it was typed against and is only
+// written after the user CHANGES a field. If the DB version moved on (edited
+// elsewhere), the stale draft is dropped and msg.changedElsewhere is shown.
 
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -20,19 +23,12 @@ export function SaleEdit() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const draftKey = id ? `sale-edit-${id}` : null;
-  const draftFields = draftKey ? loadDraftFields(draftKey) : null;
   const [sale, setSale] = useState<SaleRow | null>(null);
   const [error, setError] = useState(false);
-  const [quantity, setQuantity] = useState<number>(
-    (draftFields && typeof draftFields.quantity === 'number' && draftFields.quantity) || 1,
-  );
-  const [priceSen, setPriceSen] = useState<number | null>(
-    draftFields && typeof draftFields.priceSen === 'number' ? draftFields.priceSen : null,
-  );
+  const [quantity, setQuantity] = useState(1);
+  const [priceSen, setPriceSen] = useState<number | null>(null);
   const [priceValid, setPriceValid] = useState(true);
-  const [discountSen, setDiscountSen] = useState<number | null>(
-    draftFields && typeof draftFields.discountSen === 'number' ? draftFields.discountSen : null,
-  );
+  const [discountSen, setDiscountSen] = useState<number | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,16 +44,23 @@ export function SaleEdit() {
       if (cancelled) return;
       if (r.ok) {
         setSale(r.data);
-        // A draft (REQ-043) wins over the DB values: those are her typed edits.
+        // FQ-016: a draft only applies if it was typed against THIS DB version.
+        // Otherwise it is stale (edited elsewhere) → drop it and warn.
         const df = draftKey ? loadDraftFields(draftKey) : null;
+        const draftFresh =
+          df !== null && typeof df.version === 'number' && df.version === r.data.version;
+        if (df !== null && !draftFresh && draftKey) {
+          clearDraft(draftKey);
+          setSaveError(t('msg.changedElsewhere'));
+        }
         setQuantity(
-          df && typeof df.quantity === 'number' ? df.quantity : (r.data.quantity ?? 1),
+          draftFresh && typeof df.quantity === 'number' ? df.quantity : (r.data.quantity ?? 1),
         );
         setPriceSen(
-          df && typeof df.priceSen === 'number' ? df.priceSen : r.data.unit_price_sen,
+          draftFresh && typeof df.priceSen === 'number' ? df.priceSen : r.data.unit_price_sen,
         );
         setDiscountSen(
-          df && typeof df.discountSen === 'number' ? df.discountSen : r.data.discount_sen,
+          draftFresh && typeof df.discountSen === 'number' ? df.discountSen : r.data.discount_sen,
         );
         setError(false);
       } else setError(true);
@@ -77,11 +80,28 @@ export function SaleEdit() {
     });
   }, [id]);
 
-  // REQ-043: keep typed edits in a draft keyed per sale.
+  // FQ-016/REQ-043: keep typed edits in a draft, but only once the user has
+  // CHANGED a field (not merely opened the sale), and always with the version.
+
   useEffect(() => {
     if (!draftKey || !sale) return;
-    saveDraftFields(draftKey, { quantity, priceSen, discountSen });
+    const dbValues = {
+      quantity: sale.quantity ?? 1,
+      priceSen: sale.unit_price_sen,
+      discountSen: sale.discount_sen,
+    };
+    const changed =
+      quantity !== dbValues.quantity ||
+      priceSen !== dbValues.priceSen ||
+      discountSen !== dbValues.discountSen;
+
+    if (changed) {
+      saveDraftFields(draftKey, { version: sale.version, quantity, priceSen, discountSen });
+    } else {
+      clearDraft(draftKey); // values are back to the DB's: no draft needed
+    }
   }, [draftKey, sale, quantity, priceSen, discountSen]);
+
 
   async function save() {
     if (!sale || priceSen === null) return;
