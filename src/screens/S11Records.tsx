@@ -1,11 +1,12 @@
 // TASK-024 · S11 Records (FEAT-012, REQ-007, 023–026) · FUNC-021, 027.
+// TASK-039 · monthly tab (FEAT-013, REQ-037): calendar month MYT, same summary.
 // Today / this week (Mon–Sun MYT). Honest totals: no-total count shown, no fake zeros,
 // nothing shown if the load failed. "Jualan tolak perbelanjaan", never "profit".
 
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getRecordsSummary, rangeFor } from '../api/records';
-import { formatDate, formatWeekRange } from '../lib/dates';
+import { formatDate, formatWeekRange, monthRangeMYT } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
@@ -13,7 +14,7 @@ import { EmptyState } from '../components/states';
 import { ErrorState } from '../components/states';
 import type { RecordsSummary } from '../api/records';
 
-type Tab = 'today' | 'week';
+type Tab = 'today' | 'week' | 'month';
 
 export function S11Records() {
   const [tab, setTab] = useState<Tab>('today');
@@ -21,17 +22,34 @@ export function S11Records() {
   const [error, setError] = useState(false);
   const navigate = useNavigate();
 
-  const load = useCallback(async () => {
-    setError(false);
-    setSummary(null);
-    const r = await getRecordsSummary(rangeFor(tab));
-    if (r.ok) setSummary(r.data);
-    else setError(true);
+  // External data fetch: results land in state from the async callback
+  // (no synchronous setState inside the effect body). The summary is keyed by
+  // tab, so a stale summary is simply replaced by the fresh result.
+  useEffect(() => {
+    let cancelled = false;
+    getRecordsSummary(rangeFor(tab)).then((r) => {
+      if (cancelled) return;
+      if (r.ok) {
+        setSummary(r.data);
+        setError(false);
+      } else {
+        setError(true);
+        setSummary(null);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [tab]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const load = useCallback(() => {
+    setSummary(null);
+    setError(false);
+    void getRecordsSummary(rangeFor(tab)).then((r) => {
+      if (r.ok) setSummary(r.data);
+      else setError(true);
+    });
+  }, [tab]);
 
   const range = rangeFor(tab);
 
@@ -49,10 +67,18 @@ export function S11Records() {
         <button className={`chip ${tab === 'week' ? 'active' : ''}`} onClick={() => setTab('week')}>
           {t('tab.thisWeek')}
         </button>
+        <button className={`chip ${tab === 'month' ? 'active' : ''}`} onClick={() => setTab('month')}>
+          {t('tab.thisMonth')}
+        </button>
       </div>
       {tab === 'week' && <p className="hint">{formatWeekRange(range)}</p>}
+      {tab === 'month' && (
+        <p className="hint">
+          {formatDate(monthRangeMYT().start)} – {formatDate(monthRangeMYT().end)}
+        </p>
+      )}
 
-      {error && <ErrorState onRetry={() => void load()} />}
+      {error && <ErrorState onRetry={load} />}
       {summary === null && !error && <p className="hint">…</p>}
 
       {summary && (

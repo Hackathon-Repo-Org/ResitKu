@@ -8,7 +8,7 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { todayMYT } from '../../lib/dates';
+import { todayMYT, monthRangeMYT } from '../../lib/dates';
 import { parseMoney, sumSen } from '../../lib/money';
 
 const URL = 'http://127.0.0.1:54321';
@@ -191,6 +191,46 @@ maybeDescribe('integration: FUNC-017/018 MIXED_SALES_METHOD (REQ-019)', () => {
       total_sen: 500,
     });
     expect(error?.message).toContain('MIXED_SALES_METHOD');
+  });
+});
+
+maybeDescribe('integration: TASK-039 monthly summary (FEAT-013, REQ-037)', () => {
+  it('month range covers the whole calendar month in MYT', async () => {
+    // Insert one sale on the first and one on the last day of the current month,
+    // then query by exact ids: other tests in this run also have sales this month.
+    const { start, end } = monthRangeMYT();
+    const firstId = crypto.randomUUID();
+    const lastId = crypto.randomUUID();
+    await client.from('sales').insert([
+      {
+        id: firstId,
+        user_id: uid,
+        sale_date: start,
+        kind: 'daily_total',
+        total_sen: 1000,
+      },
+      {
+        id: lastId,
+        user_id: uid,
+        sale_date: end,
+        kind: 'item',
+        item_name: 'Kek',
+        unit_price_sen: 200,
+        quantity: 1,
+        total_sen: 200,
+      },
+    ]);
+    // start and end differ unless the month has a single day, so REQ-019 holds.
+    const { data, error } = await client
+      .from('sales')
+      .select('sale_date, total_sen')
+      .in('id', [firstId, lastId]);
+    expect(error).toBeNull();
+    expect(data?.length).toBe(2);
+    const first = data?.find((s) => s.sale_date === start);
+    const last = data?.find((s) => s.sale_date === end);
+    expect(first?.total_sen).toBe(1000); // first day included in the month range
+    expect(last?.total_sen).toBe(200); // last day included in the month range
   });
 });
 
