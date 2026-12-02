@@ -25,10 +25,40 @@ Open **SQL Editor** in the Supabase dashboard and run each file from
 | 3 | `0003_storage.sql` | private `receipt-photos` bucket + folder policies |
 | 4 | `0004_demo.sql` | `seed_demo_data()` / `reset_demo_data()` (anonymous only) |
 | 5 | `0005_resit_no.sql` | persistent resit numbering (`assign_resit_no`) |
+| 6 | `0006_ai.sql` | AI consent (`consents.kind`), `has_ai_consent()`, `ai_usage` log, notice_version → 2, demo AI consent |
+| 7 | `0007_data_requests.sql` | `data_requests` table + RLS for the in-app "delete all data" request |
 
-All five were verified together on a local Supabase stack (pgTAP 20/20), so any
+All seven were verified together on a local Supabase stack (pgTAP 20/20), so any
 error during apply means something is different in the dashboard environment —
 stop and note it in `progress_log.md` rather than editing the SQL ad hoc.
+
+**Notice version:** after 0006, `app_config.notice_version` is **2**. All
+consent checks (including the demo seed) read the current version from
+`app_config`, so no step is needed — but if you ever edit the notice text,
+bump the version in a new migration.
+
+**AI (optional in production):** to enable the AI receipt reading:
+1. Deploy the edge function: `supabase functions deploy read-receipt` with the
+   secrets from `supabase/functions/.env.example` set via
+   `supabase secrets set …` (ILMU key, AI_ENABLED=true, ALLOWED_ORIGINS
+   including the Vercel URL). Base64 image input is confirmed working
+   (progress_log.md §7.4).
+2. Set `VITE_AI_ENABLED=true` in Vercel and redeploy the app.
+3. The kill switch: `supabase secrets set AI_ENABLED=false` stops all AI calls
+   without touching the web app.
+
+**Handling `data_requests` (7-day promise, §13.4):**
+1. Check daily: Supabase dashboard → Table Editor → `data_requests`, filter
+   `status = 'open'` (or: `select * from data_requests where status='open';`).
+2. For each open request, within 7 days of `created_at`:
+   - delete the user's photos: Storage → `receipt-photos` → the folder named
+     with their user id;
+   - delete the user's account: Authentication → Users → delete (cascades to
+     receipts, sales, desserts, consents, ai_usage, data_requests);
+   - mark the request done: `update data_requests set status='done',
+     resolved_at=now() where id='…';` (service role / SQL editor).
+3. The in-app button allows only one open request per user; resolving it lets
+   them submit a new one if needed.
 
 ## 3. Authentication settings (Auth → Providers / Settings)
 
