@@ -20,13 +20,13 @@ import { DemoBanner } from './components/states';
 
 type AppCtx = {
   session: Session | null;
-  consent: ConsentStatus;
+  consent: ConsentStatus | 'unknown';
   demo: boolean;
   refreshConsent: () => Promise<void>;
 };
 const Ctx = createContext<AppCtx>({
   session: null,
-  consent: 'none',
+  consent: 'unknown',
   demo: false,
   refreshConsent: async () => {},
 });
@@ -35,7 +35,7 @@ export const useApp = () => useContext(Ctx);
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
-  const [consent, setConsent] = useState<ConsentStatus>('none');
+  const [consent, setConsent] = useState<ConsentStatus | 'unknown'>('unknown');
   const [demo, setDemo] = useState(false);
 
   useEffect(() => {
@@ -49,16 +49,20 @@ export function App() {
   const refreshConsent = useCallback(async () => {
     const r = await getConsentStatus();
     if (r.ok) setConsent(r.data);
+    else setConsent('unknown'); // network failure: do NOT assume "not agreed"
     setDemo(await isDemoUser());
   }, []);
 
   useEffect(() => {
+    // 'ready' gates the null-session branch: before the initial getSession()
+    // resolves, session is null although the user may be logged in — treating
+    // that as "no consent" bounced an agreed user back to the notice (TEST-004).
     if (session) void refreshConsent();
-    else {
+    else if (ready) {
       setConsent('none');
       setDemo(false);
     }
-  }, [session, refreshConsent]);
+  }, [session, ready, refreshConsent]);
 
   if (!ready) return <div className="app-shell" />;
 
@@ -91,13 +95,19 @@ export function App() {
 
 function LoginRoute() {
   const { session, consent } = useApp();
-  if (session) return <Navigate to={consent === 'none' ? '/consent' : '/'} replace />;
+  if (session) {
+    if (consent === 'unknown') return <p className="hint">…</p>;
+    return <Navigate to={consent === 'agreed' ? '/' : '/consent'} replace />;
+  }
   return <Shell>{<S01Slot />}</Shell>;
 }
 
 function ConsentRoute() {
-  const { session } = useApp();
+  const { session, consent } = useApp();
   if (!session) return <Navigate to="/login" replace />;
+  // Already agreed for the current notice version: no reason to stay here
+  // (e.g. navigated here before the consent check completed).
+  if (consent === 'agreed') return <Navigate to="/" replace />;
   return <Shell>{<S02Slot />}</Shell>;
 }
 
@@ -115,8 +125,11 @@ function Guarded() {
 }
 
 // Consent gate: every route except /consent and /declined requires agreement.
+// While the consent state is still loading ('unknown'), wait — never bounce a
+// consenting user back to the notice on a slow reload (REQ-003, TEST-004).
 function RequireConsent({ children }: { children: JSX.Element }) {
   const { consent } = useApp();
+  if (consent === 'unknown') return <p className="hint">…</p>;
   if (consent !== 'agreed') return <Navigate to="/consent" replace />;
   return children;
 }

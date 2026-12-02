@@ -26,17 +26,20 @@ begin
     (gen_random_uuid(), auth.uid(), 'Brownies',      450);
 
   -- ~10 made-up receipts across the past 7 days (totals, no photos, 1 with no total).
-  insert into public.receipts (id, user_id, receipt_date, supplier_name, category, total_sen) values
-    (gen_random_uuid(), auth.uid(), today_myt() - 0, 'Kedai Bahan Contoh',      'bahan_mentah', 8740),
-    (gen_random_uuid(), auth.uid(), today_myt() - 0, 'Pembekal Demo Sdn Bhd',   'bahan_mentah', 15000),
-    (gen_random_uuid(), auth.uid(), today_myt() - 1, 'Kedai Bahan Contoh',      'bahan_mentah', 5300),
-    (gen_random_uuid(), auth.uid(), today_myt() - 1, 'Toko Pembungkusan Demo',  'pembungkusan', 2100),
-    (gen_random_uuid(), auth.uid(), today_myt() - 2, 'Pembekal Demo Sdn Bhd',   'bahan_mentah', 9900),
-    (gen_random_uuid(), auth.uid(), today_myt() - 3, 'Kedai Bahan Contoh',      'bahan_mentah', 4750),
-    (gen_random_uuid(), auth.uid(), today_myt() - 4, 'Toko Pembungkusan Demo',  'pembungkusan', 1800),
-    (gen_random_uuid(), auth.uid(), today_myt() - 5, 'Pembekal Demo Sdn Bhd',   'lain_lain',    3200),
-    (gen_random_uuid(), auth.uid(), today_myt() - 6, 'Kedai Bahan Contoh',      'bahan_mentah', 6600),
-    (gen_random_uuid(), auth.uid(), today_myt() - 6, 'Kedai Bahan Contoh',      'bahan_mentah', null);  -- no total
+  -- The no-total receipt needs photo_path set: BR-01/REQ-004 requires a photo or a total.
+  -- It points at the public sample receipt; the demo UI offers that image for upload.
+  insert into public.receipts (id, user_id, receipt_date, supplier_name, category, total_sen, photo_path, thumb_path) values
+    (gen_random_uuid(), auth.uid(), today_myt() - 0, 'Kedai Bahan Contoh',      'bahan_mentah', 8740,   null, null),
+    (gen_random_uuid(), auth.uid(), today_myt() - 0, 'Pembekal Demo Sdn Bhd',   'bahan_mentah', 15000,  null, null),
+    (gen_random_uuid(), auth.uid(), today_myt() - 1, 'Kedai Bahan Contoh',      'bahan_mentah', 5300,   null, null),
+    (gen_random_uuid(), auth.uid(), today_myt() - 1, 'Toko Pembungkusan Demo',  'pembungkusan', 2100,   null, null),
+    (gen_random_uuid(), auth.uid(), today_myt() - 2, 'Pembekal Demo Sdn Bhd',   'bahan_mentah', 9900,   null, null),
+    (gen_random_uuid(), auth.uid(), today_myt() - 3, 'Kedai Bahan Contoh',      'bahan_mentah', 4750,   null, null),
+    (gen_random_uuid(), auth.uid(), today_myt() - 4, 'Toko Pembungkusan Demo',  'pembungkusan', 1800,   null, null),
+    (gen_random_uuid(), auth.uid(), today_myt() - 5, 'Pembekal Demo Sdn Bhd',   'lain_lain',    3200,   null, null),
+    (gen_random_uuid(), auth.uid(), today_myt() - 6, 'Kedai Bahan Contoh',      'bahan_mentah', 6600,   null, null),
+    (gen_random_uuid(), auth.uid(), today_myt() - 6, 'Kedai Bahan Contoh',      'bahan_mentah', null,
+      'demo/sample-receipt.jpg', 'demo/sample-receipt.jpg');  -- no total, photo path set (REQ-004)
 
   -- ~12 made-up item sales (respecting one method per day).
   insert into public.sales (id, user_id, sale_date, kind, dessert_id, item_name, unit_price_sen, quantity, total_sen)
