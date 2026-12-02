@@ -1,0 +1,264 @@
+// MOD-003/004 · FUNC-007–013 (§11) + FEAT-005–008, REQ-004–015, 027–029.
+// Truthful save: success only after the confirming select (§19 note 2).
+// Idempotent: client-generated ids + upsert-on-id make retries safe (REQ-029).
+
+import { supabase } from '../lib/supabase';
+import type { Result } from '../lib/result';
+import { err, ok } from '../lib/result';
+import { guard, mapError } from './errors';
+import { normalizeSupplier } from '../lib/supplier';
+import { withSaveGuard } from '../lib/saveGuard';
+
+export type ReceiptRow = {
+  id: string;
+  user_id: string;
+  receipt_date: string;
+  supplier_name: string | null;
+  category: string | null;
+  total_sen: number | null;
+  tax_sen: number | null;
+  photo_path: string | null;
+  thumb_path: string | null;
+  version: number;
+  created_at: string;
+};
+
+export type ReceiptDraft = {
+  id: string;
+  receiptDate: string;
+  supplier: string | null;
+  category: string | null;
+  totalSen: number | null;
+  taxSen: number | null;
+  photo?: { full: Blob; thumb: Blob } | null;
+};
+
+const bucket = 'receipt-photos';
+
+// FUNC-007: saveReceipt ---------------------------------------------------------
+// 1) upload full + thumb with upsert:true  2) insert row with client id, upsert,
+// ignoreDuplicates  3) select the row by id; success only if found.
+export async function saveReceipt(draft: ReceiptDraft): Promise<Result<ReceiptRow>> {
+  try {
+    const uid = (await supabase.auth.getUser()).data.user?.id;
+    if (!uid) return err('AUTH_EXPIRED');
+
+    await withSaveGuard(async (signal) => {
+      if (draft.photo) {
+        const { error: e1 } = await supabase.storage.from(bucket).upload(
+          `${uid}/${draft.id}.jpg`,
+          draft.photo.full,
+          { upsert: true, contentType: 'image/jpeg' },
+        );
+        if (e1 && !ignoredUploadError(e1)) throw new Error(e1.message);
+        const { error: e2 } = await supabase.storage.from(bucket).upload(
+          `${uid}/${draft.id}_thumb.jpg`,
+          draft.photo.thumb,
+          { upsert: true, contentType: 'image/jpeg' },
+        );
+        if (e2 && !ignoredUploadError(e2)) throw new Error(e2.message);
+      }
+      void signal;
+    });
+
+    const row = await withSaveGuard(async () => {
+      const { error } = await supabase.from('receipts').upsert(
+        {
+          id: draft.id,
+          user_id: uid,
+          receipt_date: draft.receiptDate,
+          supplier_name: draft.supplier ? draft.supplier.trim().slice(0, 80) : null,
+          category: draft.category || null,
+          total_sen: draft.totalSen,
+          tax_sen: draft.taxSen,
+          photo_path: draft.photo ? `${uid}/${draft.id}.jpg` : null,
+          thumb_path: draft.photo ? `${uid}/${draft.id}_thumb.jpg` : null,
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      );
+      if (error) throw new Error(error.message);
+
+      // Step 3: the confirming select — "Resit disimpan" only if this finds the row.
+      const { data, error: selErr } = await supabase
+        .from('receipts')
+        .select('*')
+        .eq('id', draft.id)
+        .single();
+      if (selErr) throw new Error(selErr.message);
+      return data as ReceiptRow;
+    });
+    return ok(row);
+  } catch (e) {
+    if (mapError(e) === 'TIMEOUT') return err('TIMEOUT');
+    return guard(async () => {
+      throw e;
+    }) as never;
+  }
+}
+
+// FUNC-008: findDuplicateReceipt ---------------------------------------------------
+export async function findDuplicateReceipt(
+  supplier: string,
+  date: string,
+  totalSen: number,
+  excludeId?: string,
+): Promise<Result<ReceiptRow | null>> {
+  return guard(async () => {
+    let query = supabase
+      .from('receipts')
+      .select('*')
+      .eq('receipt_date', date)
+      .eq('total_sen', totalSen)
+      .ilike('supplier_norm', normalizeSupplier(supplier))
+      .limit(1);
+    if (excludeId) query = query.neq('id', excludeId);
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    return (data?.[0] as ReceiptRow) ?? null;
+  });
+}
+
+// FUNC-009: listRecentSuppliers ----------------------------------------------------
+export async function listRecentSuppliers(limit = 6): Promise<Result<string[]>> {
+  return guard(async () => {
+    const { data, error } = await supabase
+      .from('receipts')
+      .select('supplier_name, created_at')
+      .not('supplier_name', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) throw new Error(error.message);
+    const seen = new Set<string>();
+    const names: string[] = [];
+    for (const row of data ?? []) {
+      const name = row.supplier_name as string;
+      const key = normalizeSupplier(name);
+      if (!seen.has(key)) {
+        seen.add(key);
+        names.push(name);
+        if (names.length >= limit) break;
+      }
+    }
+    return names;
+  });
+}
+
+// FUNC-010: searchReceipts ---------------------------------------------------------
+export async function searchReceipts(params: {
+  text?: string;
+  date?: string;
+  incompleteOnly?: boolean;
+  limit?: number;
+}): Promise<Result<(ReceiptRow & { thumbUrl: string | null })[]>> {
+  return guard(async () => {
+    let query = supabase.from('receipts').select('*').order('receipt_date', { ascending: false }).order('created_at', { ascending: false }).limit(params.limit ?? 50);
+    if (params.text && params.text.trim()) {
+      query = query.ilike('supplier_norm', `%${normalizeSupplier(params.text)}%`);
+    }
+    if (params.date) query = query.eq('receipt_date', params.date);
+    if (params.incompleteOnly) {
+      query = query.or('supplier_name.is.null,total_sen.is.null');
+    }
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as ReceiptRow[];
+    return Promise.all(
+      rows.map(async (r) => ({ ...r, thumbUrl: await signedUrl(r.thumb_path, 3600) })),
+    );
+  });
+}
+
+// FUNC-011: getReceipt -------------------------------------------------------------
+export async function getReceipt(id: string): Promise<Result<ReceiptRow & { photoUrl: string | null }>> {
+  return guard(async () => {
+    const { data, error } = await supabase.from('receipts').select('*').eq('id', id).single();
+    if (error) {
+      if (error.code === 'PGRST116') throw new Error('NOT_FOUND');
+      throw new Error(error.message);
+    }
+    const row = data as ReceiptRow;
+    return { ...row, photoUrl: await signedUrl(row.photo_path, 3600) };
+  });
+}
+
+// FUNC-012: updateReceipt ------------------------------------------------------------
+// Version-checked update: 0 rows updated → CONFLICT (no silent overwrite, REQ-013).
+export async function updateReceipt(
+  id: string,
+  version: number,
+  fields: Partial<Omit<ReceiptRow, 'id' | 'user_id' | 'version' | 'created_at' | 'updated_at'>>,
+  photo?: { full: Blob; thumb: Blob },
+): Promise<Result<ReceiptRow>> {
+  return guard(async () => {
+    const uid = (await supabase.auth.getUser()).data.user?.id;
+    if (!uid) throw new Error('AUTH_EXPIRED');
+
+    if (photo) {
+      const { error: e1 } = await supabase.storage
+        .from(bucket)
+        .upload(`${uid}/${id}.jpg`, photo.full, { upsert: true, contentType: 'image/jpeg' });
+      if (e1 && !ignoredUploadError(e1)) throw new Error(e1.message);
+      const { error: e2 } = await supabase.storage
+        .from(bucket)
+        .upload(`${uid}/${id}_thumb.jpg`, photo.thumb, { upsert: true, contentType: 'image/jpeg' });
+      if (e2 && !ignoredUploadError(e2)) throw new Error(e2.message);
+    }
+
+    const patch: Record<string, unknown> = { ...fields };
+    if (photo) {
+      patch.photo_path = `${uid}/${id}.jpg`;
+      patch.thumb_path = `${uid}/${id}_thumb.jpg`;
+    }
+
+    const { data, error } = await supabase
+      .from('receipts')
+      .update(patch)
+      .eq('id', id)
+      .eq('version', version)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error('CONFLICT: version mismatch');
+    return data as ReceiptRow;
+  });
+}
+
+// FUNC-013: deleteReceipt -------------------------------------------------------------
+// 1) remove both storage objects (missing = fine)  2) delete row  3) confirm row gone.
+export async function deleteReceipt(id: string): Promise<Result<null>> {
+  return guard(async () => {
+    const uid = (await supabase.auth.getUser()).data.user?.id;
+    if (!uid) throw new Error('AUTH_EXPIRED');
+
+    const { data, error: findErr } = await supabase
+      .from('receipts')
+      .select('photo_path, thumb_path')
+      .eq('id', id)
+      .single();
+    if (findErr && findErr.code !== 'PGRST116') throw new Error(findErr.message);
+
+    if (data?.photo_path) {
+      await supabase.storage.from(bucket).remove([data.photo_path, data.thumb_path ?? '']);
+    }
+
+    const { error: delErr } = await supabase.from('receipts').delete().eq('id', id);
+    if (delErr) throw new Error(delErr.message);
+
+    // Step 3: confirm the row is gone before showing "Dipadam" (REQ-027).
+    const { data: after } = await supabase.from('receipts').select('id').eq('id', id).maybeSingle();
+    if (after) throw new Error('NOT_DELETED: row still present');
+    return null;
+  });
+}
+
+async function signedUrl(path: string | null, expiresIn: number): Promise<string | null> {
+  if (!path) return null;
+  const { data } = await supabase.storage.from(bucket).createSignedUrl(path, expiresIn);
+  return data?.signedUrl ?? null;
+}
+
+// Storage upsert on an existing object sometimes surfaces as a duplicate error;
+// upsert:true normally handles it, so treat residual "already exists" as success.
+function ignoredUploadError(e: { message: string }): boolean {
+  return e.message.includes('The resource already exists') || e.message.includes('duplicate');
+}

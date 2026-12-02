@@ -1,6 +1,6 @@
 // TASK-010 acceptance: normalisation of "  Kedai   ALI  "; saveGuard timeout → TIMEOUT.
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { normalizeSupplier } from '../lib/supplier';
 import { withSaveGuard } from '../lib/saveGuard';
 import { newId } from '../lib/ids';

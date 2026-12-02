@@ -1,0 +1,80 @@
+// MOD-006 · FUNC-014, 015, 016 (§11) + FEAT-011, REQ-016, 018.
+// Sales keep copies of name/price; deleting a dessert never touches old sales.
+
+import { supabase } from '../lib/supabase';
+import type { Result } from '../lib/result';
+import { guard } from './errors';
+
+export type DessertRow = {
+  id: string;
+  user_id: string;
+  name: string;
+  price_sen: number;
+  created_at: string;
+};
+
+// FUNC-014
+export async function listDesserts(): Promise<Result<DessertRow[]>> {
+  return guard(async () => {
+    const { data, error } = await supabase
+      .from('desserts')
+      .select('*')
+      .order('name', { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as DessertRow[];
+  });
+}
+
+// FUNC-015 — insert or update; duplicate name → VALIDATION
+export async function saveDessert(d: {
+  id?: string;
+  name: string;
+  priceSen: number;
+}): Promise<Result<DessertRow>> {
+  return guard(async () => {
+    const uid = (await supabase.auth.getUser()).data.user?.id;
+    if (!uid) throw new Error('AUTH_EXPIRED');
+
+    const name = d.name.trim();
+    if (name.length < 1 || name.length > 60) throw new Error('VALIDATION: name length');
+
+    // duplicate name check (err.dessertExists)
+    const { data: existing } = await supabase
+      .from('desserts')
+      .select('id')
+      .eq('user_id', uid)
+      .ilike('name', name)
+      .neq('id', d.id ?? '00000000-0000-0000-0000-000000000000')
+      .limit(1);
+    if (existing && existing.length > 0) throw new Error('VALIDATION: dessertExists');
+
+    if (d.id) {
+      const { data, error } = await supabase
+        .from('desserts')
+        .update({ name, price_sen: d.priceSen })
+        .eq('id', d.id)
+        .select()
+        .single();
+      if (error) throw new Error(error.message);
+      return data as DessertRow;
+    }
+    const { data, error } = await supabase
+      .from('desserts')
+      .insert({ user_id: uid, name, price_sen: d.priceSen })
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as DessertRow;
+  });
+}
+
+// FUNC-016
+export async function deleteDessert(id: string): Promise<Result<null>> {
+  return guard(async () => {
+    const { error } = await supabase.from('desserts').delete().eq('id', id);
+    if (error) throw new Error(error.message);
+    const { data: after } = await supabase.from('desserts').select('id').eq('id', id).maybeSingle();
+    if (after) throw new Error('NOT_DELETED');
+    return null;
+  });
+}

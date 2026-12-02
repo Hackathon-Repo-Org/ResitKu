@@ -1,0 +1,150 @@
+// MOD-005 · FUNC-017–020 (§11) + FEAT-009, 010, 019, REQ-017–021, 027–029.
+// Idempotent inserts with client ids; MIXED_SALES_METHOD maps to its error code.
+
+import { supabase } from '../lib/supabase';
+import type { Result } from '../lib/result';
+import { guard } from './errors';
+import { withSaveGuard } from '../lib/saveGuard';
+
+export type SaleRow = {
+  id: string;
+  user_id: string;
+  sale_date: string;
+  kind: 'item' | 'daily_total';
+  dessert_id: string | null;
+  item_name: string | null;
+  unit_price_sen: number | null;
+  quantity: number | null;
+  discount_sen: number | null;
+  total_sen: number;
+  version: number;
+  created_at: string;
+};
+
+export type ItemSaleDraft = {
+  id: string;
+  saleDate: string;
+  dessertId: string | null;
+  itemName: string;
+  unitPriceSen: number;
+  quantity: number;
+  discountSen?: number | null;
+};
+
+// FUNC-017: saveItemSale — client id; total computed; idempotent insert + confirm select.
+export async function saveItemSale(draft: ItemSaleDraft): Promise<Result<SaleRow>> {
+  try {
+    const uid = (await supabase.auth.getUser()).data.user?.id;
+    if (!uid) throw new Error('AUTH_EXPIRED');
+
+    const discount = draft.discountSen ?? null;
+    const total = draft.quantity * draft.unitPriceSen - (discount ?? 0);
+
+    const row = await withSaveGuard(async () => {
+      const { error } = await supabase.from('sales').upsert(
+        {
+          id: draft.id,
+          user_id: uid,
+          sale_date: draft.saleDate,
+          kind: 'item',
+          dessert_id: draft.dessertId,
+          item_name: draft.itemName,
+          unit_price_sen: draft.unitPriceSen,
+          quantity: draft.quantity,
+          discount_sen: discount,
+          total_sen: total,
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      );
+      if (error) throw new Error(error.message);
+
+      // Confirming select — "Jualan disimpan" only if this finds the row (REQ-027).
+      const { data, error: selErr } = await supabase
+        .from('sales')
+        .select('*')
+        .eq('id', draft.id)
+        .single();
+      if (selErr) throw new Error(selErr.message);
+      return data as SaleRow;
+    });
+    return { ok: true, data: row };
+  } catch (e) {
+    return guard(async () => {
+      throw e;
+    }) as never;
+  }
+}
+
+// FUNC-018: saveDailyTotal — maps MIXED_SALES_METHOD.
+export async function saveDailyTotal(draft: {
+  id: string;
+  saleDate: string;
+  totalSen: number;
+}): Promise<Result<SaleRow>> {
+  return guard(async () => {
+    const uid = (await supabase.auth.getUser()).data.user?.id;
+    if (!uid) throw new Error('AUTH_EXPIRED');
+
+    const { error } = await supabase.from('sales').upsert(
+      {
+        id: draft.id,
+        user_id: uid,
+        sale_date: draft.saleDate,
+        kind: 'daily_total',
+        total_sen: draft.totalSen,
+      },
+      { onConflict: 'id', ignoreDuplicates: true },
+    );
+    if (error) throw new Error(error.message);
+
+    const { data, error: selErr } = await supabase
+      .from('sales')
+      .select('*')
+      .eq('id', draft.id)
+      .single();
+    if (selErr) throw new Error(selErr.message);
+    return data as SaleRow;
+  });
+}
+
+export async function getSale(id: string): Promise<Result<SaleRow>> {
+  return guard(async () => {
+    const { data, error } = await supabase.from('sales').select('*').eq('id', id).single();
+    if (error) {
+      if (error.code === 'PGRST116') throw new Error('NOT_FOUND');
+      throw new Error(error.message);
+    }
+    return data as SaleRow;
+  });
+}
+
+// FUNC-019: updateSale — version check as FUNC-012.
+export async function updateSale(
+  id: string,
+  version: number,
+  fields: Partial<Omit<SaleRow, 'id' | 'user_id' | 'version' | 'created_at' | 'updated_at'>>,
+): Promise<Result<SaleRow>> {
+  return guard(async () => {
+    const { data, error } = await supabase
+      .from('sales')
+      .update(fields)
+      .eq('id', id)
+      .eq('version', version)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error('CONFLICT: version mismatch');
+    return data as SaleRow;
+  });
+}
+
+// FUNC-020: deleteSale — confirm row gone.
+export async function deleteSale(id: string): Promise<Result<null>> {
+  return guard(async () => {
+    const { error } = await supabase.from('sales').delete().eq('id', id);
+    if (error) throw new Error(error.message);
+    const { data: after } = await supabase.from('sales').select('id').eq('id', id).maybeSingle();
+    if (after) throw new Error('NOT_DELETED');
+    return null;
+  });
+}
