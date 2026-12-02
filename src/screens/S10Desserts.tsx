@@ -1,9 +1,12 @@
 // TASK-021 · S10 My desserts (FEAT-011, REQ-016, 018, 020) · FUNC-014, 015, 016.
 // Name 1–60 unique per user; price ≥ 0. Edits/deletes never touch sales (DB copies).
+// TASK-028/REQ-043: the add/edit form keeps a draft (fields in localStorage) so a
+// session expiry mid-entry does not lose typed values.
 
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { deleteDessert, listDesserts, saveDessert, type DessertRow } from '../api/desserts';
+import { loadDraftFields, saveDraftFields, clearDraft } from '../lib/draft';
 import { formatMoney } from '../lib/money';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
@@ -12,11 +15,18 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/states';
 
 export function S10Desserts() {
+  const DRAFT_KEY = 'dessert-form';
+  const draftFields = loadDraftFields(DRAFT_KEY);
+
   const [rows, setRows] = useState<DessertRow[] | null>(null);
   const [error, setError] = useState(false);
   const [editing, setEditing] = useState<DessertRow | null>(null);
-  const [name, setName] = useState('');
-  const [priceSen, setPriceSen] = useState<number | null>(null);
+  const [name, setName] = useState<string>(
+    (draftFields && typeof draftFields.name === 'string' && draftFields.name) || '',
+  );
+  const [priceSen, setPriceSen] = useState<number | null>(
+    draftFields && typeof draftFields.priceSen === 'number' ? draftFields.priceSen : null,
+  );
   const [priceValid, setPriceValid] = useState(true);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -35,6 +45,15 @@ export function S10Desserts() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Draft stays current while the add/edit form is open (REQ-043).
+  useEffect(() => {
+    if (!editing) {
+      clearDraft(DRAFT_KEY);
+      return;
+    }
+    saveDraftFields(DRAFT_KEY, { name, priceSen });
+  }, [editing, name, priceSen]);
 
   function startEdit(d: DessertRow) {
     setEditing(d);
@@ -83,6 +102,7 @@ export function S10Desserts() {
       return;
     }
     setEditing(null);
+    clearDraft(DRAFT_KEY);
     void load();
   }
 

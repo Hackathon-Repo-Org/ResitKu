@@ -1,9 +1,12 @@
 // TASK-023 · Edit or delete a sale (FEAT-019, REQ-021, 013) · FUNC-019, 020.
 // Opened from S11. Version conflict → msg.changedElsewhere, reload, no silent overwrite.
+// TASK-028/REQ-043: typed edits keep a draft keyed by the sale id, so a session
+// expiry mid-edit restores them after re-login instead of reverting to DB values.
 
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { deleteSale, getSale, updateSale } from '../api/sales';
+import { loadDraftFields, saveDraftFields, clearDraft } from '../lib/draft';
 import { formatMoney } from '../lib/money';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
@@ -16,12 +19,20 @@ import type { SaleRow } from '../api/sales';
 export function SaleEdit() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const draftKey = id ? `sale-edit-${id}` : null;
+  const draftFields = draftKey ? loadDraftFields(draftKey) : null;
   const [sale, setSale] = useState<SaleRow | null>(null);
   const [error, setError] = useState(false);
-  const [quantity, setQuantity] = useState(1);
-  const [priceSen, setPriceSen] = useState<number | null>(null);
+  const [quantity, setQuantity] = useState<number>(
+    (draftFields && typeof draftFields.quantity === 'number' && draftFields.quantity) || 1,
+  );
+  const [priceSen, setPriceSen] = useState<number | null>(
+    draftFields && typeof draftFields.priceSen === 'number' ? draftFields.priceSen : null,
+  );
   const [priceValid, setPriceValid] = useState(true);
-  const [discountSen, setDiscountSen] = useState<number | null>(null);
+  const [discountSen, setDiscountSen] = useState<number | null>(
+    draftFields && typeof draftFields.discountSen === 'number' ? draftFields.discountSen : null,
+  );
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,15 +46,29 @@ export function SaleEdit() {
     const r = await getSale(id);
     if (r.ok) {
       setSale(r.data);
-      setQuantity(r.data.quantity ?? 1);
-      setPriceSen(r.data.unit_price_sen);
-      setDiscountSen(r.data.discount_sen);
+      // A draft (REQ-043) wins over the DB values: those are her typed edits.
+      const df = draftKey ? loadDraftFields(draftKey) : null;
+      setQuantity(
+        df && typeof df.quantity === 'number' ? df.quantity : (r.data.quantity ?? 1),
+      );
+      setPriceSen(
+        df && typeof df.priceSen === 'number' ? df.priceSen : r.data.unit_price_sen,
+      );
+      setDiscountSen(
+        df && typeof df.discountSen === 'number' ? df.discountSen : r.data.discount_sen,
+      );
     } else setError(true);
   }, [id]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // REQ-043: keep typed edits in a draft keyed per sale.
+  useEffect(() => {
+    if (!draftKey || !sale) return;
+    saveDraftFields(draftKey, { quantity, priceSen, discountSen });
+  }, [draftKey, sale, quantity, priceSen, discountSen]);
 
   async function save() {
     if (!sale || priceSen === null) return;
@@ -75,6 +100,7 @@ export function SaleEdit() {
       if (r.error === 'CONFLICT') void load(); // reload latest, no silent overwrite
       return;
     }
+    if (draftKey) clearDraft(draftKey);
     showToast(t('msg.saleSaved'));
     setTimeout(() => navigate('/records', { replace: true }), 500);
   }
@@ -87,6 +113,7 @@ export function SaleEdit() {
       setSaveError(t('msg.notDeleted'));
       return;
     }
+    if (draftKey) clearDraft(draftKey);
     showToast(t('msg.deleted'));
     setTimeout(() => navigate('/records', { replace: true }), 500);
   }
