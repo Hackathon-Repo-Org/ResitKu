@@ -8,7 +8,7 @@
 //   by design — every suggestion is tagged), average latency.
 // No real receipts or personal data in this repo (all made-up shops).
 
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
