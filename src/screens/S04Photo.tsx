@@ -9,6 +9,7 @@ import { clearPendingPhoto, setPendingPhoto } from '../lib/photoStore';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
+import { aiEnabled } from '../api/ai';
 
 export function S04Photo() {
   const [preview, setPreview] = useState<string | null>(null);
@@ -56,7 +57,11 @@ export function S04Photo() {
   }
 
   function proceed() {
-    navigate('/receipt/new/details', { state: { photo: true } });
+    // §8.8.4: with AI enabled, Teruskan passes the AI gate (S14) first;
+    // manual entry always works without it.
+    navigate(aiEnabled() ? '/receipt/new/ai' : '/receipt/new/details', {
+      state: { photo: true },
+    });
   }
 
   return (

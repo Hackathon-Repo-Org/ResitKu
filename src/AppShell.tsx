@@ -71,6 +71,7 @@ export function App() {
             <Route path="/consent" element={<ConsentRoute />} />
             <Route path="/" element={<HomeRoute />} />
             <Route path="/receipt/new" element={<PhotoRoute />} />
+            <Route path="/receipt/new/ai" element={<AiRoute />} />
             <Route path="/receipt/new/details" element={<DetailsRoute />} />
             <Route path="/receipt/:id/edit" element={<ReceiptEditRoute />} />
             <Route path="/receipt/:id" element={<ReceiptViewRoute />} />
@@ -149,6 +150,13 @@ function DetailsRoute() {
   return (
     <Shell title={t('title.receiptDetails')} back="/">
       <RequireConsent>{<S05Slot />}</RequireConsent>
+    </Shell>
+  );
+}
+function AiRoute() {
+  return (
+    <Shell title={t('title.receipt')} back="/">
+      <RequireConsent>{<S14Slot />}</RequireConsent>
     </Shell>
   );
 }
@@ -233,6 +241,7 @@ import { S01Login } from './screens/S01Login';
 import { S02Consent } from './screens/S02Consent';
 import { S03Home } from './screens/S03Home';
 import { S04Photo } from './screens/S04Photo';
+import { S14AiRead } from './screens/S14AiRead';
 import { S05ReceiptDetails } from './screens/S05ReceiptDetails';
 import { S07Find } from './screens/S07Find';
 import { S08ReceiptView } from './screens/S08ReceiptView';
@@ -249,6 +258,7 @@ const S02Slot = () => <S02Consent />;
 const S03Slot = () => <S03Home />;
 const S04Slot = () => <S04Photo />;
 const S05Slot = () => <S05ReceiptDetails />;
+const S14Slot = () => <S14AiRead />;
 const S05EditSlot = () => <S05ReceiptDetails edit />;
 const S08Slot = () => <S08ReceiptView />;
 const S07Slot = () => <S07Find />;

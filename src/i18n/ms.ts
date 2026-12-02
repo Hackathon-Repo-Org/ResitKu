@@ -142,6 +142,19 @@ export const ms: Record<string, string> = {
   'label.noBusinessName': 'Nama perniagaan belum diisi',
   'msg.resitSaved': 'Resit disimpan',
 
+
+  // AI receipt reading (TASK-048, §8.8)
+  'msg.aiReading': 'Sedang membaca resit…',
+  'msg.aiFailed': 'Bacaan AI tidak berjaya. Isi secara manual.',
+  'btn.useAi': 'Guna AI?',
+  'msg.aiConsentBody': 'Gambar resit akan dihantar ke perkhidmatan AI untuk dibaca. Butiran yang dicadangkan akan diisi supaya anda boleh semak. Anda boleh tarik balik kebenaran ini pada bila-bila masa di halaman Privasi.',
+  'label.aiPermission': 'Kebenaran AI',
+  'tag.aiCheck': 'Sila semak',
+  'hint.aiMissing': 'Maklumat tiada pada resit, sila isi',
+  'warn.aiTotalMismatch': 'Jumlah tidak sepadan, sila semak',
+  'label.aiToggle': 'Baca resit dengan AI',
+  'notice.bodyV2': 'Aplikasi ini menyimpan: e-mel log masuk anda, rekod jualan dan perbelanjaan yang anda masukkan, gambar resit yang anda ambil, dan pilihan persetujuan anda. Data disimpan di pelayan awan (Supabase, Singapura). Hanya akaun anda boleh melihat rekod anda; pasukan pembangun boleh mengakses data hanya untuk tujuan teknikal. Jika anda bersetuju, gambar resit yang anda pilih akan dihantar kepada perkhidmatan AI untuk membaca butiran (nama pembekal, tarikh, jumlah) dan mencadangkannya supaya anda boleh semak dan simpan. Gambar tidak dihantar kepada mana-mana perkhidmatan AI tanpa kebenaran anda. Aplikasi ini bukan perkhidmatan e-Invois dan bukan nasihat cukai. Simpan resit kertas asal anda. Anda boleh padam mana-mana rekod pada bila-bila masa. Untuk padam semua data, hubungi pasukan.',
+
   // Screen titles
   'title.login': 'ResitKu',
   'title.find': 'Cari resit',

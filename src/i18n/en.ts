@@ -141,6 +141,19 @@ export const en: Record<string, string> = {
   'label.noBusinessName': 'Business name not set yet',
   'msg.resitSaved': 'Receipt saved',
 
+
+  // AI receipt reading (TASK-048, §8.8)
+  'msg.aiReading': 'Reading the receipt…',
+  'msg.aiFailed': 'AI reading failed. Please fill in manually.',
+  'btn.useAi': 'Use AI?',
+  'msg.aiConsentBody': 'The receipt photo will be sent to an AI service to be read. The suggested details will be filled in for you to check. You can withdraw this permission at any time on the Privacy page.',
+  'label.aiPermission': 'AI permission',
+  'tag.aiCheck': 'Please check',
+  'hint.aiMissing': 'Not on the receipt, please fill in',
+  'warn.aiTotalMismatch': 'Total does not match, please check',
+  'label.aiToggle': 'Read receipts with AI',
+  'notice.bodyV2': 'This app stores your login email, the sales and expense records you enter, the receipt photos you take, and your consent choice. Data is kept on a cloud server (Supabase, Singapore). Only your account can see your records; the development team can access data for technical purposes only. If you agree, receipt photos you choose will be sent to an AI service to read the details (supplier name, date, total) and suggest them for you to check and save. Photos are not sent to any AI service without your permission. This app is not an e-Invoice service and not tax advice. Keep your paper originals. You can delete any record at any time. To delete all your data, contact the team.',
+
   // Screen titles
   'title.login': 'ResitKu',
   'title.find': 'Find receipt',

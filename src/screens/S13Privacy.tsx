@@ -9,6 +9,7 @@ import { getLatestConsentDate } from '../api/consent';
 import { signOut } from '../api/auth';
 import { resetDemo } from '../api/demo';
 import { getBusinessName, saveBusinessName } from '../api/resit';
+import { getAiConsent, recordAiConsent, aiEnabled } from '../api/ai';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -24,6 +25,7 @@ export function S13Privacy() {
   const [busy, setBusy] = useState(false);
   const [businessName, setBusinessName] = useState('');
   const [nameBusy, setNameBusy] = useState(false);
+  const [aiAgreed, setAiAgreed] = useState<boolean | null>(null);
   const { demo } = useApp();
   const navigate = useNavigate();
   const { ToastEl, showToast } = useToast();
@@ -34,6 +36,9 @@ export function S13Privacy() {
     });
     void getBusinessName().then((r) => {
       if (r.ok && r.data) setBusinessName(r.data);
+    });
+    void getAiConsent().then((r) => {
+      if (r.ok) setAiAgreed(r.data === 'agreed');
     });
   }, []);
 
@@ -65,7 +70,7 @@ export function S13Privacy() {
           </span>
           <h1 className="screen-title" style={{ margin: 0 }}>{t('title.privacy')}</h1>
         </div>
-        <p style={{ whiteSpace: 'pre-line', margin: 0 }}>{t('notice.body')}</p>
+        <p style={{ whiteSpace: 'pre-line', margin: 0 }}>{t(aiEnabled() ? 'notice.bodyV2' : 'notice.body')}</p>
       </Card>
       {consentDate && <p className="hint">{t('notice.consentDate', { date: consentDate })}</p>}
       <p className="hint">{t('notice.deleteAll')}</p>
@@ -84,6 +89,28 @@ export function S13Privacy() {
           {t('btn.save')}
         </Button>
       </div>
+
+      {aiEnabled() && (
+        <Card>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div>
+              <strong>{t('label.aiToggle')}</strong>
+              <p className="hint" style={{ margin: 0 }}>{t('msg.aiConsentBody')}</p>
+            </div>
+            <Button
+              variant={aiAgreed ? 'primary' : 'outline'}
+              aria-pressed={aiAgreed ?? false}
+              onClick={() => {
+                const next = !aiAgreed;
+                setAiAgreed(next);
+                void recordAiConsent(next ? 'agree' : 'decline');
+              }}
+            >
+              {aiAgreed ? t('btn.agree') : t('btn.decline')}
+            </Button>
+          </div>
+        </Card>
+      )}
 
       <LangSwitch />
 

@@ -26,12 +26,18 @@ import { useDiscardWarning } from '../components/useDiscardWarning';
 import { useToast } from '../components/useToast';
 import { Card } from '../components/Card';
 import { Icon } from '../components/Icon';
+import type { AiSuggestion } from '../api/ai';
 
 export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const cameWithPhoto = (location.state as { photo?: boolean } | null)?.photo === true;
+  const routerState = location.state as
+    | { photo?: boolean; aiFailed?: boolean; suggestion?: AiSuggestion | null }
+    | null;
+  const cameWithPhoto = routerState?.photo === true;
+  const aiFailed = routerState?.aiFailed === true;
+  const suggestion = routerState?.suggestion ?? null;
 
   // One id per form, reused on every retry (REQ-029, §19 note 3).
   const receiptId = useMemo(() => (edit && id ? id : newId()), [edit, id]);
@@ -51,23 +57,39 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   const [photo, setPhoto] = useState<PendingPhoto | null>(
     cameWithPhoto ? getPendingPhoto() : null,
   );
+  // AI suggestion prefills (REQ-033: the date suggestion replaces today's default
+  // only when not null; missing fields stay empty).
   const [date, setDate] = useState<string>(
-    (draftFields && typeof draftFields.date === 'string' && draftFields.date) || todayMYT(),
+    (suggestion && suggestion.date) ||
+      (draftFields && typeof draftFields.date === 'string' && draftFields.date) ||
+      todayMYT(),
   );
   const [dateValid, setDateValid] = useState(true);
   const [supplier, setSupplier] = useState<string>(
-    (draftFields && typeof draftFields.supplier === 'string' && draftFields.supplier) || '',
+    (suggestion && suggestion.supplier) ||
+      (draftFields && typeof draftFields.supplier === 'string' && draftFields.supplier) ||
+      '',
   );
   const [totalSen, setTotalSen] = useState<number | null>(
-    draftFields && typeof draftFields.totalSen === 'number' ? draftFields.totalSen : null,
+    suggestion && suggestion.totalSen !== null
+      ? suggestion.totalSen
+      : draftFields && typeof draftFields.totalSen === 'number'
+        ? draftFields.totalSen
+        : null,
   );
   const [totalValid, setTotalValid] = useState(true);
   const [taxSen, setTaxSen] = useState<number | null>(
-    draftFields && typeof draftFields.taxSen === 'number' ? draftFields.taxSen : null,
+    suggestion && suggestion.taxSen !== null
+      ? suggestion.taxSen
+      : draftFields && typeof draftFields.taxSen === 'number'
+        ? draftFields.taxSen
+        : null,
   );
   const [showMore, setShowMore] = useState(false);
   const [category, setCategory] = useState<string>(
-    (draftFields && typeof draftFields.category === 'string' && draftFields.category) || '',
+    (suggestion && suggestion.category) ||
+      (draftFields && typeof draftFields.category === 'string' && draftFields.category) ||
+      '',
   );
   const [recent, setRecent] = useState<string[]>([]);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -75,6 +97,12 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(1);
   const [duplicate, setDuplicate] = useState<ReceiptRow | null>(null);
+  // §8.8.4: fields filled by AI carry source='ai' → tag.aiCheck until she edits them.
+  const [aiSource, setAiSource] = useState<Record<string, boolean>>({
+    supplier: suggestion?.supplier != null,
+    date: suggestion?.date != null,
+    total: suggestion?.totalSen != null,
+  });
   const { showToast, ToastEl } = useToast();
 
   // REQ-043: the drafted photo blob lives in IndexedDB (async), so it is the one
@@ -258,6 +286,12 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
       {ToastEl}
       <h1 className="screen-title">{t('title.receiptDetails')}</h1>
       {draftWasRestored && !edit && <div className="callout">{t('msg.draftRestored')}</div>}
+      {aiFailed && !edit && (
+        <div className="callout">
+          <Icon name="alert" size={18} />
+          {t('msg.aiFailed')}
+        </div>
+      )}
 
       {photo && (
         <div className="photo-frame">
@@ -266,10 +300,24 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
       )}
 
       <Card title={t('field.receiptDate')}>
-        <DateInput label="" value={date} onChange={(v, valid) => { if (v) setDate(v); setDateValid(valid); }} error={fieldError === t('err.dateFuture') ? fieldError : null} />
+        {aiSource.date && <span className="tag" style={{ marginBottom: 4 }}>{t('tag.aiCheck')}</span>}
+        <DateInput
+          label=""
+          value={date}
+          onChange={(v, valid) => {
+            if (v) setDate(v);
+            setDateValid(valid);
+            setAiSource((prev) => (prev.date ? { ...prev, date: false } : prev));
+          }}
+          error={fieldError === t('err.dateFuture') ? fieldError : null}
+        />
       </Card>
 
       <Card title={t('field.supplier')}>
+      {aiSource.supplier && <span className="tag" style={{ marginBottom: 4 }}>{t('tag.aiCheck')}</span>}
+      {suggestion && suggestion.supplier == null && !supplier && (
+        <p className="hint" style={{ margin: 0 }}>{t('hint.aiMissing')}</p>
+      )}
       <div>
         {recent.length > 0 && !edit && (
           <div className="stack" style={{ marginBottom: 8 }}>
@@ -286,7 +334,10 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
         <input
           placeholder={t('placeholder.supplier')}
           value={supplier}
-          onChange={(e) => setSupplier(e.target.value)}
+          onChange={(e) => {
+            setSupplier(e.target.value);
+            setAiSource((prev) => (prev.supplier ? { ...prev, supplier: false } : prev));
+          }}
           maxLength={80}
         />
         {fieldError === t('err.tooLong') && <p className="error-text">{fieldError}</p>}
@@ -294,15 +345,26 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
       </Card>
 
       <Card title={t('field.total')}>
+      {suggestion?.mismatch && (
+        <div className="callout" style={{ marginBottom: 8 }}>
+          <Icon name="alert" size={18} />
+          {t('warn.aiTotalMismatch')}
+        </div>
+      )}
+      {aiSource.total && <span className="tag" style={{ marginBottom: 4 }}>{t('tag.aiCheck')}</span>}
       <MoneyInput
-        label={t('field.total')}
+        label=""
         sen={totalSen}
         onChangeSen={(sen, valid) => {
           setTotalSen(sen);
           setTotalValid(valid);
+          setAiSource((prev) => (prev.total ? { ...prev, total: false } : prev));
         }}
         error={fieldError === t('err.totalRequired') || fieldError === t('err.money') ? fieldError : null}
       />
+      {suggestion && suggestion.totalSen == null && totalSen === null && (
+        <p className="hint" style={{ margin: 0 }}>{t('hint.aiMissing')}</p>
+      )}
       </Card>
 
       <Button variant="linklike" onClick={() => setShowMore((s) => !s)}>
