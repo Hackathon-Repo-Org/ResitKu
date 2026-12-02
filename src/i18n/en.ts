@@ -74,6 +74,7 @@ export const en: Record<string, string> = {
 
   // Chips / tabs / footer
   'chip.incomplete': 'Incomplete',
+  'tab.item': 'Item',
   'tab.today': 'Today',
   'tab.thisWeek': 'This week',
   'tab.thisMonth': 'This month',

@@ -141,6 +141,57 @@ maybeDescribe('integration: FUNC-017/018 MIXED_SALES_METHOD (REQ-019)', () => {
     });
     expect(error?.message).toContain('MIXED_SALES_METHOD');
   });
+
+  // TASK-038 / TEST-026: a daily total saves when the day has no sales.
+  it('saves a daily total on a fresh day, and refuses a second one', async () => {
+    const day = '2026-02-10';
+    const id = crypto.randomUUID();
+    const { error } = await client.from('sales').insert({
+      id,
+      user_id: uid,
+      sale_date: day,
+      kind: 'daily_total',
+      total_sen: 5000,
+    });
+    expect(error, 'first daily total should save').toBeNull();
+
+    const { data } = await client.from('sales').select('*').eq('id', id).single();
+    expect(data.kind).toBe('daily_total');
+    expect(data.total_sen).toBe(5000);
+    expect(data.item_name).toBeNull(); // daily shape: no item fields (REQ-036)
+
+    const second = await client.from('sales').insert({
+      id: crypto.randomUUID(),
+      user_id: uid,
+      sale_date: day,
+      kind: 'daily_total',
+      total_sen: 6000,
+    });
+    expect(second.error?.message).toContain('duplicate key'); // partial unique index
+  });
+
+  // TASK-038 / TEST-027: item sale refused on a day that already has a daily total.
+  it('refuses an item sale on a day that has a daily total', async () => {
+    const day = '2026-03-11';
+    await client.from('sales').insert({
+      id: crypto.randomUUID(),
+      user_id: uid,
+      sale_date: day,
+      kind: 'daily_total',
+      total_sen: 7000,
+    });
+    const { error } = await client.from('sales').insert({
+      id: crypto.randomUUID(),
+      user_id: uid,
+      sale_date: day,
+      kind: 'item',
+      item_name: 'Kek',
+      unit_price_sen: 500,
+      quantity: 1,
+      total_sen: 500,
+    });
+    expect(error?.message).toContain('MIXED_SALES_METHOD');
+  });
 });
 
 maybeDescribe('integration: FUNC-021 records summary (REQ-007, TEST-053)', () => {

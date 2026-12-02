@@ -75,6 +75,7 @@ export const ms: Record<string, string> = {
 
   // Chips / tabs / footer
   'chip.incomplete': 'Belum lengkap',
+  'tab.item': 'Item',
   'tab.today': 'Hari ini',
   'tab.thisWeek': 'Minggu ini',
   'tab.thisMonth': 'Bulan ini',

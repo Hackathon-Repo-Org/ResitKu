@@ -1,12 +1,13 @@
 // TASK-022 · S09 Quick sale, item mode (FEAT-009, REQ-016–018, 020, 027–029) · FUNC-014, 017.
+// TASK-038 · daily total mode (FEAT-010, REQ-019, REQ-036) · FUNC-018: a tab with one
+// amount for the day. MIXED_SALES_METHOD from the DB → err.mixedHasItems / mixedHasDaily.
 // saleId generated once per form, reused on retry, regenerated after success (REQ-029).
-// No desserts → msg.noDesserts + add button (daily total is P3, not in v1).
-// Quantity 1–999; discount ≤ qty × price; total shown live.
+// Quantity 1–999; discount ≤ qty × price; total shown live. No discount on a daily total.
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listDesserts, type DessertRow } from '../api/desserts';
-import { saveItemSale } from '../api/sales';
+import { saveItemSale, saveDailyTotal } from '../api/sales';
 import { newId } from '../lib/ids';
 import { formatMoney } from '../lib/money';
 import { todayMYT } from '../lib/dates';
@@ -18,12 +19,24 @@ import { EmptyState } from '../components/states';
 import { ErrorState } from '../components/states';
 import { useToast } from '../components/Toast';
 
+type Mode = 'item' | 'daily';
+
 export function S09QuickSale() {
   // REQ-043: a draft saved on session expiry is restored via lazy initialisers
   // (no effect, no cascading render — same pattern as S05, FQ-009).
   const DRAFT_KEY = 'sale-new';
   const draftFields = loadDraftFields(DRAFT_KEY);
 
+  const [mode, setMode] = useState<Mode>(
+    draftFields && draftFields.mode === 'daily' ? 'daily' : 'item',
+  );
+  const [dailySen, setDailySen] = useState<number | null>(
+    draftFields && typeof draftFields.dailySen === 'number' ? draftFields.dailySen : null,
+  );
+  const [dailyValid, setDailyValid] = useState(true);
+  const [dailySaleId, setDailySaleId] = useState<string>(
+    (draftFields && typeof draftFields.dailyId === 'string' && draftFields.dailyId) || newId(),
+  );
   const [desserts, setDesserts] = useState<DessertRow[] | null>(null);
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState<DessertRow | null>(null);
@@ -51,9 +64,19 @@ export function S09QuickSale() {
 
   // Keep the draft current while the form is filled.
   useEffect(() => {
-    if (!selected) return;
-    saveDraftFields(DRAFT_KEY, { id: saleId, name: selected.name, quantity, priceSen, discountSen });
-  }, [selected, saleId, quantity, priceSen, discountSen]);
+    if (mode === 'daily') {
+      saveDraftFields(DRAFT_KEY, { mode, dailyId: dailySaleId, dailySen });
+    } else if (selected) {
+      saveDraftFields(DRAFT_KEY, {
+        mode,
+        id: saleId,
+        name: selected.name,
+        quantity,
+        priceSen,
+        discountSen,
+      });
+    }
+  }, [mode, selected, saleId, quantity, priceSen, discountSen, dailySaleId, dailySen]);
 
   // Dessert list is external data: one fetch on mount, results land in state
   // from the async callback (not synchronously inside the effect body).
@@ -93,6 +116,35 @@ export function S09QuickSale() {
     setSaveError(null);
   }
 
+  // FUNC-018: one amount for the day. The DB refuses mixing methods
+  // (REQ-019/BR-16) with MIXED_SALES_METHOD; map it to the clear messages.
+  async function saveDaily() {
+    setFieldError(null);
+    setSaveError(null);
+    if (!dailyValid || dailySen === null) {
+      setFieldError(t('err.money'));
+      return;
+    }
+
+    setBusy(true);
+    const r = await saveDailyTotal({ id: dailySaleId, saleDate: todayMYT(), totalSen: dailySen });
+    setBusy(false);
+    if (!r.ok) {
+      if (r.error === 'MIXED_SALES_METHOD') {
+        // She already recorded item sales today → err.mixedHasItems (UC-009 alt).
+        setFieldError(t('err.mixedHasItems'));
+        return;
+      }
+      setSaveError(t(r.error === 'AUTH_EXPIRED' ? 'msg.sessionExpired' : 'msg.notSaved'));
+      if (r.error === 'AUTH_EXPIRED') navigate('/login', { state: { from: '/sell' } });
+      return; // same id reused on retry (BR-26), so no second record
+    }
+    clearDraft(DRAFT_KEY);
+    showToast(t('msg.saleSaved'));
+    setDailySen(null);
+    setDailySaleId(newId());
+  }
+
   async function save() {
     setFieldError(null);
     setSaveError(null);
@@ -127,6 +179,11 @@ export function S09QuickSale() {
     setBusy(false);
     if (!r.ok) {
       // Draft stays current; REQ-043 session-expiry path sends her to login.
+      if (r.error === 'MIXED_SALES_METHOD') {
+        // Today already has a daily total → err.mixedHasDaily (UC-009 alt / TEST-027).
+        setFieldError(t('err.mixedHasDaily'));
+        return;
+      }
       setSaveError(t(r.error === 'AUTH_EXPIRED' ? 'msg.sessionExpired' : 'msg.notSaved'));
       if (r.error === 'AUTH_EXPIRED') navigate('/login', { state: { from: '/sell' } });
       return; // same id reused on retry (BR-26), so no second sale
@@ -146,10 +203,44 @@ export function S09QuickSale() {
       {ToastEl}
       <h1 className="screen-title">{t('title.sell')}</h1>
 
-      {error && <ErrorState onRetry={() => window.location.reload()} />}
-      {desserts === null && !error && <p className="hint">…</p>}
+      <div className="row">
+        <button
+          className={`chip ${mode === 'item' ? 'active' : ''}`}
+          onClick={() => setMode('item')}
+        >
+          {t('tab.item')}
+        </button>
+        <button
+          className={`chip ${mode === 'daily' ? 'active' : ''}`}
+          onClick={() => setMode('daily')}
+        >
+          {t('label.dailyTotal')}
+        </button>
+      </div>
 
-      {desserts !== null && desserts.length === 0 && (
+      {error && <ErrorState onRetry={() => window.location.reload()} />}
+      {desserts === null && !error && mode === 'item' && <p className="hint">…</p>}
+
+      {mode === 'daily' && (
+        <>
+          <MoneyInput
+            label={t('field.dailyTotalAmount')}
+            sen={dailySen}
+            onChangeSen={(sen, valid) => {
+              setDailySen(sen);
+              setDailyValid(valid);
+            }}
+            error={fieldError === t('err.money') ? fieldError : null}
+          />
+          {fieldError === t('err.mixedHasItems') && <p className="error-text">{fieldError}</p>}
+          {saveError && <p className="error-text">{saveError}</p>}
+          <Button variant="primary" onClick={() => void saveDaily()} busy={busy}>
+            {t('btn.save')}
+          </Button>
+        </>
+      )}
+
+      {mode === 'item' && desserts !== null && desserts.length === 0 && (
         <>
           <EmptyState message={t('msg.noDesserts')} />
           <Button variant="primary" onClick={() => navigate('/desserts')}>
@@ -158,7 +249,7 @@ export function S09QuickSale() {
         </>
       )}
 
-      {desserts !== null && desserts.length > 0 && !effectiveSelected && (
+      {mode === 'item' && desserts !== null && desserts.length > 0 && !effectiveSelected && (
         <div className="stack">
           <p className="hint" style={{ textAlign: 'center', margin: 0 }}>
             {t('hint.tapDessert')}
@@ -172,10 +263,10 @@ export function S09QuickSale() {
         </div>
       )}
 
-      {selected && (
+      {mode === 'item' && effectiveSelected && (
         <>
           <div className="list-item">
-            <div style={{ flex: 1, fontWeight: 700 }}>{selected.name}</div>
+            <div style={{ flex: 1, fontWeight: 700 }}>{effectiveSelected.name}</div>
             <button className="chip" onClick={() => setSelected(null)}>
               ✕
             </button>
@@ -225,6 +316,7 @@ export function S09QuickSale() {
           {fieldError && fieldError !== t('err.quantity') && fieldError !== t('err.money') && fieldError !== t('err.discountTooHigh') && (
             <p className="error-text">{fieldError}</p>
           )}
+          {fieldError === t('err.mixedHasDaily') && <p className="error-text">{fieldError}</p>}
           {saveError && <p className="error-text">{saveError}</p>}
 
           <Button variant="primary" onClick={() => void save()} busy={busy}>
