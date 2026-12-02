@@ -81,6 +81,7 @@ export function App() {
             <Route path="/receipts" element={<FindRoute />} />
             <Route path="/sell" element={<SellRoute />} />
             <Route path="/sales/:id" element={<SaleEditRoute />} />
+            <Route path="/sales/:id/resit" element={<ResitRoute />} />
             <Route path="/desserts" element={<DessertsRoute />} />
             <Route path="/records" element={<RecordsRoute />} />
             <Route path="/privacy" element={<PrivacyRoute />} />
@@ -190,6 +191,13 @@ function SaleEditRoute() {
     </Shell>
   );
 }
+function ResitRoute() {
+  return (
+    <Shell>
+      <RequireConsent>{<ResitSlot />}</RequireConsent>
+    </Shell>
+  );
+}
 function DessertsRoute() {
   return (
     <Shell>
@@ -249,6 +257,7 @@ import { S11Records } from './screens/S11Records';
 import { S13Privacy } from './screens/S13Privacy';
 import { S15Declined } from './screens/S15Declined';
 import { SaleEdit } from './screens/SaleEdit';
+import { S12ResitPreview } from './screens/S12ResitPreview';
 
 const S01Slot = () => <S01Login />;
 const S02Slot = () => <S02Consent />;
@@ -264,3 +273,4 @@ const S11Slot = () => <S11Records />;
 const S13Slot = () => <S13Privacy />;
 const DeclinedSlot = () => <S15Declined />;
 const SaleEditSlot = () => <SaleEdit />;
+const ResitSlot = () => <S12ResitPreview />;

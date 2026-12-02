@@ -53,6 +53,7 @@ export function S09QuickSale() {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [lastSavedSaleId, setLastSavedSaleId] = useState<string | null>(null);
   const [saleId, setSaleId] = useState<string>(
     (draftFields && typeof draftFields.id === 'string' && draftFields.id) || newId(),
   );
@@ -190,6 +191,8 @@ export function S09QuickSale() {
     }
     clearDraft(DRAFT_KEY);
     showToast(t('msg.saleSaved'));
+    // FEAT-017: after a saved sale, offer the resit (UC-008 alternative).
+    setLastSavedSaleId(r.data.id);
     // Reset form and regenerate the id only after success (§19 note 3).
     setSelected(null);
     setQuantity(1);
@@ -323,6 +326,12 @@ export function S09QuickSale() {
             {t('btn.save')}
           </Button>
         </>
+      )}
+
+      {lastSavedSaleId && (
+        <Button onClick={() => navigate(`/sales/${lastSavedSaleId}/resit`)}>
+          {t('btn.makeResit')}
+        </Button>
       )}
 
       <Button variant="linklike" onClick={() => navigate('/')}>

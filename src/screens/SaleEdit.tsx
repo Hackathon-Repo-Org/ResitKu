@@ -160,6 +160,10 @@ export function SaleEdit() {
         </div>
       )}
 
+      {sale && (
+        <Button onClick={() => navigate(`/sales/${sale.id}/resit`)}>{t('btn.makeResit')}</Button>
+      )}
+
       <Button variant="linklike" onClick={() => navigate('/records')}>
         {t('btn.back')}
       </Button>

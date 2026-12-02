@@ -1,5 +1,6 @@
 // TASK-027 · S13 Privacy page (FEAT-014, REQ-040) + logout (FEAT-001).
 // TASK-025 · demo reset button on S13 in demo mode only (FEAT-015, §8.6).
+// TASK-041 · business name input (FEAT-017): shown on the resit (S12).
 // Consent date shown; delete-all text per ISS-022 ("contact the team").
 
 import { useEffect, useState } from 'react';
@@ -7,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { getLatestConsentDate } from '../api/consent';
 import { signOut } from '../api/auth';
 import { resetDemo } from '../api/demo';
+import { getBusinessName, saveBusinessName } from '../api/resit';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -17,6 +19,8 @@ export function S13Privacy() {
   const [consentDate, setConsentDate] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [businessName, setBusinessName] = useState('');
+  const [nameBusy, setNameBusy] = useState(false);
   const { demo } = useApp();
   const navigate = useNavigate();
   const { ToastEl, showToast } = useToast();
@@ -25,7 +29,17 @@ export function S13Privacy() {
     void getLatestConsentDate().then((r) => {
       if (r.ok && r.data) setConsentDate(new Date(r.data).toLocaleDateString('en-GB'));
     });
+    void getBusinessName().then((r) => {
+      if (r.ok && r.data) setBusinessName(r.data);
+    });
   }, []);
+
+  async function saveName() {
+    setNameBusy(true);
+    const r = await saveBusinessName(businessName);
+    setNameBusy(false);
+    showToast(t(r.ok ? 'msg.resitSaved' : 'msg.notSaved'));
+  }
 
   async function doReset() {
     setConfirmingReset(false);
@@ -46,6 +60,21 @@ export function S13Privacy() {
       <p style={{ whiteSpace: 'pre-line' }}>{t('notice.body')}</p>
       {consentDate && <p className="hint">{t('notice.consentDate', { date: consentDate })}</p>}
       <p className="hint">{t('notice.deleteAll')}</p>
+
+      <div>
+        <label htmlFor="business-name">{t('field.businessName')}</label>
+        <input
+          id="business-name"
+          value={businessName}
+          maxLength={80}
+          onChange={(e) => setBusinessName(e.target.value)}
+          placeholder={t('field.businessName')}
+        />
+        <p className="hint">{t('label.noBusinessName')}</p>
+        <Button variant="primary" onClick={() => void saveName()} busy={nameBusy}>
+          {t('btn.save')}
+        </Button>
+      </div>
 
       {demo && (
         <Button variant="danger" onClick={() => setConfirmingReset(true)} busy={busy}>

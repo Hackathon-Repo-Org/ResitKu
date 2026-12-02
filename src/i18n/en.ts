@@ -128,6 +128,18 @@ export const en: Record<string, string> = {
   'label.sampleReceipt': 'demo receipt (image)',
 
 
+  // Sales resit (S12, TASK-041)
+  'btn.makeResit': 'Buat Resit',
+  'title.resit': 'Sales receipt',
+  'label.resitNo': 'Receipt no.',
+  'label.resitDate': 'Date',
+  'label.resitItems': 'Item',
+  'label.resitTotal': 'Total',
+  'btn.share': 'Share',
+  'btn.download': 'Download',
+  'label.noBusinessName': 'Business name not set yet',
+  'msg.resitSaved': 'Receipt saved',
+
   // Screen titles
   'title.login': 'ResitKu',
   'title.find': 'Find receipt',

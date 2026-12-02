@@ -129,6 +129,18 @@ export const ms: Record<string, string> = {
   'label.sampleReceipt': 'resit demo (imej)',
 
 
+  // Sales resit (S12, TASK-041)
+  'btn.makeResit': 'Buat Resit',
+  'title.resit': 'Resit jualan',
+  'label.resitNo': 'No. resit',
+  'label.resitDate': 'Tarikh',
+  'label.resitItems': 'Item',
+  'label.resitTotal': 'Jumlah',
+  'btn.share': 'Kongsi',
+  'btn.download': 'Muat turun',
+  'label.noBusinessName': 'Nama perniagaan belum diisi',
+  'msg.resitSaved': 'Resit disimpan',
+
   // Screen titles
   'title.login': 'ResitKu',
   'title.find': 'Cari resit',
