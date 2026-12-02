@@ -1,0 +1,162 @@
+[
+  {
+    "file": "receipts/r01.jpg",
+    "supplier": "KEDAI BAHAN CONTOH",
+    "date": "2026-11-28",
+    "totalSen": 8740,
+    "taxSen": null,
+    "category": "bahan_mentah"
+  },
+  {
+    "file": "receipts/r02.jpg",
+    "supplier": "PEMBEKAL DEMO SDN BHD",
+    "date": "2026-11-26",
+    "totalSen": 15000,
+    "taxSen": 600,
+    "category": "bahan_mentah"
+  },
+  {
+    "file": "receipts/r03.jpg",
+    "supplier": "TOKO PEMBUNGKUSAN DEMO",
+    "date": "2026-11-25",
+    "totalSen": 2100,
+    "taxSen": null,
+    "category": "pembungkusan"
+  },
+  {
+    "file": "receipts/r04.jpg",
+    "supplier": "KEDAI MANISAN JAYA",
+    "date": "2026-11-24",
+    "totalSen": 6350,
+    "taxSen": null,
+    "category": "bahan_mentah"
+  },
+  {
+    "file": "receipts/r05.jpg",
+    "supplier": "SUPPLIER SATU ENTERPRISE",
+    "date": "2026-11-23",
+    "totalSen": 23450,
+    "taxSen": null,
+    "category": "bahan_mentah"
+  },
+  {
+    "file": "receipts/r06.jpg",
+    "supplier": "KEDAI RUNCIT BAHAGIA",
+    "date": "2026-11-22",
+    "totalSen": 4520,
+    "taxSen": null,
+    "category": "lain_lain"
+  },
+  {
+    "file": "receipts/r07.jpg",
+    "supplier": "PEMBEKAL KUIH MURNI",
+    "date": "2026-11-21",
+    "totalSen": 11280,
+    "taxSen": 450,
+    "category": "bahan_mentah"
+  },
+  {
+    "file": "receipts/r08.jpg",
+    "supplier": "TOKO KOTAK SERI",
+    "date": "2026-11-20",
+    "totalSen": 7800,
+    "taxSen": null,
+    "category": "pembungkusan"
+  },
+  {
+    "file": "receipts/r09.jpg",
+    "supplier": "KEDAI BAHAN ALAM",
+    "date": "2026-11-19",
+    "totalSen": 9630,
+    "taxSen": null,
+    "category": "bahan_mentah"
+  },
+  {
+    "file": "receipts/r10.jpg",
+    "supplier": "DISKON BAKERS SUPPLY",
+    "date": "2026-11-18",
+    "totalSen": 18990,
+    "taxSen": 760,
+    "category": "bahan_mentah"
+  },
+  {
+    "file": "receipts/r11.jpg",
+    "supplier": "KEDAI PANAS HARIAN",
+    "date": "2026-11-17",
+    "totalSen": 5460,
+    "taxSen": null,
+    "category": "lain_lain"
+  },
+  {
+    "file": "receipts/r12.jpg",
+    "supplier": "PEMBEKAL SEGAR DAILY",
+    "date": "2026-11-16",
+    "totalSen": 7640,
+    "taxSen": null,
+    "category": "bahan_mentah"
+  },
+  {
+    "file": "receipts/r13.jpg",
+    "supplier": "TOKO SERBA BAHAN",
+    "date": "2026-11-15",
+    "totalSen": 14375,
+    "taxSen": 575,
+    "category": "bahan_mentah"
+  },
+  {
+    "file": "receipts/r14.jpg",
+    "supplier": "KEDAI KOTAK PINTAR",
+    "date": "2026-11-14",
+    "totalSen": 6600,
+    "taxSen": null,
+    "category": "pembungkusan"
+  },
+  {
+    "file": "receipts/r15.jpg",
+    "supplier": "BAHAN BAKAR SENTOSA",
+    "date": "2026-11-13",
+    "totalSen": 12850,
+    "taxSen": null,
+    "category": "bahan_mentah"
+  },
+  {
+    "file": "receipts/r16.jpg",
+    "supplier": "PEMBEKAL GULA MANIS",
+    "date": "2026-11-12",
+    "totalSen": 9200,
+    "taxSen": null,
+    "category": "bahan_mentah"
+  },
+  {
+    "file": "receipts/r17.jpg",
+    "supplier": "KEDAI KECIL SABAR",
+    "date": "2026-11-11",
+    "totalSen": 3890,
+    "taxSen": null,
+    "category": "lain_lain"
+  },
+  {
+    "file": "receipts/r18.jpg",
+    "supplier": "TOKO TELUR BAIK",
+    "date": "2026-11-10",
+    "totalSen": 8500,
+    "taxSen": null,
+    "category": "bahan_mentah"
+  },
+  {
+    "file": "receipts/r19.jpg",
+    "supplier": "PEMBEKAL SUSU LEMBUT",
+    "date": "2026-11-09",
+    "totalSen": 6120,
+    "taxSen": null,
+    "category": "bahan_mentah"
+  },
+  {
+    "file": "receipts/r20.jpg",
+    "supplier": "KEDAI SERBA MURAH",
+    "date": "2026-11-08",
+    "totalSen": 4950,
+    "taxSen": 198,
+    "category": "bahan_mentah"
+  }
+]
