@@ -18,6 +18,7 @@ export const ms: Record<string, string> = {
   'msg.noMatch': 'Tiada padanan',
   'msg.noReceiptsYet': 'Belum ada resit disimpan',
   'msg.fileNotAccepted': 'Fail tidak diterima. Pilih gambar lain.',
+  'msg.draftRestored': 'Butiran anda yang belum disimpan telah dipulihkan.',
   'msg.sessionExpired': 'Sila log masuk semula. Butiran anda disimpan.',
   'msg.loginWrong': 'Butiran log masuk salah',
   'msg.couldNotLoad': 'Tidak dapat dimuatkan',

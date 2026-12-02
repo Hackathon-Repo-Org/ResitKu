@@ -17,6 +17,7 @@ export const en: Record<string, string> = {
   'msg.noMatch': 'No match',
   'msg.noReceiptsYet': 'No receipts saved yet',
   'msg.fileNotAccepted': 'File not accepted. Choose another photo.',
+  'msg.draftRestored': 'Your unsaved details were restored.',
   'msg.sessionExpired': 'Please log in again. Your details are kept.',
   'msg.loginWrong': 'Wrong login details',
   'msg.couldNotLoad': 'Could not load',

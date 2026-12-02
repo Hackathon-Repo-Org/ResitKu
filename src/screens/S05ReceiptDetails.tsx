@@ -36,10 +36,17 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   // One id per form, reused on every retry (REQ-029, §19 note 3).
   const receiptId = useMemo(() => (edit && id ? id : newId()), [edit, id]);
 
-  // REQ-043: a draft saved on session expiry is restored here via lazy state
-  // initialisers (no effect, no cascading render).
+  // REQ-043/FQ-020: a draft is restored ONLY if it was left by a session expiry
+  // (the save path marks it reason='expiry'). A draft from an abandoned form
+  // (no marker) is cleared instead of silently prefilled.
   const DRAFT_KEY = 'receipt-new';
-  const draftFields = edit ? null : loadDraftFields(DRAFT_KEY);
+  const rawDraft = edit ? null : loadDraftFields(DRAFT_KEY);
+  const draftFields =
+    rawDraft && rawDraft.reason === 'expiry' ? rawDraft : null;
+  const draftWasRestored = Boolean(draftFields);
+  if (rawDraft && rawDraft.reason !== 'expiry') {
+    clearDraft(DRAFT_KEY);
+  }
 
   const [photo, setPhoto] = useState<PendingPhoto | null>(
     cameWithPhoto ? getPendingPhoto() : null,
@@ -73,7 +80,7 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   // REQ-043: the drafted photo blob lives in IndexedDB (async), so it is the one
   // part that genuinely needs an effect to load from external storage.
   useEffect(() => {
-    if (edit || cameWithPhoto) return;
+    if (edit || cameWithPhoto || !draftWasRestored) return;
     let cancelled = false;
     void loadDraftPhoto(DRAFT_KEY).then((p) => {
       if (p && !cancelled) {
@@ -83,7 +90,7 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
     return () => {
       cancelled = true;
     };
-  }, [edit, cameWithPhoto]);
+  }, [edit, cameWithPhoto, draftWasRestored]);
 
   useEffect(() => {
     void listRecentSuppliers().then((r) => {
@@ -91,7 +98,9 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
     });
   }, []);
 
-  // Keep the draft current while the form is filled (survives reload + expiry).
+  // Keep the draft current while the form is filled. FQ-020: no 'reason' marker
+  // here — plain typing must NOT auto-restore later; only the AUTH_EXPIRED path
+  // rewrites the draft with reason='expiry' (see doSave).
   useEffect(() => {
     if (edit) return;
     saveDraftFields(DRAFT_KEY, { date, supplier, totalSen, taxSen, category, id: receiptId });
@@ -115,7 +124,12 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   }, [edit, id]);
 
   const dirty = Boolean(photo || supplier || totalSen !== null || taxSen !== null || category);
-  const guardedBack = useDiscardWarning(dirty, () => navigate(-1));
+  // FQ-020: confirming discard (or plain Kembali on a clean form) clears the
+  // draft so the next new receipt starts fresh.
+  const guardedBack = useDiscardWarning(dirty, () => {
+    if (!edit) clearDraft(DRAFT_KEY);
+    navigate(-1);
+  });
 
   const doSave = useCallback(
     async (mode: 'new' | 'saveAnyway') => {
@@ -184,9 +198,11 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
             photo: photo ? { full: photo.full, thumb: photo.thumb } : undefined,
           });
           if (!r.ok) {
-            // REQ-043: draft (fields + photo) already current; re-login restores it.
             setSaveError(t(r.error === 'AUTH_EXPIRED' ? 'msg.sessionExpired' : 'msg.notSaved'));
             if (r.error === 'AUTH_EXPIRED') {
+              // FQ-020: mark this draft as expiry-left so it (and only it) restores.
+              const df = loadDraftFields(DRAFT_KEY);
+              saveDraftFields(DRAFT_KEY, { ...df, reason: 'expiry' });
               navigate('/login', { state: { from: '/receipt/new/details' } });
             }
             return;
@@ -241,6 +257,7 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
     <div className="stack">
       {ToastEl}
       <h1 className="screen-title">{t('title.receiptDetails')}</h1>
+      {draftWasRestored && !edit && <div className="callout">{t('msg.draftRestored')}</div>}
 
       {photo && (
         <div className="photo-frame">
