@@ -93,23 +93,24 @@ export function S13Privacy() {
 
       {aiEnabled() && (
         <Card>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <div>
-              <strong>{t('label.aiToggle')}</strong>
-              <p className="hint" style={{ margin: 0 }}>{t('msg.aiConsentBody')}</p>
-            </div>
-            <Button
-              variant={aiAgreed ? 'primary' : 'outline'}
-              aria-pressed={aiAgreed ?? false}
-              onClick={() => {
-                const next = !aiAgreed;
-                setAiAgreed(next);
-                void recordAiConsent(next ? 'agree' : 'decline');
-              }}
-            >
-              {aiAgreed ? t('btn.agree') : t('btn.decline')}
-            </Button>
-          </div>
+          {/* FQ-033: title "Kebenaran AI"; the STATE shows as text, the BUTTON
+              shows the ACTION — no more guessing which one switches it. */}
+          <strong>{t('label.aiPermission')}</strong>
+          <p style={{ margin: '4px 0 8px' }}>
+            {aiAgreed === null ? '…' : t(aiAgreed ? 'label.aiStateOn' : 'label.aiStateOff')}
+          </p>
+          <p className="hint" style={{ margin: '0 0 10px' }}>{t('msg.aiConsentPrompt')}</p>
+          <Button
+            variant={aiAgreed ? 'outline' : 'primary'}
+            disabled={aiAgreed === null}
+            onClick={() => {
+              const next = !aiAgreed;
+              setAiAgreed(next);
+              void recordAiConsent(next ? 'agree' : 'decline');
+            }}
+          >
+            {aiAgreed ? t('btn.aiWithdraw') : t('btn.aiAllow')}
+          </Button>
         </Card>
       )}
 
