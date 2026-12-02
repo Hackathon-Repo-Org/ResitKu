@@ -97,6 +97,8 @@ export async function saveReceipt(draft: ReceiptDraft): Promise<Result<ReceiptRo
 }
 
 // FUNC-008: findDuplicateReceipt ---------------------------------------------------
+// Uses eq on the exact normalised name: ilike would treat % and _ in a supplier
+// name as wildcards and match the wrong rows (ISS-037).
 export async function findDuplicateReceipt(
   supplier: string,
   date: string,
@@ -109,7 +111,7 @@ export async function findDuplicateReceipt(
       .select('*')
       .eq('receipt_date', date)
       .eq('total_sen', totalSen)
-      .ilike('supplier_norm', normalizeSupplier(supplier))
+      .eq('supplier_norm', normalizeSupplier(supplier))
       .limit(1);
     if (excludeId) query = query.neq('id', excludeId);
     const { data, error } = await query;
@@ -144,6 +146,8 @@ export async function listRecentSuppliers(limit = 6): Promise<Result<string[]>> 
 }
 
 // FUNC-010: searchReceipts ---------------------------------------------------------
+// Search text wildcards (% _) are escaped (ISS-037); thumbnails use one batched
+// createSignedUrls call instead of one request per row.
 export async function searchReceipts(params: {
   text?: string;
   date?: string;
@@ -153,7 +157,7 @@ export async function searchReceipts(params: {
   return guard(async () => {
     let query = supabase.from('receipts').select('*').order('receipt_date', { ascending: false }).order('created_at', { ascending: false }).limit(params.limit ?? 50);
     if (params.text && params.text.trim()) {
-      query = query.ilike('supplier_norm', `%${normalizeSupplier(params.text)}%`);
+      query = query.ilike('supplier_norm', `%${escapeLike(normalizeSupplier(params.text))}%`);
     }
     if (params.date) query = query.eq('receipt_date', params.date);
     if (params.incompleteOnly) {
@@ -162,10 +166,26 @@ export async function searchReceipts(params: {
     const { data, error } = await query;
     if (error) throw new Error(error.message);
     const rows = (data ?? []) as ReceiptRow[];
-    return Promise.all(
-      rows.map(async (r) => ({ ...r, thumbUrl: await signedUrl(r.thumb_path, 3600) })),
-    );
+
+    const thumbPaths = rows.map((r) => r.thumb_path).filter((p): p is string => Boolean(p));
+    const urlByPath = new Map<string, string>();
+    if (thumbPaths.length > 0) {
+      const { data: signed, error: signErr } = await supabase.storage
+        .from(bucket)
+        .createSignedUrls(thumbPaths, 3600);
+      if (signErr) throw new Error(signErr.message);
+      for (const s of signed ?? []) {
+        const p = s.path ?? s.error?.split('/').slice(0, 2).join('/');
+        if (p && s.signedUrl) urlByPath.set(p, s.signedUrl);
+      }
+    }
+    return rows.map((r) => ({ ...r, thumbUrl: r.thumb_path ? urlByPath.get(r.thumb_path) ?? null : null }));
   });
+}
+
+// Postgres LIKE escapes: backslash the wildcards so % and _ match literally.
+function escapeLike(s: string): string {
+  return s.replace(/([%_\\])/g, '\\$1');
 }
 
 // FUNC-011: getReceipt -------------------------------------------------------------
