@@ -8,6 +8,7 @@ import { processImage } from '../lib/image';
 import { clearPendingPhoto, setPendingPhoto } from '../lib/photoStore';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
+import { Icon } from '../components/Icon';
 
 export function S04Photo() {
   const [preview, setPreview] = useState<string | null>(null);
@@ -75,26 +76,30 @@ export function S04Photo() {
 
       {preview ? (
         <>
-          <img
-            src={preview}
-            alt={t('title.receipt')}
-            style={{ width: '100%', borderRadius: 10, border: '1px solid #d0d7de' }}
-          />
-          <p style={{ textAlign: 'center', fontWeight: 600 }}>{t('msg.canYouRead')}</p>
-          <div className="row">
-            <Button onClick={retake}>{t('btn.retake')}</Button>
+          <div className="photo-frame">
+            <img src={preview} alt={t('title.receipt')} />
+          </div>
+          <p style={{ textAlign: 'center', fontWeight: 700 }}>{t('msg.canYouRead')}</p>
+          <div className="stack">
             <Button variant="primary" onClick={proceed}>
               {t('btn.continue')}
+            </Button>
+            <Button variant="outline" onClick={retake}>
+              {t('btn.retake')}
             </Button>
           </div>
         </>
       ) : (
-        <Button variant="hero" className="hero" onClick={pick}>
-          📷 {t('btn.snapReceipt')}
-        </Button>
+        <>
+          <button className="photo-placeholder" onClick={pick}>
+            <Icon name="camera" size={36} />
+            {t('btn.snapReceipt')}
+          </button>
+        </>
       )}
 
       <Button variant="linklike" onClick={manual}>
+        <Icon name="edit" size={18} />
         {t('btn.manual')}
       </Button>
     </div>

@@ -7,7 +7,7 @@ import { t } from '../i18n';
 type Props = {
   onClick?: () => void;
   type?: 'button' | 'submit';
-  variant?: 'primary' | 'default' | 'danger' | 'linklike' | 'hero';
+  variant?: 'primary' | 'default' | 'danger' | 'linklike' | 'hero' | 'outline' | 'danger-solid';
   busy?: boolean;
   disabled?: boolean;
   className?: string;

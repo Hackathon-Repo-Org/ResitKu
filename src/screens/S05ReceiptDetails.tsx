@@ -24,6 +24,8 @@ import { DateInput } from '../components/DateInput';
 import { MoneyInput } from '../components/MoneyInput';
 import { useDiscardWarning } from '../components/useDiscardWarning';
 import { useToast } from '../components/Toast';
+import { Card } from '../components/Card';
+import { Icon } from '../components/Icon';
 
 export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   const { id } = useParams<{ id: string }>();
@@ -66,7 +68,7 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(1);
   const [duplicate, setDuplicate] = useState<ReceiptRow | null>(null);
-  const { toast, showToast, ToastEl } = useToast();
+  const { showToast, ToastEl } = useToast();
 
   // REQ-043: the drafted photo blob lives in IndexedDB (async), so it is the one
   // part that genuinely needs an effect to load from external storage.
@@ -241,17 +243,17 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
       <h1 className="screen-title">{t('title.receiptDetails')}</h1>
 
       {photo && (
-        <img
-          src={photo.objectUrl}
-          alt={t('title.receipt')}
-          style={{ width: '100%', borderRadius: 10, border: '1px solid #d0d7de' }}
-        />
+        <div className="photo-frame">
+          <img src={photo.objectUrl} alt={t('title.receipt')} />
+        </div>
       )}
 
-      <DateInput label={t('field.receiptDate')} value={date} onChange={(v, valid) => { if (v) setDate(v); setDateValid(valid); }} error={fieldError === t('err.dateFuture') ? fieldError : null} />
+      <Card title={t('field.receiptDate')}>
+        <DateInput label="" value={date} onChange={(v, valid) => { if (v) setDate(v); setDateValid(valid); }} error={fieldError === t('err.dateFuture') ? fieldError : null} />
+      </Card>
 
+      <Card title={t('field.supplier')}>
       <div>
-        <label>{t('field.supplier')}</label>
         {recent.length > 0 && !edit && (
           <div className="stack" style={{ marginBottom: 8 }}>
             <p className="hint" style={{ margin: 0 }}>{t('label.recent')}</p>
@@ -272,7 +274,9 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
         />
         {fieldError === t('err.tooLong') && <p className="error-text">{fieldError}</p>}
       </div>
+      </Card>
 
+      <Card title={t('field.total')}>
       <MoneyInput
         label={t('field.total')}
         sen={totalSen}
@@ -282,8 +286,10 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
         }}
         error={fieldError === t('err.totalRequired') || fieldError === t('err.money') ? fieldError : null}
       />
+      </Card>
 
       <Button variant="linklike" onClick={() => setShowMore((s) => !s)}>
+        <Icon name={showMore ? 'back' : 'plus'} size={18} />
         {showMore ? t('btn.less') : t('btn.more')}
       </Button>
       {showMore && (
@@ -311,20 +317,17 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
 
       {saveError && <p className="error-text">{saveError}</p>}
 
-      <div className="row">
-        <Button variant="primary" onClick={() => void doSave('new')} busy={busy}>
-          {t('btn.save')}
-        </Button>
-        <Button onClick={guardedBack} disabled={busy}>
-          {t('btn.back')}
-        </Button>
+      <div className="sticky-bar">
+        <div className="row">
+          <Button variant="primary" onClick={() => void doSave('new')} busy={busy}>
+            {t('btn.save')}
+          </Button>
+          <Button onClick={guardedBack} disabled={busy}>
+            {t('btn.back')}
+          </Button>
+        </div>
       </div>
 
-      {toast === t('msg.receiptSaved') && (
-        <p className="hint" style={{ textAlign: 'center' }}>
-          {t('hint.keepPaper')}
-        </p>
-      )}
     </div>
   );
 }

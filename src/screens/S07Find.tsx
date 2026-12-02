@@ -9,8 +9,9 @@ import { formatDate } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
-import { EmptyState } from '../components/states';
-import { ErrorState } from '../components/states';
+import { EmptyState, ErrorState } from '../components/states';
+import { Tag } from '../components/Card';
+import { Icon } from '../components/Icon';
 
 type Row = {
   id: string;
@@ -71,20 +72,27 @@ export function S07Find() {
     <div className="stack">
       <h1 className="screen-title">{t('title.find')}</h1>
 
-      <input
-        placeholder={t('placeholder.search')}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
-      <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t('field.receiptDate')} />
-
-      <button
-        className={`chip ${incompleteOnly ? 'active' : ''}`}
-        onClick={() => setIncompleteOnly((v) => !v)}
-        aria-pressed={incompleteOnly}
-      >
-        {t('chip.incomplete')}
-      </button>
+      <div style={{ position: 'relative' }}>
+        <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-soft)', pointerEvents: 'none' }}>
+          <Icon name="search" size={20} />
+        </span>
+        <input
+          placeholder={t('placeholder.search')}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          style={{ paddingLeft: 44 }}
+        />
+      </div>
+      <div className="row">
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t('field.receiptDate')} />
+        <button
+          className={`chip ${incompleteOnly ? 'active' : ''}`}
+          onClick={() => setIncompleteOnly((v) => !v)}
+          aria-pressed={incompleteOnly}
+        >
+          {t('chip.incomplete')}
+        </button>
+      </div>
 
       {error && <ErrorState onRetry={() => void load()} />}
 
@@ -96,21 +104,25 @@ export function S07Find() {
           {noReceiptsAtAll && <EmptyState message={t('msg.noReceiptsYet')} />}
           {rows.map((r) => (
             <button key={r.id} className="list-item" onClick={() => navigate(`/receipt/${r.id}`)}>
-              {r.thumbUrl && (
-                <img src={r.thumbUrl} alt="" style={{ width: 44, height: 44, borderRadius: 6, objectFit: 'cover' }} />
-              )}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span className="item-icon">
+                {r.thumbUrl ? (
+                  <img src={r.thumbUrl} alt="" style={{ width: 44, height: 44, borderRadius: 999, objectFit: 'cover' }} />
+                ) : (
+                  <Icon name="receipt" size={22} />
+                )}
+              </span>
+              <div className="item-body">
+                <div className="item-title">
                   {r.supplier_name ?? t('label.noSupplier')}
                 </div>
-                <div className="hint">
-                  {formatDate(r.receipt_date)} ·{' '}
-                  {r.total_sen === null ? t('label.noTotal') : formatMoney(r.total_sen)}
-                </div>
+                <div className="item-sub">{formatDate(r.receipt_date)}</div>
+                {(r.supplier_name === null || r.total_sen === null) && (
+                  <Tag>{t('label.incomplete')}</Tag>
+                )}
               </div>
-              {(r.supplier_name === null || r.total_sen === null) && (
-                <span className="tag">{t('label.incomplete')}</span>
-              )}
+              <div className="item-amount">
+                {r.total_sen === null ? t('label.noTotal') : formatMoney(r.total_sen)}
+              </div>
             </button>
           ))}
         </div>

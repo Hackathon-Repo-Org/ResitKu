@@ -4,7 +4,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   BrowserRouter,
-  Link,
   Navigate,
   Outlet,
   Route,
@@ -17,6 +16,7 @@ import { getConsentStatus, type ConsentStatus } from './api/consent';
 import { isDemoUser } from './api/demo';
 import { t, useLang } from './i18n';
 import { DemoBanner } from './components/states';
+import { AppHeader } from './components/AppHeader';
 
 type AppCtx = {
   session: Session | null;
@@ -109,7 +109,7 @@ function LoginRoute() {
     if (consent === 'unknown') return <p className="hint">…</p>;
     return <Navigate to={consent === 'agreed' ? '/' : '/consent'} replace />;
   }
-  return <Shell>{<S01Slot />}</Shell>;
+  return <Shell title={t('title.login')}>{<S01Slot />}</Shell>;
 }
 
 function ConsentRoute() {
@@ -118,13 +118,13 @@ function ConsentRoute() {
   // Already agreed for the current notice version: no reason to stay here
   // (e.g. navigated here before the consent check completed).
   if (consent === 'agreed') return <Navigate to="/" replace />;
-  return <Shell>{<S02Slot />}</Shell>;
+  return <Shell title={t('notice.title')} back="/login">{<S02Slot />}</Shell>;
 }
 
 function DeclinedRoute() {
   const { session } = useApp();
   if (!session) return <Navigate to="/login" replace />;
-  return <Shell>{<DeclinedSlot />}</Shell>;
+  return <Shell title={t('title.privacy')} back="/login">{<DeclinedSlot />}</Shell>;
 }
 
 function Guarded() {
@@ -146,107 +146,96 @@ function RequireConsent({ children }: { children: JSX.Element }) {
 
 function HomeRoute() {
   return (
-    <Shell>
+    <Shell title={t('title.login')}>
       <RequireConsent>{<S03Slot />}</RequireConsent>
     </Shell>
   );
 }
 function PhotoRoute() {
   return (
-    <Shell>
+    <Shell title={t('btn.snapReceipt')} back="/">
       <RequireConsent>{<S04Slot />}</RequireConsent>
     </Shell>
   );
 }
 function DetailsRoute() {
   return (
-    <Shell>
+    <Shell title={t('title.receiptDetails')} back="/">
       <RequireConsent>{<S05Slot />}</RequireConsent>
     </Shell>
   );
 }
 function ReceiptEditRoute() {
   return (
-    <Shell>
+    <Shell title={t('title.receiptDetails')} back="/">
       <RequireConsent>{<S05EditSlot />}</RequireConsent>
     </Shell>
   );
 }
 function ReceiptViewRoute() {
   return (
-    <Shell>
+    <Shell title={t('title.receipt')} back="/receipts">
       <RequireConsent>{<S08Slot />}</RequireConsent>
     </Shell>
   );
 }
 function FindRoute() {
   return (
-    <Shell>
+    <Shell title={t('title.find')} back="/">
       <RequireConsent>{<S07Slot />}</RequireConsent>
     </Shell>
   );
 }
 function SellRoute() {
   return (
-    <Shell>
+    <Shell title={t('title.sell')} back="/">
       <RequireConsent>{<S09Slot />}</RequireConsent>
     </Shell>
   );
 }
 function SaleEditRoute() {
   return (
-    <Shell>
+    <Shell title={t('title.sell')} back="/records">
       <RequireConsent>{<SaleEditSlot />}</RequireConsent>
     </Shell>
   );
 }
 function ResitRoute() {
   return (
-    <Shell>
+    <Shell title={t('title.resit')} back="/records">
       <RequireConsent>{<ResitSlot />}</RequireConsent>
     </Shell>
   );
 }
 function DessertsRoute() {
   return (
-    <Shell>
+    <Shell title={t('title.desserts')} back="/">
       <RequireConsent>{<S10Slot />}</RequireConsent>
     </Shell>
   );
 }
 function RecordsRoute() {
   return (
-    <Shell>
+    <Shell title={t('title.records')} back="/">
       <RequireConsent>{<S11Slot />}</RequireConsent>
     </Shell>
   );
 }
 function PrivacyRoute() {
   return (
-    <Shell>{<S13Slot />}</Shell>
+    <Shell title={t('title.privacy')} back="/">{<S13Slot />}</Shell>
   );
 }
 
-// Shell: single column, top bar with Home link (every screen, §5.5), demo banner.
-function Shell({ children }: { children: JSX.Element }) {
+// Shell: sticky AppHeader (brand on Home, back+title elsewhere — TASK-046 §8.7),
+// demo banner under the header. Every screen keeps its way back to Home.
+function Shell({ children, title, back }: { children: JSX.Element; title?: string; back?: string }) {
   const { demo, session } = useApp();
   return (
     <div className="app-shell">
+      {session && <AppHeader title={title ?? t('title.login')} back={back} />}
       {demo && session && <DemoBanner />}
-      <div className="app-content">
-        {session && <TopBar />}
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function TopBar() {
-  return (
-    <div className="top-bar">
-      <Link to="/" className="home-link">
-        ← {t('btn.home')}
-      </Link>
+      <div className="app-content">{children}</div>
     </div>
   );
 }

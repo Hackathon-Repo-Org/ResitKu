@@ -13,6 +13,7 @@ import { PhotoZoom } from '../components/PhotoZoom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/states';
 import { useToast } from '../components/Toast';
+import { Card } from '../components/Card';
 import type { ReceiptRow } from '../api/receipts';
 
 export function S08ReceiptView() {
@@ -23,7 +24,7 @@ export function S08ReceiptView() {
   const [confirming, setConfirming] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const { toast, showToast, ToastEl } = useToast();
+  const { showToast, ToastEl } = useToast();
 
   // External data fetch: results land in state from the async callback
   // (no synchronous setState inside the effect body).
@@ -87,15 +88,18 @@ export function S08ReceiptView() {
       {receipt && (
         <>
           {receipt.photoUrl && (
-            <PhotoZoom src={receipt.photoUrl} alt={t('title.receipt')} />
+            <div className="photo-frame">
+              <PhotoZoom src={receipt.photoUrl} alt={t('title.receipt')} />
+            </div>
           )}
 
-          <div className="list-item">
+          <Card>
+          <div className="list-item" style={{ boxShadow: 'none', border: 'none', padding: 0, background: 'transparent' }}>
             <div style={{ flex: 1 }}>
-              <div>{receipt.supplier_name ?? t('label.noSupplier')}</div>
+              <div style={{ fontWeight: 700 }}>{receipt.supplier_name ?? t('label.noSupplier')}</div>
               <div className="hint">{formatDate(receipt.receipt_date)}</div>
             </div>
-            <div style={{ fontWeight: 700 }}>
+            <div className="money" style={{ fontSize: '1.2rem' }}>
               {receipt.total_sen === null ? t('label.noTotal') : formatMoney(receipt.total_sen)}
             </div>
           </div>
@@ -109,6 +113,7 @@ export function S08ReceiptView() {
               {t('field.tax')}: {formatMoney(receipt.tax_sen)}
             </p>
           )}
+          </Card>
 
           {deleteFailed && <p className="error-text">{t('msg.notDeleted')}</p>}
 
@@ -134,7 +139,6 @@ export function S08ReceiptView() {
           onCancel={() => setConfirming(false)}
         />
       )}
-      {toast === t('msg.deleted') && ToastEl}
     </div>
   );
 }

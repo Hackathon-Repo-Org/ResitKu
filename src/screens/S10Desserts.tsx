@@ -13,6 +13,7 @@ import { Button } from '../components/Button';
 import { MoneyInput } from '../components/MoneyInput';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/states';
+import { Icon } from '../components/Icon';
 
 export function S10Desserts() {
   const DRAFT_KEY = 'dessert-form';
@@ -140,13 +141,18 @@ export function S10Desserts() {
           {rows.length === 0 && <p>{t('msg.noDesserts')}</p>}
           {rows.map((d) => (
             <div key={d.id} className="list-item">
-              <div style={{ flex: 1 }}>
-                <div>{d.name}</div>
-                <div className="hint">{formatMoney(d.price_sen)}</div>
+              <span className="initial-circle" style={{ background: '#1F7A5A' }}>
+                {d.name.charAt(0).toUpperCase()}
+              </span>
+              <div className="item-body">
+                <div className="item-title">{d.name}</div>
+                <div className="item-sub money">{formatMoney(d.price_sen)}</div>
               </div>
-              <Button onClick={() => startEdit(d)}>{t('btn.edit')}</Button>
-              <Button variant="danger" onClick={() => setConfirming(d)}>
-                {t('btn.delete')}
+              <Button onClick={() => startEdit(d)} aria-label={t('btn.edit')}>
+                <Icon name="edit" size={18} />
+              </Button>
+              <Button variant="danger" onClick={() => setConfirming(d)} aria-label={t('btn.delete')}>
+                <Icon name="trash" size={18} />
               </Button>
             </div>
           ))}

@@ -10,6 +10,7 @@ import { buildResitData, renderResitPng, shareOrDownload, type ResitData } from 
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { ErrorState } from '../components/states';
+import { Icon } from '../components/Icon';
 
 export function S12ResitPreview() {
   const { id } = useParams<{ id: string }>();
@@ -59,13 +60,14 @@ export function S12ResitPreview() {
       <h1 className="screen-title">{t('title.resit')}</h1>
 
       {blobUrl ? (
-        <img
-          src={blobUrl}
-          alt={t('title.resit')}
-          style={{ width: '100%', borderRadius: 10, border: '1px solid #d0d7de' }}
-        />
+        <div className="photo-frame">
+          <img src={blobUrl} alt={t('title.resit')} />
+        </div>
       ) : (
-        <p className="hint">…</p>
+        <div className="photo-placeholder">
+          <Icon name="receipt" size={32} />
+          …
+        </div>
       )}
 
       {data && (

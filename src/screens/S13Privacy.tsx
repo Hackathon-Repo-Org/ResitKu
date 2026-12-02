@@ -14,6 +14,8 @@ import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useApp } from '../AppShell';
 import { useToast } from '../components/Toast';
+import { Card } from '../components/Card';
+import { Icon } from '../components/Icon';
 import { LangSwitch } from '../components/LangSwitch';
 
 export function S13Privacy() {
@@ -56,9 +58,15 @@ export function S13Privacy() {
   return (
     <div className="stack">
       {ToastEl}
-      <h1 className="screen-title">{t('title.privacy')}</h1>
-
-      <p style={{ whiteSpace: 'pre-line' }}>{t('notice.body')}</p>
+      <Card>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <span className="tile-icon" style={{ width: 40, height: 40, background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+            <Icon name="shield" size={22} />
+          </span>
+          <h1 className="screen-title" style={{ margin: 0 }}>{t('title.privacy')}</h1>
+        </div>
+        <p style={{ whiteSpace: 'pre-line', margin: 0 }}>{t('notice.body')}</p>
+      </Card>
       {consentDate && <p className="hint">{t('notice.consentDate', { date: consentDate })}</p>}
       <p className="hint">{t('notice.deleteAll')}</p>
 

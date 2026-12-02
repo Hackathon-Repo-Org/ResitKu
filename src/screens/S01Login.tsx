@@ -6,6 +6,8 @@ import { signIn } from '../api/auth';
 import { startDemo } from '../api/demo';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { Icon } from '../components/Icon';
 
 export function S01Login() {
   const [email, setEmail] = useState('');
@@ -41,8 +43,31 @@ export function S01Login() {
 
   return (
     <div className="stack">
-      <h1 className="screen-title">{t('title.login')}</h1>
-      <p className="hint">Resit & catatan perniagaan kecil anda</p>
+      {/* Centred logo block (§8.7) */}
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '24px 0' }}>
+        <span
+          style={{
+            width: 72,
+            height: 72,
+            borderRadius: 999,
+            background: 'var(--primary)',
+            color: '#fff',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name="receipt" size={34} />
+        </span>
+        <h1 className="screen-title" style={{ margin: 0 }}>
+          {t('title.login')}
+        </h1>
+        <p className="hint" style={{ margin: 0 }}>
+          Resit & catatan perniagaan kecil anda
+        </p>
+      </div>
+
+      <Card>
       <div>
         <label htmlFor="email">{t('field.email')}</label>
         <input
@@ -67,7 +92,10 @@ export function S01Login() {
       <Button variant="primary" onClick={submit} busy={busy}>
         {t('btn.login')}
       </Button>
-      <Button variant="linklike" onClick={tryDemo} busy={demoBusy}>
+      </Card>
+
+      {/* Cuba demo as an outline button below the card (§8.7) */}
+      <Button variant="outline" onClick={tryDemo} busy={demoBusy}>
         {t('btn.tryDemo')}
       </Button>
     </div>

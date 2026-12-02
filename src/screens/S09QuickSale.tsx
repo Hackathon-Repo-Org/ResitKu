@@ -15,8 +15,7 @@ import { loadDraftFields, saveDraftFields, clearDraft } from '../lib/draft';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { MoneyInput } from '../components/MoneyInput';
-import { EmptyState } from '../components/states';
-import { ErrorState } from '../components/states';
+import { EmptyState, ErrorState } from '../components/states';
 import { useToast } from '../components/Toast';
 
 type Mode = 'item' | 'daily';
@@ -241,9 +240,11 @@ export function S09QuickSale() {
           />
           {fieldError === t('err.mixedHasItems') && <p className="error-text">{fieldError}</p>}
           {saveError && <p className="error-text">{saveError}</p>}
-          <Button variant="primary" onClick={() => void saveDaily()} busy={busy}>
-            {t('btn.save')}
-          </Button>
+          <div className="sticky-bar">
+            <Button variant="primary" onClick={() => void saveDaily()} busy={busy}>
+              {t('btn.save')}
+            </Button>
+          </div>
         </>
       )}
 
@@ -261,12 +262,17 @@ export function S09QuickSale() {
           <p className="hint" style={{ textAlign: 'center', margin: 0 }}>
             {t('hint.tapDessert')}
           </p>
-          {desserts.map((d) => (
-            <button key={d.id} className="list-item" onClick={() => pick(d)}>
-              <div style={{ flex: 1, fontSize: '1.05rem' }}>{d.name}</div>
-              <div style={{ fontWeight: 600 }}>{formatMoney(d.price_sen)}</div>
-            </button>
-          ))}
+          <div className="dessert-grid">
+            {desserts.map((d) => (
+              <button key={d.id} className="dessert-tile" onClick={() => pick(d)}>
+                <span className="initial-circle" style={{ background: initialColor(d.name) }}>
+                  {d.name.charAt(0).toUpperCase()}
+                </span>
+                <span style={{ fontWeight: 700 }}>{d.name}</span>
+                <span className="price">{formatMoney(d.price_sen)}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -281,8 +287,8 @@ export function S09QuickSale() {
 
           <div>
             <label>{t('field.quantity')}</label>
-            <div className="row">
-              <Button onClick={() => setQuantity((q) => Math.max(1, q - 1))}>−</Button>
+            <div className="stepper">
+              <Button onClick={() => setQuantity((q) => Math.max(1, q - 1))} aria-label="minus">−</Button>
               <input
                 type="number"
                 inputMode="numeric"
@@ -290,9 +296,8 @@ export function S09QuickSale() {
                 max={999}
                 value={quantity}
                 onChange={(e) => setQuantity(Math.min(999, Math.max(0, Number(e.target.value) || 0)))}
-                style={{ textAlign: 'center' }}
               />
-              <Button onClick={() => setQuantity((q) => Math.min(999, q + 1))}>+</Button>
+              <Button onClick={() => setQuantity((q) => Math.min(999, q + 1))} aria-label="plus">+</Button>
             </div>
             {fieldError === t('err.quantity') && <p className="error-text">{fieldError}</p>}
           </div>
@@ -314,21 +319,23 @@ export function S09QuickSale() {
             error={fieldError === t('err.discountTooHigh') ? fieldError : null}
           />
 
-          {total !== null && (
-            <p style={{ textAlign: 'center', fontSize: '1.3rem', fontWeight: 700 }}>
-              {formatMoney(total)}
-            </p>
-          )}
-
           {fieldError && fieldError !== t('err.quantity') && fieldError !== t('err.money') && fieldError !== t('err.discountTooHigh') && (
             <p className="error-text">{fieldError}</p>
           )}
           {fieldError === t('err.mixedHasDaily') && <p className="error-text">{fieldError}</p>}
           {saveError && <p className="error-text">{saveError}</p>}
 
-          <Button variant="primary" onClick={() => void save()} busy={busy}>
-            {t('btn.save')}
-          </Button>
+          <div className="sticky-bar">
+            <div
+              className="money"
+              style={{ fontSize: '1.3rem', textAlign: 'center', marginBottom: 8 }}
+            >
+              {total !== null ? formatMoney(total) : ''}
+            </div>
+            <Button variant="primary" onClick={() => void save()} busy={busy}>
+              {t('btn.save')}
+            </Button>
+          </div>
         </>
       )}
 
@@ -343,4 +350,12 @@ export function S09QuickSale() {
       </Button>
     </div>
   );
+}
+
+// Fixed 6-colour palette for dessert initial circles, chosen by name (§8.7).
+const PALETTE = ['#1F7A5A', '#E07A3F', '#B42318', '#6B5E52', '#2B6CB0', '#8B5CF6'];
+function initialColor(name: string): string {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
 }

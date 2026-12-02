@@ -11,6 +11,8 @@ import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/states';
 import { LangSwitch } from '../components/LangSwitch';
+import { Tile, Card } from '../components/Card';
+import { Icon } from '../components/Icon';
 import { useApp } from '../AppShell';
 
 export function S03Home() {
@@ -55,38 +57,33 @@ export function S03Home() {
 
   return (
     <div className="stack">
+      {/* Greeting card with today's date and counts (§8.7) */}
+      <Card>
+        <div className="hint">{new Date().toLocaleDateString('en-GB')}</div>
+        {counts === null && !error && <p className="hint">…</p>}
+        {error && <ErrorState onRetry={() => void load()} />}
+        {counts && counts.receipts + counts.sales > 0 && (
+          <strong>{t('label.todayCount', { r: counts.receipts, s: counts.sales })}</strong>
+        )}
+        {counts && counts.receipts + counts.sales === 0 && (
+          <span>{t('msg.nothingToday')}</span>
+        )}
+      </Card>
+
+      {/* Hero: the one main action (§8.7) */}
       <Link to="/receipt/new" style={{ textDecoration: 'none' }}>
-        <Button variant="hero" className="hero">
-          📷 {t('btn.snapReceipt')}
+        <Button variant="hero" className="hero primary">
+          <Icon name="camera" size={28} />
+          {t('btn.snapReceipt')}
         </Button>
       </Link>
 
-      {counts === null && !error && <p className="hint">…</p>}
-      {error && <ErrorState onRetry={() => void load()} />}
-      {counts && counts.receipts + counts.sales > 0 && (
-        <p style={{ textAlign: 'center', fontWeight: 600 }}>
-          {t('label.todayCount', { r: counts.receipts, s: counts.sales })}
-        </p>
-      )}
-      {counts && counts.receipts + counts.sales === 0 && (
-        <p style={{ textAlign: 'center' }}>{t('msg.nothingToday')}</p>
-      )}
-
-      <div className="row">
-        <Link to="/receipts" style={{ textDecoration: 'none', flex: 1 }}>
-          <Button>{t('btn.findReceipt')}</Button>
-        </Link>
-        <Link to="/sell" style={{ textDecoration: 'none', flex: 1 }}>
-          <Button>{t('btn.sell')}</Button>
-        </Link>
-      </div>
-      <div className="row">
-        <Link to="/records" style={{ textDecoration: 'none', flex: 1 }}>
-          <Button>{t('btn.records')}</Button>
-        </Link>
-        <Link to="/privacy" style={{ textDecoration: 'none', flex: 1 }}>
-          <Button>{t('btn.privacy')}</Button>
-        </Link>
+      {/* 2×2 tile grid (§8.7) */}
+      <div className="tile-grid">
+        <Tile to="/receipts" icon="search" label={t('btn.findReceipt')} />
+        <Tile to="/sell" icon="cart" label={t('btn.sell')} />
+        <Tile to="/records" icon="chart" label={t('btn.records')} />
+        <Tile to="/privacy" icon="shield" label={t('btn.privacy')} />
       </div>
 
       {demo && (

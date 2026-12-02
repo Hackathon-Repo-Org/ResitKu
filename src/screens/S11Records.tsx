@@ -10,8 +10,9 @@ import { formatDate, formatWeekRange, monthRangeMYT } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
-import { EmptyState } from '../components/states';
-import { ErrorState } from '../components/states';
+import { EmptyState, ErrorState } from '../components/states';
+import { StatCard } from '../components/Card';
+import { Icon } from '../components/Icon';
 import type { RecordsSummary } from '../api/records';
 
 type Tab = 'today' | 'week' | 'month';
@@ -57,17 +58,17 @@ export function S11Records() {
     <div className="stack">
       <h1 className="screen-title">{t('title.records')}</h1>
 
-      <div className="row">
+      <div className="segmented">
         <button
-          className={`chip ${tab === 'today' ? 'active' : ''}`}
+          className={tab === 'today' ? 'active' : ''}
           onClick={() => setTab('today')}
         >
           {t('tab.today')}
         </button>
-        <button className={`chip ${tab === 'week' ? 'active' : ''}`} onClick={() => setTab('week')}>
+        <button className={tab === 'week' ? 'active' : ''} onClick={() => setTab('week')}>
           {t('tab.thisWeek')}
         </button>
-        <button className={`chip ${tab === 'month' ? 'active' : ''}`} onClick={() => setTab('month')}>
+        <button className={tab === 'month' ? 'active' : ''} onClick={() => setTab('month')}>
           {t('tab.thisMonth')}
         </button>
       </div>
@@ -87,25 +88,18 @@ export function S11Records() {
             <EmptyState message={t('msg.nothingRecorded')} />
           )}
 
-          <div className="list-item">
-            <div style={{ flex: 1 }}>{t('label.salesTotal')}</div>
-            <div style={{ fontWeight: 700 }}>{formatMoney(summary.salesSen)}</div>
-          </div>
-          <div className="list-item">
-            <div style={{ flex: 1 }}>{t('label.expenseTotal')}</div>
-            <div style={{ fontWeight: 700 }}>{formatMoney(summary.expenseSen)}</div>
-          </div>
-          <div className="list-item">
-            <div style={{ flex: 1 }}>{t('label.receiptCount')}</div>
-            <div style={{ fontWeight: 700 }}>{summary.receiptCount}</div>
-          </div>
-          <div className="list-item">
-            <div style={{ flex: 1 }}>{t('label.salesMinusExpenses')}</div>
-            <div style={{ fontWeight: 700 }}>{formatMoney(summary.netSen)}</div>
+          <div className="stat-row">
+            <StatCard label={t('label.salesTotal')} value={formatMoney(summary.salesSen)} variant="positive" />
+            <StatCard label={t('label.expenseTotal')} value={formatMoney(summary.expenseSen)} variant="cost" />
+            <StatCard label={t('label.receiptCount')} value={String(summary.receiptCount)} />
+            <StatCard label={t('label.salesMinusExpenses')} value={formatMoney(summary.netSen)} full />
           </div>
 
           {summary.noTotalCount > 0 && (
-            <p className="hint">{t('msg.noTotalCount', { n: summary.noTotalCount })}</p>
+            <div className="callout">
+              <Icon name="alert" size={18} />
+              {t('msg.noTotalCount', { n: summary.noTotalCount })}
+            </div>
           )}
 
           <h2 style={{ fontSize: '1rem', margin: '14px 0 4px' }}>{t('title.records')}</h2>

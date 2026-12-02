@@ -7,6 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import { recordConsent } from '../api/consent';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { Icon } from '../components/Icon';
 import { useApp } from '../AppShell';
 
 export function S02Consent() {
@@ -31,8 +33,15 @@ export function S02Consent() {
 
   return (
     <div className="stack">
-      <h1 className="screen-title">{t('notice.title')}</h1>
-      <p style={{ whiteSpace: 'pre-line' }}>{t('notice.body')}</p>
+      <Card>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <span className="tile-icon" style={{ width: 40, height: 40, background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+            <Icon name="shield" size={22} />
+          </span>
+          <h1 className="screen-title" style={{ margin: 0 }}>{t('notice.title')}</h1>
+        </div>
+        <p style={{ whiteSpace: 'pre-line', margin: 0 }}>{t('notice.body')}</p>
+      </Card>
       {error && <p className="error-text">{error}</p>}
       <Button variant="primary" onClick={() => choose('agree')} busy={busy}>
         {t('btn.agree')}
