@@ -9,6 +9,8 @@ export type ErrorCode =
   | 'VALIDATION'
   | 'MIXED_SALES_METHOD'
   | 'NO_CONSENT'
+  | 'NO_AI_CONSENT'
+  | 'LIMIT'
   | 'UNKNOWN';
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: ErrorCode };

@@ -4,8 +4,29 @@
 import type { ErrorCode, Result } from '../lib/result';
 import { err } from '../lib/result';
 
+// Codes that layers throw as plain text (e.g. "VALIDATION: invalid login
+// credentials", "AUTH_EXPIRED", "NOT_FOUND"). If the message starts with one,
+// that code wins — before any substring heuristics (FQ-028).
+const THROWN_CODES: ErrorCode[] = [
+  'NETWORK',
+  'TIMEOUT',
+  'AUTH_EXPIRED',
+  'NOT_FOUND',
+  'CONFLICT',
+  'VALIDATION',
+  'MIXED_SALES_METHOD',
+  'NO_CONSENT',
+  'NO_AI_CONSENT',
+  'LIMIT',
+];
+
 export function mapError(e: unknown): ErrorCode {
   const message = e instanceof Error ? e.message : String(e);
+  for (const code of THROWN_CODES) {
+    if (message === code || message.startsWith(`${code}:`) || message.startsWith(`${code} `)) {
+      return code;
+    }
+  }
   if (message.includes('MIXED_SALES_METHOD')) return 'MIXED_SALES_METHOD';
   if (message.includes('desserts_name_unique')) return 'VALIDATION'; // err.dessertExists (ISS-032)
   if (message.includes('RECEIPT_DATE_FUTURE')) return 'VALIDATION'; // err.dateFuture (ISS-033)
