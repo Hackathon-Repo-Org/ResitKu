@@ -14,6 +14,7 @@ import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useApp } from '../AppShell';
 import { useToast } from '../components/Toast';
+import { LangSwitch } from '../components/LangSwitch';
 
 export function S13Privacy() {
   const [consentDate, setConsentDate] = useState<string | null>(null);
@@ -75,6 +76,8 @@ export function S13Privacy() {
           {t('btn.save')}
         </Button>
       </div>
+
+      <LangSwitch />
 
       {demo && (
         <Button variant="danger" onClick={() => setConfirmingReset(true)} busy={busy}>

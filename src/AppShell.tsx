@@ -15,7 +15,7 @@ import type { Session } from '@supabase/supabase-js';
 import { onAuthChange, getSession } from './api/auth';
 import { getConsentStatus, type ConsentStatus } from './api/consent';
 import { isDemoUser } from './api/demo';
-import { t } from './i18n';
+import { t, useLang } from './i18n';
 import { DemoBanner } from './components/states';
 
 type AppCtx = {
@@ -33,6 +33,9 @@ const Ctx = createContext<AppCtx>({
 export const useApp = () => useContext(Ctx);
 
 export function App() {
+  // TASK-040: subscribing the ROOT component to language changes re-renders the
+  // whole tree, so every screen's t() calls re-evaluate on a BM/EN switch.
+  useLang();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [consent, setConsent] = useState<ConsentStatus | 'unknown'>('unknown');

@@ -10,6 +10,7 @@ import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/states';
+import { LangSwitch } from '../components/LangSwitch';
 import { useApp } from '../AppShell';
 
 export function S03Home() {
@@ -88,6 +89,8 @@ export function S03Home() {
           </p>
         </>
       )}
+
+      <LangSwitch />
 
       {confirmingReset && (
         <ConfirmDialog
