@@ -30,10 +30,13 @@ export async function resetDemo(): Promise<Result<null>> {
     const uid = (await supabase.auth.getUser()).data.user?.id;
     if (!uid) throw new Error('AUTH_EXPIRED');
 
-    // Remove this demo user's photos first (missing objects are fine).
+    // Remove this demo user's photos first (missing objects are fine, but removal
+    // errors stop the reset — ISS-034, same honesty rule as deleteReceipt).
     const { data: list } = await supabase.storage.from(bucket).list(uid);
     if (list && list.length > 0) {
-      await supabase.storage.from(bucket).remove(list.map((f) => `${uid}/${f.name}`));
+      const paths = list.map((f) => `${uid}/${f.name}`).filter((p) => !p.endsWith('/'));
+      const { error: removeErr } = await supabase.storage.from(bucket).remove(paths);
+      if (removeErr) throw new Error(removeErr.message);
     }
 
     const { error: rpcErr } = await supabase.rpc('reset_demo_data');

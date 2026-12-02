@@ -182,7 +182,11 @@ export async function getReceipt(id: string): Promise<Result<ReceiptRow & { phot
 }
 
 // FUNC-012: updateReceipt ------------------------------------------------------------
-// Version-checked update: 0 rows updated → CONFLICT (no silent overwrite, REQ-013).
+// Version-checked update: an empty result set (0 matching rows) → CONFLICT
+// (no silent overwrite, REQ-013). Uses .select() without .single() so an empty
+// update returns [] instead of a PostgREST error (ISS-035). The photo upload
+// happens only after the row update succeeds, so a conflict never replaces
+// the stored photo.
 export async function updateReceipt(
   id: string,
   version: number,
@@ -193,6 +197,15 @@ export async function updateReceipt(
     const uid = (await supabase.auth.getUser()).data.user?.id;
     if (!uid) throw new Error('AUTH_EXPIRED');
 
+    const { data, error } = await supabase
+      .from('receipts')
+      .update({ ...fields })
+      .eq('id', id)
+      .eq('version', version)
+      .select();
+    if (error) throw new Error(error.message);
+    if (!data || data.length === 0) throw new Error('CONFLICT: version mismatch');
+
     if (photo) {
       const { error: e1 } = await supabase.storage
         .from(bucket)
@@ -202,29 +215,26 @@ export async function updateReceipt(
         .from(bucket)
         .upload(`${uid}/${id}_thumb.jpg`, photo.thumb, { upsert: true, contentType: 'image/jpeg' });
       if (e2 && !ignoredUploadError(e2)) throw new Error(e2.message);
-    }
 
-    const patch: Record<string, unknown> = { ...fields };
-    if (photo) {
-      patch.photo_path = `${uid}/${id}.jpg`;
-      patch.thumb_path = `${uid}/${id}_thumb.jpg`;
+      // Record the new photo paths in a second version-checked update.
+      const { data: after, error: afterErr } = await supabase
+        .from('receipts')
+        .update({ photo_path: `${uid}/${id}.jpg`, thumb_path: `${uid}/${id}_thumb.jpg` })
+        .eq('id', id)
+        .eq('version', data[0].version)
+        .select();
+      if (afterErr) throw new Error(afterErr.message);
+      if (!after || after.length === 0) throw new Error('CONFLICT: version mismatch');
+      return after[0] as ReceiptRow;
     }
-
-    const { data, error } = await supabase
-      .from('receipts')
-      .update(patch)
-      .eq('id', id)
-      .eq('version', version)
-      .select()
-      .single();
-    if (error) throw new Error(error.message);
-    if (!data) throw new Error('CONFLICT: version mismatch');
-    return data as ReceiptRow;
+    return data[0] as ReceiptRow;
   });
 }
 
 // FUNC-013: deleteReceipt -------------------------------------------------------------
-// 1) remove both storage objects (missing = fine)  2) delete row  3) confirm row gone.
+// 1) remove both storage objects (missing = fine, but removal ERRORS are fatal —
+//    "Dipadam" must never show while the photo still exists, ISS-034 / REQ-014)
+// 2) delete row  3) confirm row gone.
 export async function deleteReceipt(id: string): Promise<Result<null>> {
   return guard(async () => {
     const uid = (await supabase.auth.getUser()).data.user?.id;
@@ -238,7 +248,10 @@ export async function deleteReceipt(id: string): Promise<Result<null>> {
     if (findErr && findErr.code !== 'PGRST116') throw new Error(findErr.message);
 
     if (data?.photo_path) {
-      await supabase.storage.from(bucket).remove([data.photo_path, data.thumb_path ?? '']);
+      const paths = [data.photo_path];
+      if (data.thumb_path) paths.push(data.thumb_path);
+      const { error: removeErr } = await supabase.storage.from(bucket).remove(paths);
+      if (removeErr) throw new Error(removeErr.message); // photo removal failed → stop before deleting the row
     }
 
     const { error: delErr } = await supabase.from('receipts').delete().eq('id', id);

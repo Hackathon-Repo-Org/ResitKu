@@ -7,6 +7,9 @@ import { err } from '../lib/result';
 export function mapError(e: unknown): ErrorCode {
   const message = e instanceof Error ? e.message : String(e);
   if (message.includes('MIXED_SALES_METHOD')) return 'MIXED_SALES_METHOD';
+  if (message.includes('desserts_name_unique')) return 'VALIDATION'; // err.dessertExists (ISS-032)
+  if (message.includes('RECEIPT_DATE_FUTURE')) return 'VALIDATION'; // err.dateFuture (ISS-033)
+  if (message.includes('CONFLICT')) return 'CONFLICT';
   if (message.includes('duplicate key') || message.includes('23505')) return 'CONFLICT';
   if (message.includes('row-level security') || message.includes('42501')) return 'NO_CONSENT';
   if (message.includes('JWT') || message.includes('401') || message.includes('token')) return 'AUTH_EXPIRED';

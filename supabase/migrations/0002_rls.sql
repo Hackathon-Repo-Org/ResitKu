@@ -103,6 +103,7 @@ create policy desserts_owner_insert on public.desserts
 
 drop policy if exists desserts_owner_update on public.desserts;
 create policy desserts_owner_update on public.desserts
+  for update to authenticated
   using (user_id = auth.uid() and public.has_current_consent())
   with check (user_id = auth.uid() and public.has_current_consent());
 
@@ -123,6 +124,7 @@ create policy sales_owner_insert on public.sales
 
 drop policy if exists sales_owner_update on public.sales;
 create policy sales_owner_update on public.sales
+  for update to authenticated
   using (user_id = auth.uid() and public.has_current_consent())
   with check (user_id = auth.uid() and public.has_current_consent());
 

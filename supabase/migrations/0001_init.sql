@@ -2,6 +2,16 @@
 -- Money is integer sen (bigint). All tables have user_id -> auth.users on delete cascade.
 -- No suppliers table in v1 (REQ-015: recent suppliers derive from receipts).
 
+-- helper: current date in MYT. Supabase's current_date is UTC; between 00:00 and
+-- 07:59 MYT it lags a day behind (ISS-033).
+create or replace function public.today_myt()
+returns date
+language sql
+stable
+as $$
+  select (now() at time zone 'Asia/Kuala_Lumpur')::date
+$$;
+
 -- profiles ------------------------------------------------------------------
 create table if not exists public.profiles (
   user_id      uuid primary key references auth.users on delete cascade,
@@ -45,10 +55,28 @@ create table if not exists public.receipts (
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now(),
   constraint receipts_photo_or_total check (photo_path is not null or total_sen is not null),  -- REQ-004
-  constraint receipts_date_not_future check (receipt_date <= current_date),                    -- REQ-005
   constraint receipts_date_sane      check (receipt_date >= date '2000-01-01'),
   constraint receipts_supplier_len   check (supplier_name is null or char_length(supplier_name) <= 80)
 );
+
+-- REQ-005: receipt_date must not be in the future, judged in MYT (ISS-033).
+-- A CHECK cannot call now() (not immutable), so this is a trigger.
+create or replace function public.check_receipt_date_myts()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.receipt_date > (now() at time zone 'Asia/Kuala_Lumpur')::date then
+    raise exception 'RECEIPT_DATE_FUTURE: %', new.receipt_date using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_receipts_date on public.receipts;
+create trigger trg_receipts_date
+  before insert or update of receipt_date on public.receipts
+  for each row execute function public.check_receipt_date_myts();
 
 -- desserts ------------------------------------------------------------------
 create table if not exists public.desserts (
@@ -57,15 +85,19 @@ create table if not exists public.desserts (
   name       text not null check (char_length(btrim(name)) between 1 and 60),
   price_sen  bigint not null check (price_sen >= 0),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint desserts_name_unique unique (user_id, lower(btrim(name)))   -- REQ-016 / err.dessertExists
+  updated_at timestamptz not null default now()
 );
+
+-- Uniqueness on lower(trim(name)) needs an index, not a table constraint
+-- (Postgres table CHECK/UNIQUE constraints cannot contain expressions — ISS-032).
+create unique index if not exists desserts_name_unique
+  on public.desserts (user_id, lower(btrim(name)));   -- REQ-016 / err.dessertExists
 
 -- sales ---------------------------------------------------------------------
 create table if not exists public.sales (
   id               uuid primary key,             -- generated in the browser (REQ-029)
   user_id          uuid not null references auth.users on delete cascade,
-  sale_date        date not null default current_date,
+  sale_date        date not null default (now() at time zone 'Asia/Kuala_Lumpur')::date,  -- MYT, not UTC (ISS-033)
   kind             text not null check (kind in ('item', 'daily_total')),
   dessert_id       uuid null references public.desserts on delete set null,  -- REQ-018
   item_name        text null,

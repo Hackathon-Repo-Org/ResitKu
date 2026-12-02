@@ -118,7 +118,8 @@ export async function getSale(id: string): Promise<Result<SaleRow>> {
   });
 }
 
-// FUNC-019: updateSale — version check as FUNC-012.
+// FUNC-019: updateSale — version check as FUNC-012. Empty result → CONFLICT
+// (no .single(), so a 0-row update returns [] instead of an error — ISS-035).
 export async function updateSale(
   id: string,
   version: number,
@@ -130,11 +131,10 @@ export async function updateSale(
       .update(fields)
       .eq('id', id)
       .eq('version', version)
-      .select()
-      .single();
+      .select();
     if (error) throw new Error(error.message);
-    if (!data) throw new Error('CONFLICT: version mismatch');
-    return data as SaleRow;
+    if (!data || data.length === 0) throw new Error('CONFLICT: version mismatch');
+    return data[0] as SaleRow;
   });
 }
 

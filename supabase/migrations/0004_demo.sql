@@ -27,33 +27,33 @@ begin
 
   -- ~10 made-up receipts across the past 7 days (totals, no photos, 1 with no total).
   insert into public.receipts (id, user_id, receipt_date, supplier_name, category, total_sen) values
-    (gen_random_uuid(), auth.uid(), current_date - 0, 'Kedai Bahan Contoh',      'bahan_mentah', 8740),
-    (gen_random_uuid(), auth.uid(), current_date - 0, 'Pembekal Demo Sdn Bhd',   'bahan_mentah', 15000),
-    (gen_random_uuid(), auth.uid(), current_date - 1, 'Kedai Bahan Contoh',      'bahan_mentah', 5300),
-    (gen_random_uuid(), auth.uid(), current_date - 1, 'Toko Pembungkusan Demo',  'pembungkusan', 2100),
-    (gen_random_uuid(), auth.uid(), current_date - 2, 'Pembekal Demo Sdn Bhd',   'bahan_mentah', 9900),
-    (gen_random_uuid(), auth.uid(), current_date - 3, 'Kedai Bahan Contoh',      'bahan_mentah', 4750),
-    (gen_random_uuid(), auth.uid(), current_date - 4, 'Toko Pembungkusan Demo',  'pembungkusan', 1800),
-    (gen_random_uuid(), auth.uid(), current_date - 5, 'Pembekal Demo Sdn Bhd',   'lain_lain',    3200),
-    (gen_random_uuid(), auth.uid(), current_date - 6, 'Kedai Bahan Contoh',      'bahan_mentah', 6600),
-    (gen_random_uuid(), auth.uid(), current_date - 6, 'Kedai Bahan Contoh',      'bahan_mentah', null);  -- no total
+    (gen_random_uuid(), auth.uid(), today_myt() - 0, 'Kedai Bahan Contoh',      'bahan_mentah', 8740),
+    (gen_random_uuid(), auth.uid(), today_myt() - 0, 'Pembekal Demo Sdn Bhd',   'bahan_mentah', 15000),
+    (gen_random_uuid(), auth.uid(), today_myt() - 1, 'Kedai Bahan Contoh',      'bahan_mentah', 5300),
+    (gen_random_uuid(), auth.uid(), today_myt() - 1, 'Toko Pembungkusan Demo',  'pembungkusan', 2100),
+    (gen_random_uuid(), auth.uid(), today_myt() - 2, 'Pembekal Demo Sdn Bhd',   'bahan_mentah', 9900),
+    (gen_random_uuid(), auth.uid(), today_myt() - 3, 'Kedai Bahan Contoh',      'bahan_mentah', 4750),
+    (gen_random_uuid(), auth.uid(), today_myt() - 4, 'Toko Pembungkusan Demo',  'pembungkusan', 1800),
+    (gen_random_uuid(), auth.uid(), today_myt() - 5, 'Pembekal Demo Sdn Bhd',   'lain_lain',    3200),
+    (gen_random_uuid(), auth.uid(), today_myt() - 6, 'Kedai Bahan Contoh',      'bahan_mentah', 6600),
+    (gen_random_uuid(), auth.uid(), today_myt() - 6, 'Kedai Bahan Contoh',      'bahan_mentah', null);  -- no total
 
   -- ~12 made-up item sales (respecting one method per day).
   insert into public.sales (id, user_id, sale_date, kind, dessert_id, item_name, unit_price_sen, quantity, total_sen)
   select gen_random_uuid(), auth.uid(), d.sale_date, 'item', de.id, de.name, de.price_sen, q.qty, q.qty * de.price_sen
   from (values
-    (current_date - 0, 4),
-    (current_date - 0, 6),
-    (current_date - 0, 3),
-    (current_date - 1, 5),
-    (current_date - 1, 2),
-    (current_date - 2, 8),
-    (current_date - 2, 4),
-    (current_date - 3, 10),
-    (current_date - 4, 6),
-    (current_date - 4, 7),
-    (current_date - 5, 5),
-    (current_date - 6, 9)
+    (today_myt() - 0, 4),
+    (today_myt() - 0, 6),
+    (today_myt() - 0, 3),
+    (today_myt() - 1, 5),
+    (today_myt() - 1, 2),
+    (today_myt() - 2, 8),
+    (today_myt() - 2, 4),
+    (today_myt() - 3, 10),
+    (today_myt() - 4, 6),
+    (today_myt() - 4, 7),
+    (today_myt() - 5, 5),
+    (today_myt() - 6, 9)
   ) as d(sale_date, qty)
   cross join lateral (
     select id, name, price_sen from public.desserts
