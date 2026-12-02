@@ -14,31 +14,37 @@ import type { ReadReceiptResponse } from '../_shared/types.ts';
 
 const MAX_BYTES = 600 * 1024; // 600 KB decoded
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': allowedOrigin(),
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function allowedOrigin(): string {
-  const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? 'http://localhost:5173').split(',');
-  return allowed[0]?.trim() ?? '*';
+// FQ-025: echo the request's Origin when it is in ALLOWED_ORIGINS, so the
+// production Vercel origin (and localhost) both work; '*' only as fallback.
+function corsHeaders(req: Request): Record<string, string> {
+  const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const origin = req.headers.get('Origin') ?? '';
+  const allow = allowed.includes(origin) ? origin : (allowed[0] ?? '*');
+  return {
+    'Access-Control-Allow-Origin': allow,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  };
 }
 
-function json(body: ReadReceiptResponse, status = 200): Response {
+function json(body: ReadReceiptResponse, req: Request, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
   });
 }
 
 Deno.serve(async (req: Request) => {
   // 1) method + CORS preflight
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: CORS_HEADERS });
+    return new Response('ok', { headers: corsHeaders(req) });
   }
   if (req.method !== 'POST') {
-    return json({ ok: false, error: 'AUTH' }, 405);
+    return json({ ok: false, error: 'AUTH' }, req, 405);
   }
 
   const started = Date.now();
@@ -55,7 +61,7 @@ Deno.serve(async (req: Request) => {
     });
     const { data: userData, error: userErr } = await authed.auth.getUser();
     if (userErr || !userData?.user) {
-      return json({ ok: false, error: 'AUTH' });
+      return json({ ok: false, error: 'AUTH' }, req);
     }
     const user = userData.user;
     const isAnonymous = user.is_anonymous ?? false;
@@ -65,15 +71,15 @@ Deno.serve(async (req: Request) => {
     try {
       body = await req.json();
     } catch {
-      return json({ ok: false, error: 'BAD_IMAGE' });
+      return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
     const mime = body.mime ?? 'image/jpeg';
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) {
-      return json({ ok: false, error: 'BAD_IMAGE' });
+      return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
     const imageB64 = body.image ?? '';
     if (typeof imageB64 !== 'string' || imageB64 === '') {
-      return json({ ok: false, error: 'BAD_IMAGE' });
+      return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
 
     let bytes: Uint8Array;
@@ -82,10 +88,10 @@ Deno.serve(async (req: Request) => {
       bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     } catch {
-      return json({ ok: false, error: 'BAD_IMAGE' });
+      return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
     if (bytes.length > MAX_BYTES) {
-      return json({ ok: false, error: 'TOO_LARGE' });
+      return json({ ok: false, error: 'TOO_LARGE' }, req);
     }
     // magic bytes
     const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -94,7 +100,7 @@ Deno.serve(async (req: Request) => {
       bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
       bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
     if (!isJpeg && !isPng && !isWebp) {
-      return json({ ok: false, error: 'BAD_IMAGE' });
+      return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
 
     // 4) policy: kill switch, consent, limits
@@ -108,7 +114,7 @@ Deno.serve(async (req: Request) => {
       serviceRoleKey,
     });
     if (!policy.ok) {
-      return json({ ok: false, error: policy.error });
+      return json({ ok: false, error: policy.error }, req);
     }
 
     // 5) provider call (mock when ILMU_MOCK=1)
@@ -129,13 +135,13 @@ Deno.serve(async (req: Request) => {
     // 6) parse + normalise
     if (!call.ok) {
       await usageRow(serviceRoleKey, url, user.id, false, call.error, ms, model);
-      return json({ ok: false, error: call.error });
+      return json({ ok: false, error: call.error }, req);
     }
 
     const parsed = parseModelOutput(call.text);
     if (!parsed.ok) {
       await usageRow(serviceRoleKey, url, user.id, false, 'PARSE_FAILED', ms, model);
-      return json({ ok: false, error: 'PARSE_FAILED' });
+      return json({ ok: false, error: 'PARSE_FAILED' }, req);
     }
 
     // MYT today for date validation
@@ -143,11 +149,11 @@ Deno.serve(async (req: Request) => {
     const suggestion = normaliseSuggestion(parsed.data, myt);
 
     await usageRow(serviceRoleKey, url, user.id, true, null, ms, model);
-    return json({ ok: true, data: suggestion });
+    return json({ ok: true, data: suggestion }, req);
   } catch (e) {
     // unexpected crash → 500; never log image or reply content
     console.error(`read-receipt ${requestId} unexpected:`, e instanceof Error ? e.message : e);
-    return json({ ok: false, error: 'UPSTREAM' }, 500);
+    return json({ ok: false, error: 'UPSTREAM' }, req, 500);
   }
 
   async function usageRow(
