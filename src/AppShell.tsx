@@ -1,0 +1,253 @@
+// TASK-013 · App shell: routes, auth guard, consent guard, demo banner (§8.3 routes).
+// Unauthenticated visit to any app route → /login; no current consent → /consent.
+
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
+import type { Session } from '@supabase/supabase-js';
+import { onAuthChange, getSession } from './api/auth';
+import { getConsentStatus, type ConsentStatus } from './api/consent';
+import { isDemoUser } from './api/demo';
+import { t } from './i18n';
+import { DemoBanner } from './components/states';
+
+type AppCtx = {
+  session: Session | null;
+  consent: ConsentStatus;
+  demo: boolean;
+  refreshConsent: () => Promise<void>;
+};
+const Ctx = createContext<AppCtx>({
+  session: null,
+  consent: 'none',
+  demo: false,
+  refreshConsent: async () => {},
+});
+export const useApp = () => useContext(Ctx);
+
+export function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+  const [consent, setConsent] = useState<ConsentStatus>('none');
+  const [demo, setDemo] = useState(false);
+
+  useEffect(() => {
+    getSession().then((s) => {
+      setSession(s);
+      setReady(true);
+    });
+    return onAuthChange((s) => setSession(s));
+  }, []);
+
+  const refreshConsent = useCallback(async () => {
+    const r = await getConsentStatus();
+    if (r.ok) setConsent(r.data);
+    setDemo(await isDemoUser());
+  }, []);
+
+  useEffect(() => {
+    if (session) void refreshConsent();
+    else {
+      setConsent('none');
+      setDemo(false);
+    }
+  }, [session, refreshConsent]);
+
+  if (!ready) return <div className="app-shell" />;
+
+  return (
+    <Ctx.Provider value={{ session, consent, demo, refreshConsent }}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginRoute />} />
+          <Route element={<Guarded />}>
+            <Route path="/consent" element={<ConsentRoute />} />
+            <Route path="/" element={<HomeRoute />} />
+            <Route path="/receipt/new" element={<PhotoRoute />} />
+            <Route path="/receipt/new/details" element={<DetailsRoute />} />
+            <Route path="/receipt/:id/edit" element={<ReceiptEditRoute />} />
+            <Route path="/receipt/:id" element={<ReceiptViewRoute />} />
+            <Route path="/receipts" element={<FindRoute />} />
+            <Route path="/sell" element={<SellRoute />} />
+            <Route path="/sales/:id" element={<SaleEditRoute />} />
+            <Route path="/desserts" element={<DessertsRoute />} />
+            <Route path="/records" element={<RecordsRoute />} />
+            <Route path="/privacy" element={<PrivacyRoute />} />
+            <Route path="/declined" element={<DeclinedRoute />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </Ctx.Provider>
+  );
+}
+
+function LoginRoute() {
+  const { session, consent } = useApp();
+  if (session) return <Navigate to={consent === 'none' ? '/consent' : '/'} replace />;
+  return <Shell>{<S01Slot />}</Shell>;
+}
+
+function ConsentRoute() {
+  const { session } = useApp();
+  if (!session) return <Navigate to="/login" replace />;
+  return <Shell>{<S02Slot />}</Shell>;
+}
+
+function DeclinedRoute() {
+  const { session } = useApp();
+  if (!session) return <Navigate to="/login" replace />;
+  return <Shell>{<DeclinedSlot />}</Shell>;
+}
+
+function Guarded() {
+  const { session } = useApp();
+  const location = useLocation();
+  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  return <Outlet />;
+}
+
+// Consent gate: every route except /consent and /declined requires agreement.
+function RequireConsent({ children }: { children: JSX.Element }) {
+  const { consent } = useApp();
+  if (consent !== 'agreed') return <Navigate to="/consent" replace />;
+  return children;
+}
+
+function HomeRoute() {
+  return (
+    <Shell>
+      <RequireConsent>{<S03Slot />}</RequireConsent>
+    </Shell>
+  );
+}
+function PhotoRoute() {
+  return (
+    <Shell>
+      <RequireConsent>{<S04Slot />}</RequireConsent>
+    </Shell>
+  );
+}
+function DetailsRoute() {
+  return (
+    <Shell>
+      <RequireConsent>{<S05Slot />}</RequireConsent>
+    </Shell>
+  );
+}
+function ReceiptEditRoute() {
+  return (
+    <Shell>
+      <RequireConsent>{<S05EditSlot />}</RequireConsent>
+    </Shell>
+  );
+}
+function ReceiptViewRoute() {
+  return (
+    <Shell>
+      <RequireConsent>{<S08Slot />}</RequireConsent>
+    </Shell>
+  );
+}
+function FindRoute() {
+  return (
+    <Shell>
+      <RequireConsent>{<S07Slot />}</RequireConsent>
+    </Shell>
+  );
+}
+function SellRoute() {
+  return (
+    <Shell>
+      <RequireConsent>{<S09Slot />}</RequireConsent>
+    </Shell>
+  );
+}
+function SaleEditRoute() {
+  return (
+    <Shell>
+      <RequireConsent>{<SaleEditSlot />}</RequireConsent>
+    </Shell>
+  );
+}
+function DessertsRoute() {
+  return (
+    <Shell>
+      <RequireConsent>{<S10Slot />}</RequireConsent>
+    </Shell>
+  );
+}
+function RecordsRoute() {
+  return (
+    <Shell>
+      <RequireConsent>{<S11Slot />}</RequireConsent>
+    </Shell>
+  );
+}
+function PrivacyRoute() {
+  return (
+    <Shell>{<S13Slot />}</Shell>
+  );
+}
+
+// Shell: single column, top bar with Home link (every screen, §5.5), demo banner.
+function Shell({ children }: { children: JSX.Element }) {
+  const { demo, session } = useApp();
+  return (
+    <div className="app-shell">
+      {demo && session && <DemoBanner />}
+      <div className="app-content">
+        {session && <TopBar />}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function TopBar() {
+  return (
+    <div className="top-bar">
+      <Link to="/" className="home-link">
+        ← {t('btn.home')}
+      </Link>
+    </div>
+  );
+}
+
+// Screen slots are filled by the screens in TASK-014–028. These imports resolve
+// to the real screen components; each screen file is one per screen ID (§8.3).
+import { S01Login } from './screens/S01Login';
+import { S02Consent } from './screens/S02Consent';
+import { S03Home } from './screens/S03Home';
+import { S04Photo } from './screens/S04Photo';
+import { S05ReceiptDetails } from './screens/S05ReceiptDetails';
+import { S07Find } from './screens/S07Find';
+import { S08ReceiptView } from './screens/S08ReceiptView';
+import { S09QuickSale } from './screens/S09QuickSale';
+import { S10Desserts } from './screens/S10Desserts';
+import { S11Records } from './screens/S11Records';
+import { S13Privacy } from './screens/S13Privacy';
+import { S15Declined } from './screens/S15Declined';
+import { SaleEdit } from './screens/SaleEdit';
+
+const S01Slot = () => <S01Login />;
+const S02Slot = () => <S02Consent />;
+const S03Slot = () => <S03Home />;
+const S04Slot = () => <S04Photo />;
+const S05Slot = () => <S05ReceiptDetails />;
+const S05EditSlot = () => <S05ReceiptDetails edit />;
+const S08Slot = () => <S08ReceiptView />;
+const S07Slot = () => <S07Find />;
+const S09Slot = () => <S09QuickSale />;
+const S10Slot = () => <S10Desserts />;
+const S11Slot = () => <S11Records />;
+const S13Slot = () => <S13Privacy />;
+const DeclinedSlot = () => <S15Declined />;
+const SaleEditSlot = () => <SaleEdit />;

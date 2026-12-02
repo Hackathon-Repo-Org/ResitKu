@@ -1,0 +1,287 @@
+// TASK-018 · S05 Receipt details and save (FEAT-005, FEAT-020, REQ-004–009, 011, 015,
+// 022, 027–029) · FUNC-007, 009. Edit mode (TASK-020) uses FUNC-012 via edit prop.
+// Duplicate check (TASK-026, FUNC-008) runs before saving when supplier + total present.
+// Photo or total required; supplier/total may wait if photo (REQ-006). Keep-paper hint (REQ-011).
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { newId } from '../lib/ids';
+import { formatMoney } from '../lib/money';
+import { todayMYT } from '../lib/dates';
+import { getPendingPhoto, clearPendingPhoto, type PendingPhoto } from '../lib/photoStore';
+import {
+  getReceipt,
+  saveReceipt,
+  updateReceipt,
+  findDuplicateReceipt,
+  listRecentSuppliers,
+  type ReceiptRow,
+} from '../api/receipts';
+import { t } from '../i18n';
+import { Button } from '../components/Button';
+import { DateInput } from '../components/DateInput';
+import { MoneyInput } from '../components/MoneyInput';
+import { useDiscardWarning } from '../components/useDiscardWarning';
+import { useToast } from '../components/Toast';
+
+export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const cameWithPhoto = (location.state as { photo?: boolean } | null)?.photo === true;
+
+  // One id per form, reused on every retry (REQ-029, §19 note 3).
+  const receiptId = useMemo(() => (edit && id ? id : newId()), [edit, id]);
+
+  const [photo, setPhoto] = useState<PendingPhoto | null>(null);
+  const [date, setDate] = useState(todayMYT());
+  const [dateValid, setDateValid] = useState(true);
+  const [supplier, setSupplier] = useState('');
+  const [totalSen, setTotalSen] = useState<number | null>(null);
+  const [totalValid, setTotalValid] = useState(true);
+  const [taxSen, setTaxSen] = useState<number | null>(null);
+  const [showMore, setShowMore] = useState(false);
+  const [category, setCategory] = useState('');
+  const [recent, setRecent] = useState<string[]>([]);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [version, setVersion] = useState(1);
+  const [duplicate, setDuplicate] = useState<ReceiptRow | null>(null);
+  const { toast, showToast, ToastEl } = useToast();
+
+  useEffect(() => {
+    if (cameWithPhoto) setPhoto(getPendingPhoto());
+    void listRecentSuppliers().then((r) => {
+      if (r.ok) setRecent(r.data);
+    });
+  }, [cameWithPhoto]);
+
+  useEffect(() => {
+    if (!edit || !id) return;
+    void getReceipt(id).then((r) => {
+      if (!r.ok) {
+        setSaveError(t('msg.couldNotLoad'));
+        return;
+      }
+      setDate(r.data.receipt_date);
+      setSupplier(r.data.supplier_name ?? '');
+      setTotalSen(r.data.total_sen);
+      setTaxSen(r.data.tax_sen);
+      setCategory(r.data.category ?? '');
+      setVersion(r.data.version);
+      if (r.data.photo_path) setPhoto({ full: new Blob(), thumb: new Blob(), objectUrl: r.data.photoUrl ?? '' });
+    });
+  }, [edit, id]);
+
+  const dirty = Boolean(photo || supplier || totalSen !== null || taxSen !== null || category);
+  const guardedBack = useDiscardWarning(dirty, () => navigate(-1));
+
+  const doSave = useCallback(
+    async (mode: 'new' | 'saveAnyway') => {
+      setFieldError(null);
+      setSaveError(null);
+
+      if (!dateValid) {
+        setFieldError(t('err.dateFuture'));
+        return;
+      }
+      if (!totalValid) {
+        setFieldError(t('err.money'));
+        return;
+      }
+      if (supplier.length > 80) {
+        setFieldError(t('err.tooLong'));
+        return;
+      }
+      // REQ-004: photo or total required.
+      if (!photo && totalSen === null) {
+        setFieldError(t('err.totalRequired'));
+        return;
+      }
+
+      setBusy(true);
+      try {
+        if (!edit && mode === 'new' && supplier.trim() && totalSen !== null) {
+          // FUNC-008 duplicate check (TASK-026, REQ-010).
+          const dup = await findDuplicateReceipt(supplier.trim(), date, totalSen, edit ? receiptId : undefined);
+          if (dup.ok && dup.data) {
+            setDuplicate(dup.data);
+            setBusy(false);
+            return;
+          }
+        }
+
+        if (edit) {
+          const r = await updateReceipt(
+            receiptId,
+            version,
+            {
+              receipt_date: date,
+              supplier_name: supplier.trim() || null,
+              category: category || null,
+              total_sen: totalSen,
+              tax_sen: taxSen,
+            },
+            photo && photo.full.size > 0 ? { full: photo.full, thumb: photo.thumb } : undefined,
+          );
+          if (!r.ok) {
+            setSaveError(t(r.error === 'CONFLICT' ? 'msg.changedElsewhere' : 'msg.notSaved'));
+            if (r.error === 'CONFLICT') {
+              const fresh = await getReceipt(receiptId);
+              if (fresh.ok) setVersion(fresh.data.version); // no silent overwrite (REQ-013)
+            }
+            return;
+          }
+        } else {
+          const r = await saveReceipt({
+            id: receiptId,
+            receiptDate: date,
+            supplier: supplier.trim() || null,
+            category: category || null,
+            totalSen,
+            taxSen,
+            photo: photo ? { full: photo.full, thumb: photo.thumb } : undefined,
+          });
+          if (!r.ok) {
+            setSaveError(t('msg.notSaved')); // form and photo kept (BR-26/REQ-046)
+            return;
+          }
+        }
+
+        // Success: only now show "Resit disimpan" (REQ-027) and clean up.
+        clearPendingPhoto();
+        showToast(t('msg.receiptSaved'));
+        setTimeout(() => navigate('/', { replace: true }), 600);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, date, dateValid, edit, photo, receiptId, supplier, totalSen, totalValid, taxSen, category, version, navigate, showToast],
+  );
+
+  if (duplicate) {
+    // S06 duplicate warning (FEAT-006): Buka opens the existing one; Simpan juga saves anyway.
+    return (
+      <div className="dialog-backdrop">
+        <div className="dialog" role="alertdialog">
+          <p>{t('msg.possibleDuplicate')}</p>
+          <div className="list-item">
+            <div>
+              <div>{duplicate.supplier_name ?? t('label.noSupplier')}</div>
+              <div className="hint">
+                {duplicate.receipt_date} ·{' '}
+                {duplicate.total_sen === null ? t('label.noTotal') : formatMoney(duplicate.total_sen)}
+              </div>
+            </div>
+          </div>
+          <div className="row">
+            <Button onClick={() => navigate(`/receipt/${duplicate.id}`)}>{t('btn.open')}</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setDuplicate(null);
+                void doSave('saveAnyway');
+              }}
+            >
+              {t('btn.saveAnyway')}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="stack">
+      {ToastEl}
+      <h1 className="screen-title">{t('title.receiptDetails')}</h1>
+
+      {photo && (
+        <img
+          src={photo.objectUrl}
+          alt={t('title.receipt')}
+          style={{ width: '100%', borderRadius: 10, border: '1px solid #d0d7de' }}
+        />
+      )}
+
+      <DateInput label={t('field.receiptDate')} value={date} onChange={(v, valid) => { if (v) setDate(v); setDateValid(valid); }} error={fieldError === t('err.dateFuture') ? fieldError : null} />
+
+      <div>
+        <label>{t('field.supplier')}</label>
+        {recent.length > 0 && !edit && (
+          <div className="stack" style={{ marginBottom: 8 }}>
+            <p className="hint" style={{ margin: 0 }}>{t('label.recent')}</p>
+            <div className="row" style={{ flexWrap: 'wrap' }}>
+              {recent.map((name) => (
+                <button key={name} className="chip" onClick={() => setSupplier(name)}>
+                  {name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <input
+          placeholder={t('placeholder.supplier')}
+          value={supplier}
+          onChange={(e) => setSupplier(e.target.value)}
+          maxLength={80}
+        />
+        {fieldError === t('err.tooLong') && <p className="error-text">{fieldError}</p>}
+      </div>
+
+      <MoneyInput
+        label={t('field.total')}
+        sen={totalSen}
+        onChangeSen={(sen, valid) => {
+          setTotalSen(sen);
+          setTotalValid(valid);
+        }}
+        error={fieldError === t('err.totalRequired') || fieldError === t('err.money') ? fieldError : null}
+      />
+
+      <Button variant="linklike" onClick={() => setShowMore((s) => !s)}>
+        {showMore ? t('btn.less') : t('btn.more')}
+      </Button>
+      {showMore && (
+        <>
+          <MoneyInput
+            label={t('field.tax')}
+            sen={taxSen}
+            onChangeSen={(sen, valid) => {
+              setTaxSen(sen);
+              if (!valid) setFieldError(t('err.money'));
+              else setFieldError(null);
+            }}
+          />
+          <div>
+            <label>{t('field.category')}</label>
+            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="">{t('cat.none')}</option>
+              <option value="bahan_mentah">{t('cat.bahan_mentah')}</option>
+              <option value="pembungkusan">{t('cat.pembungkusan')}</option>
+              <option value="lain_lain">{t('cat.lain_lain')}</option>
+            </select>
+          </div>
+        </>
+      )}
+
+      {saveError && <p className="error-text">{saveError}</p>}
+
+      <div className="row">
+        <Button variant="primary" onClick={() => void doSave('new')} busy={busy}>
+          {t('btn.save')}
+        </Button>
+        <Button onClick={guardedBack} disabled={busy}>
+          {t('btn.back')}
+        </Button>
+      </div>
+
+      {toast === t('msg.receiptSaved') && (
+        <p className="hint" style={{ textAlign: 'center' }}>
+          {t('hint.keepPaper')}
+        </p>
+      )}
+    </div>
+  );
+}

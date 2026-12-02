@@ -1,0 +1,65 @@
+// TASK-016 · S03 Home (FEAT-003, REQ-026, 041, 045) · FUNC-022.
+// Count line: created_at today MYT → "{r} resit · {s} jualan"; zero → msg.nothingToday.
+// Error → could-not-load state with retry; never a fake 0.
+
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { getTodayCounts } from '../api/records';
+import { t } from '../i18n';
+import { Button } from '../components/Button';
+import { ErrorState } from '../components/states';
+
+export function S03Home() {
+  const [counts, setCounts] = useState<{ receipts: number; sales: number } | null>(null);
+  const [error, setError] = useState(false);
+
+  const load = useCallback(async () => {
+    setError(false);
+    setCounts(null);
+    const r = await getTodayCounts();
+    if (r.ok) setCounts(r.data);
+    else setError(true);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <div className="stack">
+      <Link to="/receipt/new" style={{ textDecoration: 'none' }}>
+        <Button variant="hero" className="hero">
+          📷 {t('btn.snapReceipt')}
+        </Button>
+      </Link>
+
+      {counts === null && !error && <p className="hint">…</p>}
+      {error && <ErrorState onRetry={() => void load()} />}
+      {counts && counts.receipts + counts.sales > 0 && (
+        <p style={{ textAlign: 'center', fontWeight: 600 }}>
+          {t('label.todayCount', { r: counts.receipts, s: counts.sales })}
+        </p>
+      )}
+      {counts && counts.receipts + counts.sales === 0 && (
+        <p style={{ textAlign: 'center' }}>{t('msg.nothingToday')}</p>
+      )}
+
+      <div className="row">
+        <Link to="/receipts" style={{ textDecoration: 'none', flex: 1 }}>
+          <Button>{t('btn.findReceipt')}</Button>
+        </Link>
+        <Link to="/sell" style={{ textDecoration: 'none', flex: 1 }}>
+          <Button>{t('btn.sell')}</Button>
+        </Link>
+      </div>
+      <div className="row">
+        <Link to="/records" style={{ textDecoration: 'none', flex: 1 }}>
+          <Button>{t('btn.records')}</Button>
+        </Link>
+        <Link to="/privacy" style={{ textDecoration: 'none', flex: 1 }}>
+          <Button>{t('btn.privacy')}</Button>
+        </Link>
+      </div>
+    </div>
+  );
+}
