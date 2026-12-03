@@ -222,7 +222,7 @@ describe('FQ-067: the duplicate check excludes the current receipt id', () => {
       findDuplicateReceipt,
       getReceipt: vi.fn(),
       listRecentSuppliers: vi.fn(async () => ({ ok: true, data: [] })),
-      saveReceipt: vi.fn(),
+      saveReceipt: vi.fn(async () => ({ ok: true, data: { id: 'x', version: 1 } })),
       updateReceipt: vi.fn(),
     }));
     const { S05ReceiptDetails } = await import('../screens/S05ReceiptDetails');
