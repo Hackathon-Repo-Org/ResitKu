@@ -5,6 +5,7 @@
 //   a sen change from OUTSIDE (edit-mode load) replaces the displayed text.
 
 import { describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { MoneyInput } from '../components/MoneyInput';
@@ -51,6 +52,32 @@ describe('FQ-065 rework: MoneyInput typed-text state', () => {
     m.type('abc');
     expect(m.input().value).toBe('abc');
     expect(calls[calls.length - 1]).toEqual([null, false]);
+  });
+
+  it('STATEFUL PARENT: typing 12.50 into a useState-backed field keeps 12.50', () => {
+    cleanup();
+    // the real screens pass sen back via useState — the component must treat
+    // its own reported value as known and never reformat it
+    function Host() {
+      const [sen, setSen] = useState<number | null>(null);
+      return (
+        <MemoryRouter>
+          <MoneyInput label="Total" sen={sen} onChangeSen={(s) => setSen(s)} />
+        </MemoryRouter>
+      );
+    }
+    render(<Host />);
+    const input = () => screen.getByPlaceholderText('0.00') as HTMLInputElement;
+    let current = '';
+    for (const ch of '12.50') {
+      current += ch;
+      fireEvent.change(input(), { target: { value: current } });
+    }
+    expect(input().value).toBe('12.50');
+    // and a single keystroke: '1' stays '1' (never reformatted to 1.00)
+    fireEvent.change(input(), { target: { value: '' } });
+    fireEvent.change(input(), { target: { value: '1' } });
+    expect(input().value).toBe('1');
   });
 
   it('a sen change from outside (edit load) replaces the displayed text', () => {

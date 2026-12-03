@@ -21,7 +21,8 @@ export function MoneyInput({ label, sen, onChangeSen, error, hint, placeholder }
   // load). Formatting back through formatMoney inside onChange re-wrote every
   // keystroke ("1" → "1.00" → "1.002") and swallowed invalid text.
   const [text, setText] = useState<string>(sen === null ? '' : formatMoney(sen).replace('RM', ''));
-  // last sen value seen from outside; when it changes, the text is replaced
+  // last sen value this component REPORTED (or received from outside); when the
+  // prop changes to something else, the text is replaced (edit-mode load)
   const lastSen = useRef<number | null>(sen);
 
   useEffect(() => {
@@ -42,12 +43,16 @@ export function MoneyInput({ label, sen, onChangeSen, error, hint, placeholder }
         onChange={(e) => {
           const next = e.target.value;
           setText(next);
-          lastSen.current = sen;
           if (next.trim() === '') {
+            // FQ-065 rework 2: record the value we REPORT (null here), not the
+            // old prop — the stateful parent will pass sen=null back and the
+            // effect must not reformat our own report.
+            lastSen.current = null;
             onChangeSen(null, true);
             return;
           }
           const parsed = parseMoney(next);
+          lastSen.current = parsed.ok ? parsed.sen : null;
           onChangeSen(parsed.ok ? parsed.sen : null, parsed.ok);
         }}
       />

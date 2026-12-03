@@ -33,3 +33,6 @@ supabase/functions/.env
 # Generated Lambda bundle (build:lambda output)
 aws/read-receipt/index.cjs
 aws/read-receipt/index.cjs.map
+aws/read-receipt/index.cjs
+aws/read-receipt/index.cjs.map
+aws/read-receipt/*.zip
