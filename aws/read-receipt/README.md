@@ -43,8 +43,10 @@ be misread as ESM on AWS. The bundle is generated — do not edit or commit it
    - `AI_ENABLED=true` — kill switch
    - `ILMU_API_URL=https://api.ilmu.ai/v1/chat/completions` — full endpoint
    - `ILMU_MODEL=ilmu-vision-v1.3`, `ILMU_TIMEOUT_MS=20000`
-   - `ALLOWED_ORIGINS=https://<vercel-app>.vercel.app` (comma-separated)
-   - `SECRET_ID=resitku/ai` (optional but recommended — see below)
+   - `ALLOWED_ORIGINS=https://<amplify-app>.amplifyapp.com` (comma-separated)
+   - `ILMU_MOCK=0` (real ILMU calls in production)
+   - `SECRET_ID=resitku/ai` (required in production — see below; with it set,
+     plain env vars are NOT consulted as a fallback, FQ-069)
 5. Secrets Manager (recommended, FQ-035):
    - Create secret `resitku/ai` with JSON keys
      `ILMU_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY`.
@@ -56,8 +58,21 @@ be misread as ESM on AWS. The bundle is generated — do not edit or commit it
    - **CORS: OFF in the Function URL settings** — the gateway emits its own
      `Access-Control-Allow-Origin` (echo of allowed origins) and answers the
      OPTIONS preflight itself.
-7. To switch the app to the Lambda: set `VITE_AI_URL=<function-url>` in
-   Vercel env vars and redeploy (`src/api/ai.ts` routes to it when set).
+7. Lambda configuration per §8.9 (user_preview.md):
+   - Architecture: **arm64**; Memory: **512 MB**; Timeout: **30 s**
+   - Reserved concurrency: **5** (AI cost cap, ISS-043 relies on it)
+   - Log retention: **7 days** (CloudWatch log group setting)
+   - IAM execution role: limited to `secretsmanager:GetSecretValue` on the
+     `resitku/ai` secret ARN (and the basic Lambda execution policy)
+   - AWS Budgets alert on the account (Ming Yau)
+8. To switch the app to the Lambda: set `VITE_AI_URL=<function-url>` in the
+   Amplify env vars and redeploy (`src/api/ai.ts` routes to it when set).
+
+## Logging
+
+One content-free line per request: `read-receipt id=<uuid> status=<code>
+error=<code|-> ms=<n>` — no image, no reply text, no secrets. A secret-load
+failure answers JSON 500 with CORS headers (`error: 'DISABLED'`).
 
 ## Local test
 

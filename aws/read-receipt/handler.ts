@@ -12,6 +12,7 @@
 
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2, Context } from 'aws-lambda';
 import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
+import * as crypto from 'node:crypto';
 
 // envGet must be installed BEFORE the gateway is imported (it reads lazily).
 // FQ-035: with SECRET_ID set, the ILMU key and service-role key come from
@@ -19,11 +20,16 @@ import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-sec
 // SUPABASE_SERVICE_ROLE_KEY), read once per cold start and cached.
 // Without SECRET_ID (local runs), plain process.env is used.
 const secretsCache = new Map<string, string>();
+// FQ-069: remember whether SECRET_ID is set — with it set, plain process.env is
+// NOT consulted (a stale/missing key must not silently fall back).
+let secretMode = false;
 
 function loadFromEnv(n: string): string | undefined {
   const cached = secretsCache.get(n);
   if (cached !== undefined) return cached;
-  return process.env[n];
+  // FQ-069: when SECRET_ID is set, env fallback is disabled — secrets come
+  // from Secrets Manager only.
+  return secretMode ? undefined : process.env[n];
 }
 
 (globalThis as unknown as { envGet: (n: string) => string | undefined }).envGet = (n) =>
@@ -32,7 +38,9 @@ function loadFromEnv(n: string): string | undefined {
 /** Cold start: fetch the secret JSON once and merge it into the env view. */
 export async function loadSecrets(): Promise<void> {
   const secretId = process.env.SECRET_ID;
-  if (!secretId || secretsCache.size > 0) return;
+  if (!secretId) return;
+  secretMode = true;
+  if (secretsCache.size > 0) return;
   try {
     const client = new SecretsManagerClient({});
     const res = await client.send(new GetSecretValueCommand({ SecretId: secretId }));
@@ -80,10 +88,25 @@ export async function handler(
   event: APIGatewayProxyEventV2,
   _context: Context,
 ): Promise<APIGatewayProxyResultV2> {
-  await loadSecrets(); // FQ-035: no-op unless SECRET_ID is set
   const method = methodOf(event);
   const headers = headersOf(event);
   const origin = `https://${headers['host'] ?? 'lambda.internal'}`;
+  try {
+    await loadSecrets(); // FQ-035: no-op unless SECRET_ID is set
+  } catch (e) {
+    // FQ-069: a secret-load failure must answer as JSON 500 WITH CORS headers,
+    // not escape as a bare 502 from the Function URL.
+    console.log('read-receipt secret load failed (details suppressed)');
+    return {
+      statusCode: 500,
+      headers: {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*',
+        Vary: 'Origin',
+      },
+      body: JSON.stringify({ ok: false, error: 'DISABLED' }),
+    };
+  }
 
   // OPTIONS preflight: pass the REAL headers (incl. Origin) so the gateway's
   // CORS echo works (FQ-034 — the old adapter dropped them).
@@ -111,8 +134,27 @@ export async function handler(
   });
 
   const { handlerMain } = await getGateway();
+  const started = Date.now();
   const res = await handlerMain(req);
-  return toResult(res);
+  const result = await toResult(res);
+  // FQ-069: one content-free log line per request (id, status, error code, ms).
+  let errorCode = '-';
+  try {
+    const parsed = JSON.parse(result.body) as { error?: string };
+    if (parsed?.error) errorCode = parsed.error;
+  } catch {
+    // non-JSON body (OPTIONS 'ok') — leave '-'
+  }
+  console.log(
+    `read-receipt id=${requestIdOf(event)} status=${result.statusCode} error=${errorCode} ms=${Date.now() - started}`,
+  );
+  return result;
+}
+
+// The gateway does not echo a request id back; derive one per invocation for
+// correlation with CloudWatch (content-free).
+function requestIdOf(_event: APIGatewayProxyEventV2): string {
+  return crypto.randomUUID();
 }
 
 async function toResult(res: Response): Promise<APIGatewayProxyResultV2> {
