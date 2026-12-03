@@ -11,7 +11,7 @@
     "file": "receipts/r02.jpg",
     "supplier": "PEMBEKAL DEMO SDN BHD",
     "date": "2026-11-26",
-    "totalSen": 15000,
+    "totalSen": 15600,
     "taxSen": 600,
     "category": "bahan_mentah"
   },
@@ -155,7 +155,7 @@
     "file": "receipts/r20.jpg",
     "supplier": "KEDAI SERBA MURAH",
     "date": "2026-11-08",
-    "totalSen": 4950,
+    "totalSen": 6548,
     "taxSen": 198,
     "category": "bahan_mentah"
   }
