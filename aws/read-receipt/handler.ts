@@ -11,10 +11,43 @@
 // from node_modules and bundles everything into aws/read-receipt/index.js.
 
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2, Context } from 'aws-lambda';
+import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
 
-// Install envGet BEFORE importing the gateway (which reads it lazily).
+// envGet must be installed BEFORE the gateway is imported (it reads lazily).
+// FQ-035: with SECRET_ID set, the ILMU key and service-role key come from
+// Secrets Manager (secret `resitku/ai`, JSON keys: ILMU_API_KEY,
+// SUPABASE_SERVICE_ROLE_KEY), read once per cold start and cached.
+// Without SECRET_ID (local runs), plain process.env is used.
+const secretsCache = new Map<string, string>();
+
+function loadFromEnv(n: string): string | undefined {
+  const cached = secretsCache.get(n);
+  if (cached !== undefined) return cached;
+  return process.env[n];
+}
+
 (globalThis as unknown as { envGet: (n: string) => string | undefined }).envGet = (n) =>
-  process.env[n];
+  loadFromEnv(n);
+
+/** Cold start: fetch the secret JSON once and merge it into the env view. */
+export async function loadSecrets(): Promise<void> {
+  const secretId = process.env.SECRET_ID;
+  if (!secretId || secretsCache.size > 0) return;
+  try {
+    const client = new SecretsManagerClient({});
+    const res = await client.send(new GetSecretValueCommand({ SecretId: secretId }));
+    if (res.SecretString) {
+      const parsed = JSON.parse(res.SecretString) as Record<string, string>;
+      for (const [k, v] of Object.entries(parsed)) {
+        if (typeof v === 'string') secretsCache.set(k, v);
+      }
+    }
+  } catch (e) {
+    // Never log secret content — id and error name only.
+    console.log(`secrets-manager ${secretId} load failed: ${e instanceof Error ? e.name : 'error'}`);
+    throw e;
+  }
+}
 
 // Lazy import so the envGet installation happens before the gateway module
 // reads any env value (no top-level await: CJS output).
@@ -47,6 +80,7 @@ export async function handler(
   event: APIGatewayProxyEventV2,
   _context: Context,
 ): Promise<APIGatewayProxyResultV2> {
+  await loadSecrets(); // FQ-035: no-op unless SECRET_ID is set
   const method = methodOf(event);
   const headers = headersOf(event);
   const origin = `https://${headers['host'] ?? 'lambda.internal'}`;
