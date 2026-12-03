@@ -10,7 +10,7 @@ const result = await build({
   platform: 'node',
   target: 'node18',
   format: 'cjs',
-  outfile: 'aws/read-receipt/index.js',
+  outfile: 'aws/read-receipt/index.cjs',
   sourcemap: true,
   // keep the supabase-js bundle small: external nothing, but mark fetch native
   banner: {
@@ -22,4 +22,4 @@ const result = await build({
 if (result.errors.length > 0) {
   process.exit(1);
 }
-console.log('lambda bundle written: aws/read-receipt/index.js');
+console.log('lambda bundle written: aws/read-receipt/index.cjs (handler: index.handler)');
