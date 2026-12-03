@@ -1,6 +1,7 @@
 // TASK-013 · MoneyInput: numeric keypad on phones (inputmode="decimal", TASK-030),
 // value in sen, displayed text in RM. Validation via parseMoney (FUNC-026).
 
+import { useEffect, useRef, useState } from 'react';
 import { formatMoney, parseMoney } from '../lib/money';
 import { t } from '../i18n';
 
@@ -14,9 +15,22 @@ type Props = {
 };
 
 export function MoneyInput({ label, sen, onChangeSen, error, hint, placeholder }: Props) {
-  // FQ-065: CONTROLLED value. `defaultValue` never updated when the sen value
-  // arrived after mount (edit-mode load), so the field showed blank and a save
-  // could overwrite a record with blanks.
+  // FQ-065 rework: the TYPED TEXT is the component's own state, so what she
+  // types stays on screen exactly as typed (even invalid text like "abc") and
+  // the value only changes from OUTSIDE when the sen prop changes (edit-mode
+  // load). Formatting back through formatMoney inside onChange re-wrote every
+  // keystroke ("1" → "1.00" → "1.002") and swallowed invalid text.
+  const [text, setText] = useState<string>(sen === null ? '' : formatMoney(sen).replace('RM', ''));
+  // last sen value seen from outside; when it changes, the text is replaced
+  const lastSen = useRef<number | null>(sen);
+
+  useEffect(() => {
+    if (sen !== lastSen.current) {
+      lastSen.current = sen;
+      setText(sen === null ? '' : formatMoney(sen).replace('RM', ''));
+    }
+  }, [sen]);
+
   return (
     <div>
       <label>{label}</label>
@@ -24,14 +38,16 @@ export function MoneyInput({ label, sen, onChangeSen, error, hint, placeholder }
         type="text"
         inputMode="decimal"
         placeholder={placeholder ?? t('placeholder.money')}
-        value={sen === null ? '' : formatMoney(sen).replace('RM', '')}
+        value={text}
         onChange={(e) => {
-          const text = e.target.value;
-          if (text.trim() === '') {
+          const next = e.target.value;
+          setText(next);
+          lastSen.current = sen;
+          if (next.trim() === '') {
             onChangeSen(null, true);
             return;
           }
-          const parsed = parseMoney(text);
+          const parsed = parseMoney(next);
           onChangeSen(parsed.ok ? parsed.sen : null, parsed.ok);
         }}
       />
