@@ -6,12 +6,17 @@
 begin;
 
 -- Two test users
-select plan(20);
+select plan(33);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-1111-1111-1111-111111111111', 'tap-a@test.local'),
   ('aaaaaaaa-2222-2222-2222-222222222222', 'tap-b@test.local')
-on conflict do nothing;
+on conflict (id) do nothing;
+-- FQ-049 reservation-test users
+insert into auth.users (id, email) values
+  ('aaaaaaaa-3333-3333-3333-333333333333', 'tap-ai-anon@test.local'),
+  ('aaaaaaaa-4444-4444-4444-444444444444', 'tap-ai-real@test.local')
+on conflict (id) do nothing;
 
 -- Clean slate for the users
 delete from public.receipts where user_id in ('aaaaaaaa-1111-1111-1111-111111111111','aaaaaaaa-2222-2222-2222-222222222222');
@@ -196,6 +201,172 @@ select throws_ok(
   'FQ-013: another user cannot number someone else sale'
 );
 
+select set_config('role', 'postgres', true);
+reset request.jwt.claims;
+
+-- ============================================================================
+-- Gap round 1 (migration 0008)
+-- ============================================================================
+
+-- FQ-047 / TEST-060: anon (no login) cannot execute assign_resit_no
+select set_config('role', 'anon', true);
+reset request.jwt.claims;
+select throws_ok(
+  $$select public.assign_resit_no('dddddddd-0001-0000-0000-000000000003')$$,
+  'permission denied for function assign_resit_no',
+  'TEST-060: anon cannot execute assign_resit_no (FQ-047 revoke)'
+);
+select set_config('role', 'authenticated', true);
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'aaaaaaaa-1111-1111-1111-111111111111', 'role', 'authenticated')::text, true);
+
+-- FQ-047 / TEST-060: user B on A's sale → NOT_FOUND (still)
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'aaaaaaaa-2222-2222-2222-222222222222', 'role', 'authenticated')::text, true);
+select throws_ok(
+  $$select public.assign_resit_no('dddddddd-0001-0000-0000-000000000003')$$,
+  'NOT_FOUND',
+  'TEST-060: user B cannot number A''s sale (FQ-047)'
+);
+
+-- back to user A, who has consent: sale 3 already carries resit_no=2 from the
+-- FQ-013 test above; the call must still return it (consent intact).
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'aaaaaaaa-1111-1111-1111-111111111111', 'role', 'authenticated')::text, true);
+select is(
+  (select public.assign_resit_no('dddddddd-0001-0000-0000-000000000003')),
+  2,
+  'FQ-047: owner with consent keeps their existing resit number'
+);
+-- and can number a NEW sale (the consent check passes for the owner)
+insert into public.sales (id, user_id, sale_date, kind, item_name, unit_price_sen, quantity, total_sen)
+values ('dddddddd-0001-0000-0000-000000000005', 'aaaaaaaa-1111-1111-1111-111111111111', today_myt() - 3, 'item', 'D', 100, 1, 100);
+select is(
+  (select public.assign_resit_no('dddddddd-0001-0000-0000-000000000005')),
+  3,
+  'FQ-047: owner with consent can number a new sale'
+);
+
+-- FQ-071(a): resit_no cannot be changed once set (client PATCH blocked)
+select throws_ok(
+  $$update public.sales set resit_no = 99 where id = 'dddddddd-0001-0000-0000-000000000003'$$,
+  'RESIT_NO_IMMUTABLE',
+  'FQ-071(a): resit_no is immutable once assigned'
+);
+
+-- FQ-071(d): a sale cannot point at another user's dessert. Insert the foreign
+-- dessert as postgres (RLS hides A's rows from B, so B could not select them
+-- for the subquery; the trigger must still catch the direct id reference).
+insert into public.desserts (id, user_id, name, price_sen)
+values ('dddddddd-7777-0000-0000-000000000001', 'aaaaaaaa-1111-1111-1111-111111111111', 'Kek Orang Lain', 100);
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'aaaaaaaa-2222-2222-2222-222222222222', 'role', 'authenticated')::text, true);
+select throws_ok(
+  $$insert into public.sales (id, user_id, sale_date, kind, dessert_id, item_name, unit_price_sen, quantity, total_sen)
+    values (gen_random_uuid(), 'aaaaaaaa-2222-2222-2222-222222222222', today_myt() - 4, 'item', 'dddddddd-7777-0000-0000-000000000001', 'Kek', 100, 1, 100)$$,
+  'DESSERT_NOT_OWNED',
+  'FQ-071(d): dessert_id of another user is refused'
+);
+delete from public.desserts where id = 'dddddddd-7777-0000-0000-000000000001';
+
+-- FQ-059: a future-dated consent row gets the server time (created_at forced)
+select is(
+  (select extract(epoch from (now() - created_at)) < 5 from public.consents
+    where user_id = 'aaaaaaaa-2222-2222-2222-222222222222'
+    order by created_at desc limit 1),
+  true,
+  'FQ-059: consents.created_at is forced to now() (a forged future date is replaced)'
+);
+
+select set_config('role', 'postgres', true);
+reset request.jwt.claims;
+
+-- FQ-059: the same for data_requests
+delete from public.data_requests where user_id = 'aaaaaaaa-1111-1111-1111-111111111111';
+insert into public.data_requests (user_id, kind, created_at)
+values ('aaaaaaaa-1111-1111-1111-111111111111', 'delete_all', now() + interval '1 year');
+select is(
+  (select extract(epoch from (now() - created_at)) < 5 from public.data_requests
+    where user_id = 'aaaaaaaa-1111-1111-1111-111111111111'),
+  true,
+  'FQ-059: data_requests.created_at is forced to now()'
+);
+delete from public.data_requests where user_id = 'aaaaaaaa-1111-1111-1111-111111111111';
+
+-- FQ-049: ai_reserve_call — anon limit 5, real-user daily limit 50, race-safe
+select set_config('role', 'service_role', true);
+reset request.jwt.claims;
+do $$
+declare
+  v_ids uuid[];
+  v_id uuid;
+begin
+  -- anon user: 5 reservations succeed, the 6th returns null (LIMIT)
+  for i in 1..5 loop
+    v_id := public.ai_reserve_call('aaaaaaaa-3333-3333-3333-333333333333', true);
+    if v_id is null then
+      raise exception 'reserve % returned null too early', i;
+    end if;
+    v_ids := v_ids || v_id;
+  end loop;
+  if public.ai_reserve_call('aaaaaaaa-3333-3333-3333-333333333333', true) is not null then
+    raise exception 'FQ-049: 6th anon reservation should be null (LIMIT)';
+  end if;
+  -- real user: 50 reservations succeed, the 51st returns null
+  for i in 1..50 loop
+    v_id := public.ai_reserve_call('aaaaaaaa-4444-4444-4444-444444444444', false);
+    if v_id is null then
+      raise exception 'reserve % returned null too early', i;
+    end if;
+  end loop;
+  if public.ai_reserve_call('aaaaaaaa-4444-4444-4444-444444444444', false) is not null then
+    raise exception 'FQ-049: 51st real reservation should be null (LIMIT)';
+  end if;
+end $$;
+select is(
+  (select count(*)::int from public.ai_usage where user_id = 'aaaaaaaa-3333-3333-3333-333333333333'),
+  5,
+  'FQ-049: exactly 5 PENDING rows for the anon user (all outcomes count)'
+);
+select set_config('role', 'postgres', true);
+
+-- FQ-049: authenticated clients cannot reserve (service_role only)
+select set_config('role', 'authenticated', true);
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'aaaaaaaa-1111-1111-1111-111111111111', 'role', 'authenticated')::text, true);
+select throws_ok(
+  $$select public.ai_reserve_call('aaaaaaaa-1111-1111-1111-111111111111', false)$$,
+  'permission denied for function ai_reserve_call',
+  'FQ-049: ai_reserve_call is not executable by authenticated'
+);
+select set_config('role', 'postgres', true);
+reset request.jwt.claims;
+
+-- FQ-058: anonymous users cannot insert data_requests; status forged as done refused
+insert into auth.users (id, email) values
+  ('aaaaaaaa-5555-5555-5555-555555555555', 'tap-anon@test.local')
+on conflict do nothing;
+select set_config('role', 'authenticated', true);
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'aaaaaaaa-5555-5555-5555-555555555555',
+    'role', 'authenticated', 'is_anonymous', true)::text, true);
+select throws_ok(
+  $$insert into public.data_requests (user_id, kind) values ('aaaaaaaa-5555-5555-5555-555555555555', 'delete_all')$$,
+  'new row violates row-level security policy for table "data_requests"',
+  'FQ-058: anonymous (demo) users cannot file a data request'
+);
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'aaaaaaaa-1111-1111-1111-111111111111', 'role', 'authenticated')::text, true);
+select throws_ok(
+  $$insert into public.data_requests (user_id, kind, status, resolved_at)
+    values ('aaaaaaaa-1111-1111-1111-111111111111', 'delete_all', 'done', now())$$,
+  'new row violates row-level security policy for table "data_requests"',
+  'FQ-058: forging status=done to bypass the one-open index is refused'
+);
+select lives_ok(
+  $$insert into public.data_requests (user_id, kind) values ('aaaaaaaa-1111-1111-1111-111111111111', 'delete_all')$$,
+  'FQ-058: a genuine open request from a non-anonymous user is accepted'
+);
 select set_config('role', 'postgres', true);
 reset request.jwt.claims;
 
