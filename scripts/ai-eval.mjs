@@ -26,6 +26,37 @@ if (!ANON_KEY) {
   process.exit(1);
 }
 
+// FQ-037: the function checks the JWT, so the anon key alone gets AUTH for
+// every receipt. Get a real user token: sign in a throwaway eval user (or
+// take one from AI_EVAL_TOKEN), insert notice + AI consent rows with the
+// current notice_version, and send that user's access token.
+let TOKEN = process.env.AI_EVAL_TOKEN ?? '';
+async function ensureToken() {
+  if (TOKEN) return TOKEN;
+  const { createClient } = await import('@supabase/supabase-js');
+  const client = createClient(
+    process.env.AI_EVAL_URL_SUPABASE ?? 'http://127.0.0.1:54321',
+    ANON_KEY,
+  );
+  const email = `ai-eval-${Date.now()}@test.local`;
+  const { data, error } = await client.auth.signUp({ email, password: 'testpass123!' });
+  if (error || !data.session) {
+    throw new Error('eval user signup failed: ' + (error?.message ?? 'no session'));
+  }
+  const uid = data.session.user.id;
+  // current notice_version (FQ-024: never hard-code)
+  const { data: cfg } = await client.from('app_config').select('value').eq('key', 'notice_version').single();
+  const noticeVersion = cfg ? Number(cfg.value) : 1;
+  const c = await client.from('consents').insert([
+    { user_id: uid, notice_version: noticeVersion, kind: 'notice', choice: 'agree' },
+    { user_id: uid, notice_version: noticeVersion, kind: 'ai', choice: 'agree' },
+  ]);
+  if (c.error) throw new Error('eval consent insert failed: ' + c.error.message);
+  TOKEN = data.session.access_token;
+  console.log(`eval user: ${email} (consent recorded)`);
+  return TOKEN;
+}
+
 const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 
 let supplierHits = 0;
@@ -50,10 +81,11 @@ for (const exp of expected) {
   const started = Date.now();
   let row = { supplier: false, date: false, total: false, tagged: true, ms: 0, error: null };
   try {
+    const token = await ensureToken();
     const res = await fetch(FUNCTION_URL, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${ANON_KEY}`,
+        Authorization: `Bearer ${token}`,
         apikey: ANON_KEY,
         'Content-Type': 'application/json',
       },
