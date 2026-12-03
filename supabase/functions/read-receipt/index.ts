@@ -5,7 +5,7 @@
 // crashes return 500. The raw model text never reaches the browser.
 
 import { createClient } from '@supabase/supabase-js';
-import { checkAiPolicy, logUsage } from '../_shared/policy.ts';
+import { checkAiPolicy, finaliseUsage } from '../_shared/policy.ts';
 import { callIlmu } from '../_shared/ilmu.ts';
 import { parseModelOutput } from '../_shared/parse.ts';
 import { normaliseSuggestion } from '../_shared/normalise.ts';
@@ -20,7 +20,8 @@ const envGet = (name: string): string | undefined =>
 const MAX_BYTES = 600 * 1024; // 600 KB decoded
 
 // FQ-025: echo the request's Origin when it is in ALLOWED_ORIGINS, so the
-// production Vercel origin (and localhost) both work; '*' only as fallback.
+// production origin (and localhost) both work; unlisted origins are handled in
+// FQ-061 (no allow header).
 function corsHeaders(req: Request): Record<string, string> {
   const allowed = (envGet('ALLOWED_ORIGINS') ?? 'http://localhost:5173')
     .split(',')
@@ -54,12 +55,42 @@ export async function handlerMain(req: Request): Promise<Response> {
 
   const started = Date.now();
   const requestId = crypto.randomUUID();
+  // FQ-049: one reservation row per request once past auth (§8.8.6 "every read
+  // is logged"). Requests refused after auth (TOO_LARGE, BAD_IMAGE) also get a
+  // row with their code. A crash finalises the row with error='CRASH'.
+  let serviceRoleKey: string | undefined;
+  let url = '';
+  let userId = '';
+  let reservationId: string | null = null;
+  let model = '';
+
+  // Finalise exactly once. Called in every exit path after the reservation and
+  // in the catch below (CRASH), so a failure after a paid ILMU call still counts.
+  const finaliseOnce = (ok: boolean, error: string | null): void => {
+    const id = reservationId;
+    reservationId = null;
+    if (!id || !serviceRoleKey) return;
+    const ms = Date.now() - started;
+    const admin = createClient(url, serviceRoleKey);
+    finaliseUsage(admin, id, {
+      ok,
+      error,
+      ms,
+      promptVersion: PROMPT_VERSION,
+      model,
+    }).catch((e: unknown) => {
+      console.error(
+        `read-receipt ${requestId} usage finalise failed:`,
+        e instanceof Error ? e.message : e,
+      );
+    });
+  };
 
   try {
     // 2) auth: Supabase client with the request's Authorization header
-    const url = envGet('SUPABASE_URL') ?? '';
+    url = envGet('SUPABASE_URL') ?? '';
     const anonKey = envGet('SUPABASE_ANON_KEY') ?? '';
-    const serviceRoleKey = envGet('SUPABASE_SERVICE_ROLE_KEY');
+    serviceRoleKey = envGet('SUPABASE_SERVICE_ROLE_KEY');
     const authHeader = req.headers.get('Authorization') ?? '';
     const authed = createClient(url, anonKey, {
       global: { headers: { Authorization: authHeader } },
@@ -69,21 +100,26 @@ export async function handlerMain(req: Request): Promise<Response> {
       return json({ ok: false, error: 'AUTH' }, req);
     }
     const user = userData.user;
+    userId = user.id;
     const isAnonymous = user.is_anonymous ?? false;
+    model = envGet('ILMU_MODEL') ?? 'ilmu-vision-v1.3';
 
-    // 3) body checks
+    // 3) body checks (refused after auth → their own usage row, FQ-049)
     let body: { image?: string; mime?: string; clientRequestId?: string };
     try {
       body = await req.json();
     } catch {
+      finaliseOnce(false, 'BAD_IMAGE');
       return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
     const mime = body.mime ?? 'image/jpeg';
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) {
+      finaliseOnce(false, 'BAD_IMAGE');
       return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
     const imageB64 = body.image ?? '';
     if (typeof imageB64 !== 'string' || imageB64 === '') {
+      finaliseOnce(false, 'BAD_IMAGE');
       return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
 
@@ -93,9 +129,11 @@ export async function handlerMain(req: Request): Promise<Response> {
       bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     } catch {
+      finaliseOnce(false, 'BAD_IMAGE');
       return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
     if (bytes.length > MAX_BYTES) {
+      finaliseOnce(false, 'TOO_LARGE');
       return json({ ok: false, error: 'TOO_LARGE' }, req);
     }
     // magic bytes
@@ -105,22 +143,40 @@ export async function handlerMain(req: Request): Promise<Response> {
       bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
       bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
     if (!isJpeg && !isPng && !isWebp) {
+      finaliseOnce(false, 'BAD_IMAGE');
       return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
 
-    // 4) policy: kill switch, consent, limits
+    // 4) policy: kill switch, consent, race-safe reservation (FQ-048/049).
+    //    NO_AI_CONSENT and LIMIT get their own reservation row inside the policy
+    //    (reserve happens before the limit decision); a refused request here has
+    //    already consumed a row when the DB said so, so nothing extra to log.
     const policy = await checkAiPolicy({
       url,
       anonKey,
       userJwt: authHeader.replace('Bearer ', ''),
-      userId: user.id,
+      userId,
       isAnonymous,
       aiEnabled: envGet('AI_ENABLED') === 'true',
       serviceRoleKey,
     });
     if (!policy.ok) {
+      // FQ-049: consent refusals (NO_AI_CONSENT) must also count (§8.8.6).
+      // The reservation row for them is created here with the service role.
+      if (policy.error === 'NO_AI_CONSENT' && serviceRoleKey) {
+        const admin = createClient(url, serviceRoleKey);
+        const { data: rid } = await admin.rpc('ai_reserve_call', {
+          p_user: userId,
+          p_is_anon: isAnonymous,
+        });
+        if (rid) {
+          reservationId = rid;
+          finaliseOnce(false, 'NO_AI_CONSENT');
+        }
+      }
       return json({ ok: false, error: policy.error }, req);
     }
+    reservationId = policy.reservationId;
 
     // 5) provider call (mock when ILMU_MOCK=1)
     const mock = envGet('ILMU_MOCK') === '1';
@@ -129,23 +185,22 @@ export async function handlerMain(req: Request): Promise<Response> {
       mime,
       apiKey: envGet('ILMU_API_KEY') ?? '',
       apiUrl: envGet('ILMU_API_URL') ?? '',
-      model: envGet('ILMU_MODEL') ?? 'ilmu-vision-v1.3',
+      model,
       timeoutMs: Number(envGet('ILMU_TIMEOUT_MS') ?? 20000),
       mock,
     });
 
     const ms = Date.now() - started;
-    const model = envGet('ILMU_MODEL') ?? 'ilmu-vision-v1.3';
 
     // 6) parse + normalise
     if (!call.ok) {
-      await usageRow(serviceRoleKey, url, user.id, false, call.error, ms, model);
+      finaliseOnce(false, call.error);
       return json({ ok: false, error: call.error }, req);
     }
 
     const parsed = parseModelOutput(call.text);
     if (!parsed.ok) {
-      await usageRow(serviceRoleKey, url, user.id, false, 'PARSE_FAILED', ms, model);
+      finaliseOnce(false, 'PARSE_FAILED');
       return json({ ok: false, error: 'PARSE_FAILED' }, req);
     }
 
@@ -153,33 +208,15 @@ export async function handlerMain(req: Request): Promise<Response> {
     const myt = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
     const suggestion = normaliseSuggestion(parsed.data, myt);
 
-    await usageRow(serviceRoleKey, url, user.id, true, null, ms, model);
+    finaliseOnce(true, null);
     return json({ ok: true, data: suggestion }, req);
   } catch (e) {
-    // unexpected crash → 500; never log image or reply content
+    // unexpected crash → 500; never log image or reply content.
+    // FQ-049: the reservation row is finalised as CRASH (a crash after a paid
+    // ILMU call still counts).
     console.error(`read-receipt ${requestId} unexpected:`, e instanceof Error ? e.message : e);
+    if (reservationId) finaliseOnce(false, 'CRASH');
     return json({ ok: false, error: 'UPSTREAM' }, req, 500);
-  }
-
-  async function usageRow(
-    serviceKey: string | undefined,
-    url: string,
-    userId: string,
-    ok: boolean,
-    error: string | null,
-    ms: number,
-    model: string,
-  ): Promise<void> {
-    if (!serviceKey) return;
-    const admin = createClient(url, serviceKey);
-    await logUsage(admin, {
-      userId,
-      ok,
-      error,
-      ms,
-      promptVersion: PROMPT_VERSION,
-      model,
-    });
   }
 }
 
