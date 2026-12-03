@@ -78,6 +78,13 @@ describe('FQ-064: signOut clears every draft (fields + photos)', () => {
     expect(loadDraftFields('sale-edit-abc')).not.toBeNull();
 
     await signOut();
+    // debug (temporary): what remains?
+    const leftovers: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.includes('draft')) leftovers.push(k);
+    }
+    console.log('leftovers after signOut:', leftovers);
 
     expect(loadDraftFields('sale-edit-abc')).toBeNull();
     expect(loadDraftFields('dessert-form')).toBeNull();
@@ -142,6 +149,25 @@ describe('FQ-066: non-whole quantity shows err.quantity and blocks Save', () => 
     // Save (Simpan) is present; the save function must never have been called
     const saveBtn = screen.getByRole('button', { name: t('btn.save') });
     fireEvent.click(saveBtn);
+    await waitFor(() => expect(saveItemSale).not.toHaveBeenCalled());
+  });
+});
+
+describe('FQ-066 rework: invalid discount text blocks Save in S09', () => {
+  it("typing 'abc' into the discount field shows err.money and Save refuses", async () => {
+    const { saveItemSale } = await import('../api/sales');
+    render(
+      <MemoryRouter>
+        <S09QuickSale />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByText('Kek Lapis'));
+    // the discount input is the LAST money input on the item panel
+    await waitFor(() => expect(screen.getAllByPlaceholderText(t('placeholder.money')).length).toBe(2));
+    const boxes = screen.getAllByPlaceholderText(t('placeholder.money'));
+    fireEvent.change(boxes[boxes.length - 1], { target: { value: 'abc' } });
+    expect(screen.getByText(t('err.money'))).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: t('btn.save') }));
     await waitFor(() => expect(saveItemSale).not.toHaveBeenCalled());
   });
 });

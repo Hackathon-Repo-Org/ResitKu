@@ -58,6 +58,8 @@ export function S09QuickSale() {
     draftFields && typeof draftFields.priceSen === 'number' ? draftFields.priceSen : null,
   );
   const [priceValid, setPriceValid] = useState(true);
+  // FQ-066: invalid discount text must block Save (it used to save as "no discount")
+  const [discountValid, setDiscountValid] = useState(true);
   const [discountSen, setDiscountSen] = useState<number | null>(
     draftFields && typeof draftFields.discountSen === 'number' ? draftFields.discountSen : null,
   );
@@ -190,7 +192,7 @@ export function S09QuickSale() {
       setFieldError(t('err.quantity'));
       return;
     }
-    if (!priceValid || priceSen === null) {
+    if (!priceValid || !discountValid || priceSen === null) {
       setFieldError(t('err.money'));
       return;
     }
@@ -364,8 +366,15 @@ export function S09QuickSale() {
           <MoneyInput
             label={t('field.discount')}
             sen={discountSen}
-            onChangeSen={(sen) => setDiscountSen(sen)}
-            error={fieldError === t('err.discountTooHigh') ? fieldError : null}
+            onChangeSen={(sen, valid) => {
+              setDiscountSen(sen);
+              setDiscountValid(valid);
+            }}
+            error={
+              !discountValid || fieldError === t('err.discountTooHigh') || fieldError === t('err.money')
+                ? fieldError ?? t('err.money')
+                : null
+            }
           />
 
           {fieldError && fieldError !== t('err.quantity') && fieldError !== t('err.money') && fieldError !== t('err.discountTooHigh') && (

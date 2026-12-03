@@ -30,7 +30,9 @@ export async function loadDraftPhoto(key: string): Promise<PhotoDraft | null> {
 
 export function clearDraft(key: string): void {
   localStorage.removeItem(draftKey(key));
-  void del(photoKey(key));
+  // del() returns a promise — an IndexedDB failure must not escape as an
+  // unhandled rejection (FQ-064 rework)
+  del(photoKey(key)).catch(() => undefined);
 }
 
 // FQ-064: signing out must wipe EVERY draft (fields + IndexedDB photos) —
@@ -49,10 +51,11 @@ export function clearAllDrafts(): void {
   }
   for (const key of new Set([...keys, ...known])) {
     localStorage.removeItem(draftKey(key));
-    // photo drafts live in IndexedDB, which is unavailable in some contexts
-    // (jsdom tests, private mode) — never let that stop the sweep (FQ-064)
+    // photo drafts live in IndexedDB, which is unavailable in some contexts —
+    // del() can throw synchronously AND reject asynchronously; catch both
+    // so the sweep always completes (FQ-064 rework)
     try {
-      void del(photoKey(key));
+      del(photoKey(key)).catch(() => undefined);
     } catch {
       // ignore: the fields draft is removed regardless
     }

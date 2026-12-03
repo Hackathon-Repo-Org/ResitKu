@@ -33,6 +33,8 @@ export function SaleEdit() {
   const [priceSen, setPriceSen] = useState<number | null>(null);
   const [priceValid, setPriceValid] = useState(true);
   const [discountSen, setDiscountSen] = useState<number | null>(null);
+  // FQ-066: invalid discount text must block Save (it used to save as "no discount")
+  const [discountValid, setDiscountValid] = useState(true);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -127,7 +129,7 @@ export function SaleEdit() {
     if (!sale || priceSen === null) return;
     setFieldError(null);
     setSaveError(null);
-    if (!priceValid) {
+    if (!priceValid || !discountValid) {
       setFieldError(t('err.money'));
       return;
     }
@@ -228,7 +230,11 @@ export function SaleEdit() {
           <MoneyInput
             label={t('field.discount')}
             sen={discountSen}
-            onChangeSen={(sen) => setDiscountSen(sen)}
+            onChangeSen={(sen, valid) => {
+              setDiscountSen(sen);
+              setDiscountValid(valid);
+            }}
+            error={!discountValid ? t('err.money') : null}
             error={fieldError === t('err.discountTooHigh') ? fieldError : null}
           />
         </>
