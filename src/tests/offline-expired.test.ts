@@ -21,7 +21,6 @@ vi.mock('../lib/supabase', () => ({
   sessionUserId: vi.fn(),
 }));
 
-import { sessionUserId } from '../lib/supabase';
 import { saveItemSale } from '../api/sales';
 import { saveReceipt } from '../api/receipts';
 
