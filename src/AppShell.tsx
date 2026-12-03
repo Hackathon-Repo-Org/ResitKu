@@ -17,6 +17,8 @@ import { isDemoUser } from './api/demo';
 import { t, useLang } from './i18n';
 import { DemoBanner } from './components/states';
 import { AppHeader } from './components/AppHeader';
+import { Button } from './components/Button';
+import { Icon } from './components/Icon';
 import { useApp, Ctx } from './AppContext';
 
 export function App() {
@@ -26,6 +28,7 @@ export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [consent, setConsent] = useState<ConsentStatus | 'unknown'>('unknown');
+  const [consentError, setConsentError] = useState(false);
   const [demo, setDemo] = useState(false);
 
   useEffect(() => {
@@ -37,9 +40,17 @@ export function App() {
   }, []);
 
   const refreshConsent = useCallback(async () => {
+    setConsentError(false);
     const r = await getConsentStatus();
-    if (r.ok) setConsent(r.data);
-    else setConsent('unknown'); // network failure: do NOT assume "not agreed"
+    if (r.ok) {
+      setConsent(r.data);
+      setConsentError(false);
+    } else {
+      // FQ-041: a failed consent check must surface as an error card with a
+      // retry — never an endless "…", and never a wrong consent conclusion.
+      setConsent('unknown');
+      setConsentError(true);
+    }
     setDemo(await isDemoUser());
   }, []);
 
@@ -63,7 +74,7 @@ export function App() {
   if (!ready) return <div className="app-shell" />;
 
   return (
-    <Ctx.Provider value={{ session, consent, demo, refreshConsent }}>
+    <Ctx.Provider value={{ session, consent, consentError, demo, refreshConsent }}>
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginRoute />} />
@@ -91,10 +102,30 @@ export function App() {
   );
 }
 
+// FQ-041: when the consent check fails (server unreachable at startup), show
+// the standard error card with a retry instead of an endless "…".
+function ConsentErrorCard() {
+  const { consentError, refreshConsent } = useApp();
+  if (!consentError) return null;
+  return (
+    <div className="app-shell">
+      <div className="app-content">
+        <div className="callout" role="alert">
+          <span className="tile-icon" style={{ background: 'var(--danger-soft)', color: 'var(--danger)', width: 36, height: 36 }}>
+            <Icon name="alert" size={18} />
+          </span>
+          <span style={{ flex: 1 }}>{t('msg.couldNotLoad')}</span>
+          <Button onClick={() => void refreshConsent()}>{t('btn.retry')}</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function LoginRoute() {
   const { session, consent } = useApp();
   if (session) {
-    if (consent === 'unknown') return <p className="hint">…</p>;
+    if (consent === 'unknown') return <ConsentErrorCard />;
     return <Navigate to={consent === 'agreed' ? '/' : '/consent'} replace />;
   }
   return <Shell title={t('title.login')}>{<S01Slot />}</Shell>;
@@ -127,7 +158,7 @@ function Guarded() {
 // consenting user back to the notice on a slow reload (REQ-003, TEST-004).
 function RequireConsent({ children }: { children: JSX.Element }) {
   const { consent } = useApp();
-  if (consent === 'unknown') return <p className="hint">…</p>;
+  if (consent === 'unknown') return <ConsentErrorCard />;
   if (consent !== 'agreed') return <Navigate to="/consent" replace />;
   return children;
 }

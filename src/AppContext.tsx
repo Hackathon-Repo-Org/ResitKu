@@ -8,6 +8,7 @@ import type { ConsentStatus } from './api/consent';
 export type AppCtx = {
   session: Session | null;
   consent: ConsentStatus | 'unknown';
+  consentError: boolean;
   demo: boolean;
   refreshConsent: () => Promise<void>;
 };
@@ -15,6 +16,7 @@ export type AppCtx = {
 export const Ctx = createContext<AppCtx>({
   session: null,
   consent: 'unknown',
+  consentError: false,
   demo: false,
   refreshConsent: async () => {},
 });
