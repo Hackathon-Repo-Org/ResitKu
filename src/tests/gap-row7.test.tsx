@@ -29,7 +29,7 @@ vi.mock('../lib/supabase', () => ({
 import { supabase } from '../lib/supabase';
 import { signOut } from '../api/auth';
 import { getRecordsSummary } from '../api/records';
-import { saveDraftFields, loadDraftFields, clearDraft } from '../lib/draft';
+import { saveDraftFields, loadDraftFields } from '../lib/draft';
 import { MoneyInput } from '../components/MoneyInput';
 import { S09QuickSale } from '../screens/S09QuickSale';
 import { S11Records } from '../screens/S11Records';
@@ -197,8 +197,8 @@ describe('FQ-067: the duplicate check excludes the current receipt id', () => {
     await waitFor(() => expect(findDuplicateReceipt).toHaveBeenCalled());
     // FQ-067: the 4th argument (excludeId) is the form's receipt id — before the
     // fix it was undefined (a `!edit` branch computed `edit ? id : undefined`).
-    expect(findDuplicateReceipt.mock.calls[0][3]).not.toBeUndefined();
-    expect(typeof findDuplicateReceipt.mock.calls[0][3]).toBe('string');
+    expect((findDuplicateReceipt.mock.calls[0] as unknown[])[3]).not.toBeUndefined();
+    expect(typeof (findDuplicateReceipt.mock.calls[0] as unknown[])[3]).toBe('string');
   });
 });
 

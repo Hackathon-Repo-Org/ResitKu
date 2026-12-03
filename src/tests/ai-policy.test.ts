@@ -10,7 +10,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // --- mocked supabase-js for the policy unit tests ---------------------------
-type Query = Record<string, unknown>;
 const rpcMock = vi.hoisted(() => vi.fn());
 const updateChain = vi.hoisted(() => vi.fn());
 const adminFrom = vi.hoisted(() => vi.fn());
@@ -75,8 +74,8 @@ describe('FQ-048: policy fails closed', () => {
         eq: () => Promise.resolve({ data: null, error: { message: 'update failed' } }),
       }),
     });
-    const { createClient } = await import('@supabase/supabase-js');
-    const admin = (createClient as ReturnType<typeof vi.fn>)('url', 'service');
+    const { createClient } = (await import('@supabase/supabase-js')) as unknown as { createClient: (...a: unknown[]) => unknown };
+    const admin = createClient('url', 'service');
     await expect(
       finaliseUsage(admin as never, 'row-1', {
         ok: true,
@@ -115,8 +114,8 @@ describe('FQ-049: reservation flow', () => {
     const eq = vi.fn(() => Promise.resolve({ data: null, error: null }));
     const update = vi.fn(() => ({ eq }));
     adminFrom.mockReturnValue({ update });
-    const { createClient } = await import('@supabase/supabase-js');
-    const admin = (createClient as ReturnType<typeof vi.fn>)('url', 'service');
+    const { createClient } = (await import('@supabase/supabase-js')) as unknown as { createClient: (...a: unknown[]) => unknown };
+    const admin = createClient('url', 'service');
     await finaliseUsage(admin as never, 'row-1', {
       ok: true,
       error: null,

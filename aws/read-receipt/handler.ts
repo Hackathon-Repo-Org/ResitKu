@@ -136,17 +136,18 @@ export async function handler(
   const { handlerMain } = await getGateway();
   const started = Date.now();
   const res = await handlerMain(req);
-  const result = await toResult(res);
+  const result: APIGatewayProxyResultV2 = await toResult(res);
   // FQ-069: one content-free log line per request (id, status, error code, ms).
   let errorCode = '-';
+  const flat = result as FlatResult;
   try {
-    const parsed = JSON.parse(result.body) as { error?: string };
+    const parsed = JSON.parse(flat.body) as { error?: string };
     if (parsed?.error) errorCode = parsed.error;
   } catch {
     // non-JSON body (OPTIONS 'ok') — leave '-'
   }
   console.log(
-    `read-receipt id=${requestIdOf(event)} status=${result.statusCode} error=${errorCode} ms=${Date.now() - started}`,
+    `read-receipt id=${requestIdOf(event)} status=${flat.statusCode} error=${errorCode} ms=${Date.now() - started}`,
   );
   return result;
 }
@@ -157,7 +158,14 @@ function requestIdOf(_event: APIGatewayProxyEventV2): string {
   return crypto.randomUUID();
 }
 
-async function toResult(res: Response): Promise<APIGatewayProxyResultV2> {
+type FlatResult = {
+  statusCode: number;
+  headers: Record<string, string>;
+  isBase64Encoded: boolean;
+  body: string;
+};
+
+async function toResult(res: Response): Promise<FlatResult> {
   const headers: Record<string, string> = {};
   res.headers.forEach((value, key) => {
     headers[key] = value;

@@ -214,8 +214,6 @@ export async function handlerMain(req: Request): Promise<Response> {
       mock,
     });
 
-    const ms = Date.now() - started;
-
     // 6) parse + normalise
     if (!call.ok) {
       await finaliseOnce(false, call.error);

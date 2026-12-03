@@ -81,7 +81,7 @@ describe('FQ-075: token refresh must not tear down an open form', () => {
     getConsentStatusMock.mockResolvedValue({ ok: false, error: 'NETWORK' as const });
     // SIGNED_OUT-style events keep working: the app only re-checks on
     // SIGNED_IN / SIGNED_OUT / USER_UPDATED. Fire SIGNED_OUT → session null.
-    const signedOutCb = authCallbacks[authCallbacks.length - 1];
+    const signedOutCb = authCallbacks[authCallbacks.length - 1] as (e: string, s: unknown) => void;
     signedOutCb('SIGNED_OUT', null);
     await new Promise((r) => setTimeout(r, 50));
     // SIGNED_OUT with a null session goes down the signed-out branch (no check),

@@ -4,13 +4,13 @@
 //   typing 'abc' → the field keeps 'abc' and reports (null, false);
 //   a sen change from OUTSIDE (edit-mode load) replaces the displayed text.
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { useState } from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { MoneyInput } from '../components/MoneyInput';
 
-function renderMoney(sen: number | null, onChangeSen = (_s: number | null, _v: boolean) => undefined) {
+function renderMoney(sen: number | null, onChangeSen: (sen: number | null, valid: boolean) => void = () => undefined) {
   cleanup();
   const { rerender } = render(
     <MemoryRouter>

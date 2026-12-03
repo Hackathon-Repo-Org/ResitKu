@@ -10,8 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callIlmu } from '../../supabase/functions/_shared/ilmu.ts';
 import { handlerMain } from '../../supabase/functions/read-receipt/index.ts';
 
-type FetchCall = { args: unknown[]; abortAfterMs: number | null; status: number | null };
-
 const baseInput = {
   imageB64: btoa('fake-image-bytes'),
   mime: 'image/jpeg',
@@ -33,13 +31,13 @@ afterEach(() => {
 
 function installFetchScript(script: Array<{ abortAfterMs?: number | null; status?: number | null }>) {
   const calls: Array<{ url: string; remaining: number }> = [];
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+  const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
     const step = script[Math.min(calls.length, script.length - 1)];
-    calls.push({ url, remaining: 0 });
+    calls.push({ url: _url, remaining: 0 });
     if (step.abortAfterMs != null) {
       // respect the caller's AbortSignal: abort after the given delay
       await new Promise<void>((resolve, reject) => {
-        const t = setTimeout(resolve, step.abortAfterMs);
+        const t = setTimeout(() => resolve(), step.abortAfterMs ?? 0);
         init?.signal?.addEventListener('abort', () => {
           clearTimeout(t);
           const e = new Error('The operation was aborted');
@@ -96,10 +94,10 @@ describe('FQ-060(b): the retry fits inside the budget', () => {
 
   it('503 at 1 s → one retry with the remaining budget (≤ 19 s)', async () => {
     const seenTimeouts: number[] = [];
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
       // first call: 503 after 1 s; second call: hang until aborted
       if (fetchMock.mock.calls.length === 1) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+        await new Promise<void>((resolve) => setTimeout(resolve, 1000) as unknown as void);
         return new Response('err', { status: 503 });
       }
       return new Promise<Response>((_resolve, reject) => {

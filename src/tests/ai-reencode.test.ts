@@ -10,11 +10,11 @@ import { reencodeForAi, AI_MAX_BYTES } from '../lib/image';
 // build a REAL decodable JPEG with node-canvas, padded with an APP1-like filler
 // segment after the header so the file is over the AI limit but still decodable
 async function realJpegPaddedTo(bytes: number): Promise<Blob> {
-  const canvas = nodeCanvas.createCanvas(64, 64);
+  const canvas = nodeCanvas.createCanvas(64, 64) as unknown as nodeCanvas.Canvas;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#89a';
   ctx.fillRect(0, 0, 64, 64);
-  const base = canvas.toBuffer('image/jpeg', 0.5);
+  const base = (canvas as unknown as { toBuffer: (enc: string, q?: number) => Buffer }).toBuffer('image/jpeg', 0.5);
   // pad with 65533-byte JPEG comment segments (FFFE) after the SOI marker —
   // still decodable; decoders ignore comments
   const head = base.subarray(0, 2);

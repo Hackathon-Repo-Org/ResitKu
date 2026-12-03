@@ -152,7 +152,7 @@ describe('FQ-054(a): S13 toggle is server-confirmed', () => {
       <MemoryRouter initialEntries={['/privacy']}>
         <Ctx.Provider
           value={{
-            session: { user: { id: 'u1' } },
+            session: { user: { id: 'u1', app_metadata: {}, user_metadata: {}, aud: 'auth', created_at: 'x' }, access_token: 't', refresh_token: 'r', expires_in: 3600, token_type: 'bearer' } as unknown as import('@supabase/supabase-js').Session,
             consent: 'agreed',
             consentError: false,
             demo: false,

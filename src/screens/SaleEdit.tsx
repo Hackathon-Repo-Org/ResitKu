@@ -10,7 +10,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { deleteSale, getSale, updateSale } from '../api/sales';
 import { loadDraftFields, saveDraftFields, clearDraft } from '../lib/draft';
-import { formatMoney } from '../lib/money';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { MoneyInput } from '../components/MoneyInput';
@@ -38,6 +37,11 @@ export function SaleEdit() {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // FQ-072(b): the delete runs while `deleting` is true — the button is disabled.
+  const [deleting, setDeleting] = useState(false);
+  // FQ-072(c): daily-total sales are editable too (REQ-021) — the total only.
+  const [dailyTotalSen, setDailyTotalSen] = useState<number | null>(null);
+  const [dailyTotalValid, setDailyTotalValid] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const { ToastEl, showToast } = useToast();
 
@@ -194,9 +198,11 @@ export function SaleEdit() {
   }
 
   async function doDelete() {
-    if (!sale) return;
+    if (!sale || deleting) return;
     setConfirming(false);
+    setDeleting(true);
     const r = await deleteSale(sale.id);
+    setDeleting(false);
     if (!r.ok) {
       setSaveError(t('msg.notDeleted'));
       return;
@@ -267,8 +273,7 @@ export function SaleEdit() {
               setDiscountSen(sen);
               setDiscountValid(valid);
             }}
-            error={!discountValid ? t('err.money') : null}
-            error={fieldError === t('err.discountTooHigh') ? fieldError : null}
+            error={!discountValid || fieldError === t('err.discountTooHigh') || fieldError === t('err.money') ? fieldError ?? t('err.money') : null}
           />
         </>
       )}
@@ -295,7 +300,7 @@ export function SaleEdit() {
           <Button variant="primary" onClick={() => void save()} busy={busy}>
             {t('btn.save')}
           </Button>
-          <Button variant="danger" onClick={() => setConfirming(true)} busy={busy}>
+          <Button variant="danger" onClick={() => setConfirming(true)} busy={busy || deleting} disabled={deleting}>
             {t('btn.delete')}
           </Button>
         </div>
