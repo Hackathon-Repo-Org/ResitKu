@@ -83,12 +83,15 @@ export async function readReceiptAI(
         });
         payload = (await res.json()) as typeof payload;
       } else {
+        // FQ-062: the caller's signal (Batal / the 25 s timeout) must reach the
+        // invoke so the request actually stops.
         const { data, error } = await supabase.functions.invoke('read-receipt', {
           body: {
             image: b64,
             mime: 'image/jpeg',
             clientRequestId: crypto.randomUUID(),
           },
+          signal,
         });
         if (error) throw new Error(error.message);
         payload = data as typeof payload;
@@ -104,7 +107,10 @@ export async function readReceiptAI(
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     if (msg.includes('abort') || msg.includes('AbortError')) return { ok: false, error: 'TIMEOUT' };
-    if (msg.includes('fetch') || msg.includes('network')) return { ok: false, error: 'NETWORK' };
+    // FQ-062: fetch failures are NETWORK (the screen must offer retry), not UPSTREAM.
+    if (msg.includes('fetch') || msg.includes('network') || msg.includes('NetworkError')) {
+      return { ok: false, error: 'NETWORK' };
+    }
     return { ok: false, error: 'UPSTREAM' };
   }
 }

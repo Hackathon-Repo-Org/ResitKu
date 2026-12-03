@@ -19,22 +19,24 @@ const envGet = (name: string): string | undefined =>
 
 const MAX_BYTES = 600 * 1024; // 600 KB decoded
 
-// FQ-025: echo the request's Origin when it is in ALLOWED_ORIGINS, so the
-// production origin (and localhost) both work; unlisted origins are handled in
-// FQ-061 (no allow header).
+// FQ-061 / §8.9 check 1: echo the request's Origin ONLY when it is in
+// ALLOWED_ORIGINS; any other origin gets NO Access-Control-Allow-Origin header
+// (the browser blocks the response). `Vary: Origin` keeps caches correct.
 function corsHeaders(req: Request): Record<string, string> {
   const allowed = (envGet('ALLOWED_ORIGINS') ?? 'http://localhost:5173')
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
   const origin = req.headers.get('Origin') ?? '';
-  const allow = allowed.includes(origin) ? origin : (allowed[0] ?? '*');
-  return {
-    'Access-Control-Allow-Origin': allow,
+  const headers: Record<string, string> = {
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
   };
+  if (origin && allowed.includes(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+  }
+  return headers;
 }
 
 function json(body: ReadReceiptResponse, req: Request, status = 200): Response {
@@ -50,7 +52,12 @@ export async function handlerMain(req: Request): Promise<Response> {
     return new Response('ok', { headers: corsHeaders(req) });
   }
   if (req.method !== 'POST') {
-    return json({ ok: false, error: 'AUTH' }, req, 405);
+    // FQ-061: 405 with no error code — an AUTH body would imply the method was
+    // fine and only the login failed.
+    return new Response(JSON.stringify({ ok: false, error: 'METHOD_NOT_ALLOWED' }), {
+      status: 405,
+      headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
+    });
   }
 
   const started = Date.now();

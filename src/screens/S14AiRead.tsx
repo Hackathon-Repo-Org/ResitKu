@@ -69,6 +69,9 @@ export function S14AiRead() {
     const controller = new AbortController();
     abortRef.current = controller;
     const r = await readReceiptAI(photo.full, controller.signal);
+    // FQ-062: after Batal or unmount the late result must be ignored — no
+    // navigation (with or without suggestions) from wherever she is now.
+    if (controller.signal.aborted) return;
     setBusy(false);
     if (!r.ok) {
       // error / timeout / LIMIT → manual with toast (ManualWithToast).
