@@ -84,7 +84,35 @@ export async function saveReceipt(draft: ReceiptDraft): Promise<Result<ReceiptRo
         .eq('id', draft.id)
         .single();
       if (selErr) throw new Error(selErr.message);
-      return data as ReceiptRow;
+      const row = data as ReceiptRow;
+      // FQ-074: the upsert above can be IGNORED when a lost first attempt
+      // already committed this id — the row would hold her OLD values while
+      // "Resit disimpan" is shown. Compare and, if different, run a
+      // version-checked update (or CONFLICT when edited elsewhere).
+      if (
+        (row.supplier_name ?? null) !== (draft.supplier ? draft.supplier.trim().slice(0, 80) : null) ||
+        (row.total_sen ?? null) !== (draft.totalSen ?? null) ||
+        (row.tax_sen ?? null) !== (draft.taxSen ?? null) ||
+        (row.category ?? null) !== (draft.category || null) ||
+        row.receipt_date !== draft.receiptDate
+      ) {
+        const { data: updated, error: updErr } = await supabase
+          .from('receipts')
+          .update({
+            receipt_date: draft.receiptDate,
+            supplier_name: draft.supplier ? draft.supplier.trim().slice(0, 80) : null,
+            category: draft.category || null,
+            total_sen: draft.totalSen,
+            tax_sen: draft.taxSen,
+          })
+          .eq('id', draft.id)
+          .eq('version', row.version)
+          .select();
+        if (updErr) throw new Error(updErr.message);
+        if (updated && updated.length > 0) return updated[0] as ReceiptRow;
+        throw new Error('CONFLICT: stale retry over newer row');
+      }
+      return row;
     });
     return ok(row);
   } catch (e) {

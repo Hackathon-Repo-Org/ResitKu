@@ -67,7 +67,34 @@ export async function saveItemSale(draft: ItemSaleDraft): Promise<Result<SaleRow
         .eq('id', draft.id)
         .single();
       if (selErr) throw new Error(selErr.message);
-      return data as SaleRow;
+      const row = data as SaleRow;
+      // FQ-074: a late-landed first attempt (ignoreDuplicates swallowed this
+      // upsert) means the row may hold her OLD values. If what the row shows
+      // differs from what she sent, bring the row up to date with a
+      // version-checked update (never silently show old values as "saved").
+      if (
+        row.quantity !== draft.quantity ||
+        row.unit_price_sen !== draft.unitPriceSen ||
+        (row.discount_sen ?? null) !== discount ||
+        row.item_name !== draft.itemName
+      ) {
+        const { data: updated, error: updErr } = await supabase
+          .from('sales')
+          .update({
+            quantity: draft.quantity,
+            unit_price_sen: draft.unitPriceSen,
+            discount_sen: discount,
+            total_sen: draft.quantity * draft.unitPriceSen - (discount ?? 0),
+          })
+          .eq('id', draft.id)
+          .eq('version', row.version)
+          .select();
+        if (updErr) throw new Error(updErr.message);
+        if (updated && updated.length > 0) return updated[0] as SaleRow;
+        // version moved (edited elsewhere) → do NOT report her values as saved
+        throw new Error('CONFLICT: stale retry over newer row');
+      }
+      return row;
     });
     return { ok: true, data: row };
   } catch (e) {
