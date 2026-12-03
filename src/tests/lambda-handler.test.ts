@@ -20,6 +20,9 @@ let captured: Request | null = null;
 
 import { handler } from '../../aws/read-receipt/handler';
 
+type JsonResult = { statusCode: number; headers?: Record<string, string>; body?: string };
+const asJson = (r: unknown): JsonResult => r as JsonResult;
+
 const context = { callbackWaitsForEmptyEventLoop: false } as never;
 
 function v2Event(overrides: Record<string, unknown>): Record<string, unknown> {
@@ -50,7 +53,7 @@ describe('FQ-034: Lambda handler accepts Function URL payload v2', () => {
       headers: { origin: 'http://localhost:5173', host: 'abc.lambda-url.ap-southeast-1.on.aws' },
       rawPath: '/read-receipt',
     });
-    const res = await handler(event as never, context);
+    const res = asJson(await handler(event as never, context));
     expect(res.statusCode).toBe(200);
     expect(captured).not.toBeNull();
     expect(captured!.method).toBe('OPTIONS');
@@ -70,7 +73,7 @@ describe('FQ-034: Lambda handler accepts Function URL payload v2', () => {
       body: JSON.stringify({ image: 'aGk=', mime: 'image/jpeg', clientRequestId: 'c1' }),
       isBase64Encoded: false,
     });
-    const res = await handler(event as never, context);
+    const res = asJson(await handler(event as never, context));
     expect(res.statusCode).toBe(200);
     expect(captured).not.toBeNull();
     expect(captured!.method).toBe('POST');

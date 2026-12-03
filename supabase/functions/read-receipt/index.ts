@@ -184,10 +184,15 @@ export async function handlerMain(req: Request): Promise<Response> {
 }
 
 // Deno adapter: register envGet + start the server when running under Deno.
-// (The AWS build never executes this file directly; it imports handlerMain.)
-if (typeof Deno !== 'undefined') {
-  (globalThis as unknown as { envGet: (n: string) => string | undefined }).envGet = (
-    n: string,
-  ) => Deno.env.get(n);
-  Deno.serve(async (req: Request) => handlerMain(req));
+// (The AWS build never executes this branch; it imports handlerMain.)
+// Declared loosely so TypeScript in Node (where `Deno` is unknown) still compiles.
+const denoGlobal = (
+  globalThis as unknown as {
+    Deno?: { env: { get(n: string): string | undefined }; serve?: (h: (req: Request) => Promise<Response>) => void };
+  }
+).Deno;
+if (denoGlobal?.serve) {
+  (globalThis as unknown as { envGet: (n: string) => string | undefined }).envGet = (n) =>
+    denoGlobal.env.get(n);
+  denoGlobal.serve(async (req: Request) => handlerMain(req));
 }

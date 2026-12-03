@@ -68,7 +68,7 @@ export async function callIlmu(input: IlmuCallInput): Promise<IlmuCallResult> {
     if (res.ok) {
       // Read the reply text from choices[0].message.content.
       try {
-        const json = await res.json();
+        const json = (await res.json()) as { choices?: Array<{ message?: { content?: unknown } }> };
         const text = json?.choices?.[0]?.message?.content;
         if (typeof text === 'string') {
           return { ok: true, text, status: res.status, ms, model, retried: attempt > 1 };
@@ -100,7 +100,7 @@ export async function callIlmu(input: IlmuCallInput): Promise<IlmuCallResult> {
 }
 
 type OnceResult =
-  | { ok: true; status: number; json?: () => Promise<unknown> }
+  | { ok: true; status: number; json: () => Promise<unknown> }
   | { ok: false; status: number; networkError?: boolean };
 
 async function fetchOnce(url: string, input: IlmuCallInput, body: unknown): Promise<OnceResult> {
