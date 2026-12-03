@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { deleteDessert, listDesserts, saveDessert, type DessertRow } from '../api/desserts';
+import { newId } from '../lib/ids';
 import { loadDraftFields, saveDraftFields, clearDraft } from '../lib/draft';
 import { formatMoney } from '../lib/money';
 import { t } from '../i18n';
@@ -24,6 +25,10 @@ export function S10Desserts() {
   const [rows, setRows] = useState<DessertRow[] | null>(null);
   const [error, setError] = useState(false);
   const [editing, setEditing] = useState<DessertRow | null>(null);
+  // FQ-072(e) rework: the id for a NEW dessert is created ONCE per form and
+  // reused on every retry (like S09's saleId) — a late retry after a lost reply
+  // upserts the same id instead of tripping the unique-name index.
+  const [newDessertId, setNewDessertId] = useState<string>(() => newId());
   const [name, setName] = useState<string>(
     (draftFields && typeof draftFields.name === 'string' && draftFields.name) || '',
   );
@@ -55,6 +60,7 @@ export function S10Desserts() {
     listDesserts().then((r) => {
       if (cancelled) return;
       if (r.ok) {
+      setNewDessertId(newId());
         setRows(r.data);
         setError(false);
       } else setError(true);
@@ -112,6 +118,7 @@ export function S10Desserts() {
     setBusy(true);
     const r = await saveDessert({
       id: editing && editing.id ? editing.id : undefined,
+      clientId: editing ? undefined : newDessertId,
       name: name.trim(),
       priceSen,
     });

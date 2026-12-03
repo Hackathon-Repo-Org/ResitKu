@@ -4,7 +4,6 @@
 import { supabase, sessionUserId } from '../lib/supabase';
 import type { Result } from '../lib/result';
 import { guard } from './errors';
-import { newId } from '../lib/ids';
 
 export type DessertRow = {
   id: string;
@@ -31,7 +30,11 @@ export async function listDesserts(): Promise<Result<DessertRow[]>> {
 // retry after a lost reply updates the same row instead of tripping the
 // unique-name index as a second insert (err.dessertExists).
 export async function saveDessert(d: {
+  /** existing row id → the UPDATE path (edit mode). */
   id?: string;
+  /** FQ-072(e) rework: CLIENT id created once per new-dessert form — the
+   * CREATE path upserts with it, so a lost-reply retry upserts the same row. */
+  clientId?: string;
   name: string;
   priceSen: number;
 }): Promise<Result<DessertRow>> {
@@ -48,7 +51,7 @@ export async function saveDessert(d: {
       .select('id')
       .eq('user_id', uid)
       .ilike('name', name)
-      .neq('id', d.id ?? '00000000-0000-0000-0000-000000000000')
+      .neq('id', d.id ?? d.clientId ?? '00000000-0000-0000-0000-000000000000')
       .limit(1);
     if (existing && existing.length > 0) throw new Error('VALIDATION: dessertExists');
 
@@ -62,7 +65,11 @@ export async function saveDessert(d: {
       if (error) throw new Error(error.message);
       return data as DessertRow;
     }
-    const clientId = newId();
+    // FQ-072(e) rework: the id comes from the CALLER (S10 creates it once per
+    // form, like S09's saleId) so a retry after a lost reply upserts the SAME
+    // row instead of generating a fresh id and tripping the name index.
+    const clientId = d.clientId;
+    if (!clientId) throw new Error('VALIDATION: missing dessert client id');
     const { data, error } = await supabase
       .from('desserts')
       .upsert(

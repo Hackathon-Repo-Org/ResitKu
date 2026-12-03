@@ -35,14 +35,16 @@ import { S09QuickSale } from '../screens/S09QuickSale';
 import { S11Records } from '../screens/S11Records';
 import { t } from '../i18n';
 
-vi.mock('../api/desserts', () => ({
-  listDesserts: vi.fn(async () => ({
-    ok: true,
-    data: [{ id: 'd1', user_id: 'u1', name: 'Kek Lapis', price_sen: 1200, created_at: 'x' }],
-  })),
-  saveDessert: vi.fn(),
-  deleteDessert: vi.fn(),
-}));
+vi.mock('../api/desserts', async (importOriginal) => {
+  const orig = await importOriginal<typeof import('../api/desserts')>();
+  return {
+    ...orig,
+    listDesserts: vi.fn(async () => ({
+      ok: true,
+      data: [{ id: 'd1', user_id: 'u1', name: 'Kek Lapis', price_sen: 1200, created_at: 'x' }],
+    })),
+  };
+});
 vi.mock('../api/sales', () => ({
   saveItemSale: vi.fn(),
   saveDailyTotal: vi.fn(),
@@ -150,6 +152,46 @@ describe('FQ-066: non-whole quantity shows err.quantity and blocks Save', () => 
     const saveBtn = screen.getByRole('button', { name: t('btn.save') });
     fireEvent.click(saveBtn);
     await waitFor(() => expect(saveItemSale).not.toHaveBeenCalled());
+  });
+});
+
+describe('FQ-072(e) rework: saveDessert retry with the same client id', () => {
+  it('the lost-reply retry upserts the SAME id and returns the row, not dessertExists', async () => {
+    const row = { id: 'dessert-1', user_id: 'u1', name: 'Kek Coklat', price_sen: 800, created_at: 'x' };
+    // saveDessert flow per attempt: (1) dup-check select, (2) upsert .select().maybeSingle(),
+    // (3) when the upsert reply is empty (lost/ignored) a confirm select by id.
+    // attempt 1: dup-check empty; the upsert LANDED (upsert reply empty because
+    // ignoreDuplicates swallowed it) and the confirm select finds the row.
+    from.mockImplementationOnce(() => ({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), ilike: vi.fn().mockReturnThis(), neq: vi.fn().mockReturnThis(), limit: vi.fn(async () => ({ data: [], error: null })) }));
+    from.mockImplementationOnce(() => ({
+      upsert: vi.fn().mockReturnThis(),
+      select: vi.fn(() => ({ maybeSingle: vi.fn(async () => ({ data: null, error: null })) })),
+    }));
+    from.mockImplementationOnce(() => ({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn(async () => ({ data: row, error: null })),
+    }));
+    void row;
+    // retry with the SAME id: dup-check empty; upsert ignored again; confirm finds the row
+    from.mockImplementationOnce(() => ({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), ilike: vi.fn().mockReturnThis(), neq: vi.fn().mockReturnThis(), limit: vi.fn(async () => ({ data: [], error: null })) }));
+    from.mockImplementationOnce(() => ({
+      upsert: vi.fn().mockReturnThis(),
+      select: vi.fn(() => ({ maybeSingle: vi.fn(async () => ({ data: null, error: null })) })),
+    }));
+    from.mockImplementationOnce(() => ({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn(async () => ({ data: row, error: null })),
+    }));
+
+    const { saveDessert } = await import('../api/desserts');
+    const draft = { clientId: 'dessert-1', name: 'Kek Coklat', priceSen: 800 };
+    const r1 = await saveDessert(draft);
+    expect(r1.ok).toBe(true); // confirm select found the late-landed row
+    const r2 = await saveDessert(draft); // retry, SAME id
+    expect(r2.ok).toBe(true);
+    if (r2.ok) expect(r2.data.id).toBe('dessert-1'); // same row, not dessertExists
   });
 });
 
