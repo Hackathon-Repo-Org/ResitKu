@@ -98,6 +98,33 @@ describe('FQ-074 (verify): late-landed save + changed retry returns the OLD row 
     if (r.ok) expect(r.data.quantity).toBe(3); // HER values, not the stale ones
   });
 
+  it('FQ-074 rework: selected row at version 2 → CONFLICT, NO update sent', async () => {
+    // the late-landed row was EDITED on another device after the lost first
+    // save (version 2, different values) — the create retry must refuse at
+    // once and never send an update.
+    const editedRow = {
+      id: 's1', user_id: 'u1', sale_date: '2026-12-04', kind: 'item',
+      dessert_id: null, item_name: 'Kek', unit_price_sen: 900, quantity: 7,
+      discount_sen: null, total_sen: 6300, version: 2, created_at: 'x',
+    };
+    from.mockImplementationOnce(() => ({ upsert: vi.fn(async () => ({ error: null })) }));
+    const confirmChain = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      single: vi.fn(async () => ({ data: editedRow, error: null })),
+    };
+    from.mockImplementationOnce(() => confirmChain);
+
+    const r = await saveItemSale({
+      id: 's1', saleDate: '2026-12-04', dessertId: null, itemName: 'Kek',
+      unitPriceSen: 500, quantity: 3, discountSen: null,
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toBe('CONFLICT');
+    // only TWO from() calls happened (upsert + confirm) — no update was sent
+    expect(from).toHaveBeenCalledTimes(2);
+  });
+
   it('FIXED — saveItemSale: a moved version (edited elsewhere) → CONFLICT, not false success', async () => {
     const oldRow = {
       id: 's1', user_id: 'u1', sale_date: '2026-12-04', kind: 'item',

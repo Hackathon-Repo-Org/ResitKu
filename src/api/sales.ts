@@ -78,6 +78,11 @@ export async function saveItemSale(draft: ItemSaleDraft): Promise<Result<SaleRow
         (row.discount_sen ?? null) !== discount ||
         row.item_name !== draft.itemName
       ) {
+        // FQ-074 rework: this is a CREATE retry, so the late-landed row must
+        // still be the untouched version 1. Any other version means another
+        // device edited it after the lost first save → CONFLICT at once (never
+        // silently overwrite that edit with our retry).
+        if (row.version !== 1) throw new Error('CONFLICT: stale retry over newer row');
         const { data: updated, error: updErr } = await supabase
           .from('sales')
           .update({
@@ -87,11 +92,11 @@ export async function saveItemSale(draft: ItemSaleDraft): Promise<Result<SaleRow
             total_sen: draft.quantity * draft.unitPriceSen - (discount ?? 0),
           })
           .eq('id', draft.id)
-          .eq('version', row.version)
+          .eq('version', 1)
           .select();
         if (updErr) throw new Error(updErr.message);
         if (updated && updated.length > 0) return updated[0] as SaleRow;
-        // version moved (edited elsewhere) → do NOT report her values as saved
+        // select/update race → do NOT report her values as saved
         throw new Error('CONFLICT: stale retry over newer row');
       }
       return row;

@@ -96,6 +96,10 @@ export async function saveReceipt(draft: ReceiptDraft): Promise<Result<ReceiptRo
         (row.category ?? null) !== (draft.category || null) ||
         row.receipt_date !== draft.receiptDate
       ) {
+        // FQ-074 rework: a CREATE retry must find the untouched version 1;
+        // anything else means another device edited the late-landed row →
+        // CONFLICT at once, never a silent overwrite.
+        if (row.version !== 1) throw new Error('CONFLICT: stale retry over newer row');
         const { data: updated, error: updErr } = await supabase
           .from('receipts')
           .update({
@@ -106,10 +110,11 @@ export async function saveReceipt(draft: ReceiptDraft): Promise<Result<ReceiptRo
             tax_sen: draft.taxSen,
           })
           .eq('id', draft.id)
-          .eq('version', row.version)
+          .eq('version', 1)
           .select();
         if (updErr) throw new Error(updErr.message);
         if (updated && updated.length > 0) return updated[0] as ReceiptRow;
+        // select/update race → do NOT report her values as saved
         throw new Error('CONFLICT: stale retry over newer row');
       }
       return row;
