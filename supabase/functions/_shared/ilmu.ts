@@ -37,7 +37,10 @@ export async function callIlmu(input: IlmuCallInput): Promise<IlmuCallResult> {
     };
   }
 
-  const url = input.apiUrl.replace(/\/$/, '') + '/chat/completions';
+  // FQ-039: ILMU_API_URL may be the full endpoint (…/v1/chat/completions, as
+  // .env.example and §8.8.7 set it) or a base URL (…/v1). Never double-append.
+  const base = input.apiUrl.replace(/\/$/, '');
+  const url = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
   const body = {
     model,
     temperature: 0,
@@ -76,8 +79,9 @@ export async function callIlmu(input: IlmuCallInput): Promise<IlmuCallResult> {
       }
     }
 
-    // HTTP 401/403 from ILMU → UPSTREAM_AUTH
+    // HTTP 401/403 from ILMU → UPSTREAM_AUTH. Status code only, never content.
     if (res.status === 401 || res.status === 403) {
+      console.log(`ilmu ${model} status=${res.status} ms=${ms} attempt=${attempt} UPSTREAM_AUTH`);
       return { ok: false, error: 'UPSTREAM_AUTH', status: res.status, ms, model, retried: attempt > 1 };
     }
 
@@ -90,6 +94,7 @@ export async function callIlmu(input: IlmuCallInput): Promise<IlmuCallResult> {
       continue;
     }
 
+    console.log(`ilmu ${model} status=${res.status} ms=${ms} attempt=${attempt} UPSTREAM`);
     return { ok: false, error: 'UPSTREAM', status: res.status, ms, model, retried: attempt > 1 };
   }
 }
