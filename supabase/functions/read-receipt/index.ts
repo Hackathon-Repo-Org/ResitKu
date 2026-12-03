@@ -73,13 +73,16 @@ export async function handlerMain(req: Request): Promise<Response> {
 
   // Finalise exactly once. Called in every exit path after the reservation and
   // in the catch below (CRASH), so a failure after a paid ILMU call still counts.
-  const finaliseOnce = (ok: boolean, error: string | null): void => {
+  // FQ-049 rework: returns the promise so every exit path can AWAIT it — a
+  // fire-and-forget finalise can be dropped by a serverless runtime after the
+  // response, losing the usage row (REQ-057 "every read is logged").
+  const finaliseOnce = (ok: boolean, error: string | null): Promise<void> => {
     const id = reservationId;
     reservationId = null;
-    if (!id || !serviceRoleKey) return;
+    if (!id || !serviceRoleKey) return Promise.resolve();
     const ms = Date.now() - started;
     const admin = createClient(url, serviceRoleKey);
-    finaliseUsage(admin, id, {
+    return finaliseUsage(admin, id, {
       ok,
       error,
       ms,
@@ -111,22 +114,38 @@ export async function handlerMain(req: Request): Promise<Response> {
     const isAnonymous = user.is_anonymous ?? false;
     model = envGet('ILMU_MODEL') ?? 'ilmu-vision-v1.3';
 
+    // FQ-049 rework: reserve BEFORE the image checks, so TOO_LARGE / BAD_IMAGE
+    // also get a usage row (§8.8.6: all outcomes count). The policy stage then
+    // only checks the kill switch and consent.
+    if (serviceRoleKey) {
+      const admin = createClient(url, serviceRoleKey);
+      const { data: rid, error: reserveErr } = await admin.rpc('ai_reserve_call', {
+        p_user: userId,
+        p_is_anon: isAnonymous,
+      });
+      if (reserveErr) {
+        // FQ-048: a broken DB fails closed.
+        return json({ ok: false, error: 'DISABLED' }, req);
+      }
+      reservationId = rid ?? null;
+    }
+
     // 3) body checks (refused after auth → their own usage row, FQ-049)
     let body: { image?: string; mime?: string; clientRequestId?: string };
     try {
       body = await req.json();
     } catch {
-      finaliseOnce(false, 'BAD_IMAGE');
+      await finaliseOnce(false, 'BAD_IMAGE');
       return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
     const mime = body.mime ?? 'image/jpeg';
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) {
-      finaliseOnce(false, 'BAD_IMAGE');
+      await finaliseOnce(false, 'BAD_IMAGE');
       return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
     const imageB64 = body.image ?? '';
     if (typeof imageB64 !== 'string' || imageB64 === '') {
-      finaliseOnce(false, 'BAD_IMAGE');
+      await finaliseOnce(false, 'BAD_IMAGE');
       return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
 
@@ -136,11 +155,11 @@ export async function handlerMain(req: Request): Promise<Response> {
       bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     } catch {
-      finaliseOnce(false, 'BAD_IMAGE');
+      await finaliseOnce(false, 'BAD_IMAGE');
       return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
     if (bytes.length > MAX_BYTES) {
-      finaliseOnce(false, 'TOO_LARGE');
+      await finaliseOnce(false, 'TOO_LARGE');
       return json({ ok: false, error: 'TOO_LARGE' }, req);
     }
     // magic bytes
@@ -150,7 +169,7 @@ export async function handlerMain(req: Request): Promise<Response> {
       bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
       bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
     if (!isJpeg && !isPng && !isWebp) {
-      finaliseOnce(false, 'BAD_IMAGE');
+      await finaliseOnce(false, 'BAD_IMAGE');
       return json({ ok: false, error: 'BAD_IMAGE' }, req);
     }
 
@@ -166,24 +185,18 @@ export async function handlerMain(req: Request): Promise<Response> {
       isAnonymous,
       aiEnabled: envGet('AI_ENABLED') === 'true',
       serviceRoleKey,
+      alreadyReserved: reservationId !== null, // FQ-049 rework: reserved above
     });
     if (!policy.ok) {
-      // FQ-049: consent refusals (NO_AI_CONSENT) must also count (§8.8.6).
-      // The reservation row for them is created here with the service role.
-      if (policy.error === 'NO_AI_CONSENT' && serviceRoleKey) {
-        const admin = createClient(url, serviceRoleKey);
-        const { data: rid } = await admin.rpc('ai_reserve_call', {
-          p_user: userId,
-          p_is_anon: isAnonymous,
-        });
-        if (rid) {
-          reservationId = rid;
-          finaliseOnce(false, 'NO_AI_CONSENT');
-        }
+      // NO_AI_CONSENT: the reservation row from step 2.5 is finalised with the code.
+      if (policy.error === 'NO_AI_CONSENT') {
+        await finaliseOnce(false, 'NO_AI_CONSENT');
+      } else if (policy.error === 'LIMIT') {
+        await finaliseOnce(false, 'LIMIT');
       }
       return json({ ok: false, error: policy.error }, req);
     }
-    reservationId = policy.reservationId;
+    if (policy.reservationId) reservationId = policy.reservationId;
 
     // 5) provider call (mock when ILMU_MOCK=1)
     const mock = envGet('ILMU_MOCK') === '1';
@@ -201,13 +214,13 @@ export async function handlerMain(req: Request): Promise<Response> {
 
     // 6) parse + normalise
     if (!call.ok) {
-      finaliseOnce(false, call.error);
+      await finaliseOnce(false, call.error);
       return json({ ok: false, error: call.error }, req);
     }
 
     const parsed = parseModelOutput(call.text);
     if (!parsed.ok) {
-      finaliseOnce(false, 'PARSE_FAILED');
+      await finaliseOnce(false, 'PARSE_FAILED');
       return json({ ok: false, error: 'PARSE_FAILED' }, req);
     }
 
@@ -215,14 +228,14 @@ export async function handlerMain(req: Request): Promise<Response> {
     const myt = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
     const suggestion = normaliseSuggestion(parsed.data, myt);
 
-    finaliseOnce(true, null);
+    await finaliseOnce(true, null);
     return json({ ok: true, data: suggestion }, req);
   } catch (e) {
     // unexpected crash → 500; never log image or reply content.
     // FQ-049: the reservation row is finalised as CRASH (a crash after a paid
     // ILMU call still counts).
     console.error(`read-receipt ${requestId} unexpected:`, e instanceof Error ? e.message : e);
-    if (reservationId) finaliseOnce(false, 'CRASH');
+    if (reservationId) await finaliseOnce(false, 'CRASH');
     return json({ ok: false, error: 'UPSTREAM' }, req, 500);
   }
 }

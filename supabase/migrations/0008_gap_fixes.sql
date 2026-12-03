@@ -401,10 +401,15 @@ begin
     select count(*) into v_count from public.ai_usage where user_id = p_user;
     v_limit := 5;
   else
+    -- FQ-049 rework: the day window is today MYT 00:00 expressed as a proper
+    -- timestamptz. ((date)::timestamptz at time zone 'MYT') yields 08:00 UTC
+    -- (= 16:00 MYT), which made the window start in the future and count 0 —
+    -- fail open. `::timestamp at time zone 'MYT'` says "this wall-clock MYT
+    -- time IS MYT", giving 16:00 UTC the day before = 00:00 MYT today.
     select count(*) into v_count from public.ai_usage
     where user_id = p_user
-      and created_at >= ((now() at time zone 'Asia/Kuala_Lumpur')::date)::timestamptz
-                      at time zone 'Asia/Kuala_Lumpur';
+      and created_at >= ((now() at time zone 'Asia/Kuala_Lumpur')::date)::timestamp
+                        at time zone 'Asia/Kuala_Lumpur';
     v_limit := 50;
   end if;
 

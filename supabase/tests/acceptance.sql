@@ -15,7 +15,8 @@ on conflict (id) do nothing;
 -- FQ-049 reservation-test users
 insert into auth.users (id, email) values
   ('aaaaaaaa-3333-3333-3333-333333333333', 'tap-ai-anon@test.local'),
-  ('aaaaaaaa-4444-4444-4444-444444444444', 'tap-ai-real@test.local')
+  ('aaaaaaaa-4444-4444-4444-444444444444', 'tap-ai-real@test.local'),
+  ('aaaaaaaa-5555-6666-6666-666666666666', 'tap-ai-window@test.local')
 on conflict (id) do nothing;
 
 -- Clean slate for the users
@@ -356,6 +357,20 @@ select is(
   (select count(*)::int from public.ai_usage where user_id = 'aaaaaaaa-3333-3333-3333-333333333333'),
   5,
   'FQ-049: exactly 5 PENDING rows for the anon user (all outcomes count)'
+);
+-- FQ-049 rework: a row from 01:00 TODAY MYT counts against the real-user limit
+insert into public.ai_usage (user_id, ok, error, ms, prompt_version, model)
+values ('aaaaaaaa-5555-6666-6666-666666666666', false, 'x', 1, '', '');
+update public.ai_usage
+set created_at = date_trunc('day', now() at time zone 'Asia/Kuala_Lumpur')
+                + interval '1 hour'  -- 01:00 MYT today
+                + interval '0 second'
+where user_id = 'aaaaaaaa-5555-6666-6666-666666666666';
+select is(
+  (select bool_and(created_at >= ((now() at time zone 'Asia/Kuala_Lumpur')::date)::timestamp at time zone 'Asia/Kuala_Lumpur')
+    from public.ai_usage where user_id = 'aaaaaaaa-5555-6666-6666-666666666666'),
+  true,
+  'FQ-049: a 01:00-MYT row falls INSIDE the today-MYT window'
 );
 select set_config('role', 'postgres', true);
 

@@ -21,6 +21,8 @@ export async function checkAiPolicy(opts: {
   isAnonymous: boolean;
   aiEnabled: boolean;
   serviceRoleKey?: string;
+  /** FQ-049 rework: the gateway already reserved before the image checks. */
+  alreadyReserved?: boolean;
 }): Promise<PolicyResult> {
   // 1) kill switch — env AI_ENABLED must be 'true'
   if (!opts.aiEnabled) return { ok: false, error: 'DISABLED' };
@@ -45,6 +47,11 @@ export async function checkAiPolicy(opts: {
   // FQ-049: one atomic RPC takes an advisory xact lock, counts the window
   // (anon: all rows; real: today MYT) and inserts a PENDING row only when
   // under the limit. null → LIMIT. All outcomes land in ai_usage.
+  // FQ-049 rework: the gateway reserves before the image checks, so this stage
+  // re-uses that row (the reservation IS the limit check).
+  if (opts.alreadyReserved) {
+    return { ok: true, reservationId: 'gateway' };
+  }
   const { data: reservationId, error: reserveErr } = await admin.rpc('ai_reserve_call', {
     p_user: opts.userId,
     p_is_anon: opts.isAnonymous,
