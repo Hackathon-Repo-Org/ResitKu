@@ -135,6 +135,6 @@ describe('FQ-052: lost-reply retry on updateReceipt keeps the saved photo', () =
 
     expect(r.ok).toBe(true);
     expect(storage.remove).toHaveBeenCalledTimes(1);
-    expect(storage.remove.mock.calls[0][0]).toEqual([oldPath]);
+    expect((storage.remove.mock.calls[0] as unknown as string[][])[0]).toEqual([oldPath]);
   });
 });

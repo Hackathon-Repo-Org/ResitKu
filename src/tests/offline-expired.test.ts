@@ -133,9 +133,8 @@ describe('FQ-053: expired token + offline refresh → NETWORK (form kept, not lo
     localStorage.setItem('sb-project-auth-token', '{"access_token":"expired"}');
     getSessionMock.mockResolvedValue({ data: { session: null }, error: null });
     vi.stubGlobal('navigator', { ...navigator, onLine: false });
-    (saveItemSale as unknown as { mockRestore?: () => void });
     // Point the api layer's sessionUserId at the real behaviour under test.
-    const { sessionUserId: apiSessionUserId } = (await import('../lib/supabase')) as {
+    const { sessionUserId: apiSessionUserId } = (await import('../lib/supabase')) as unknown as {
       sessionUserId: ReturnType<typeof vi.fn>;
     };
     apiSessionUserId.mockImplementation(realSessionUserId);
@@ -149,7 +148,7 @@ describe('FQ-053: expired token + offline refresh → NETWORK (form kept, not lo
     localStorage.setItem('sb-project-auth-token', '{"access_token":"expired"}');
     getSessionMock.mockResolvedValue({ data: { session: null }, error: null });
     vi.stubGlobal('navigator', { ...navigator, onLine: false });
-    const { sessionUserId: apiSessionUserId } = (await import('../lib/supabase')) as {
+    const { sessionUserId: apiSessionUserId } = (await import('../lib/supabase')) as unknown as {
       sessionUserId: ReturnType<typeof vi.fn>;
     };
     apiSessionUserId.mockImplementation(realSessionUserId);
@@ -165,7 +164,7 @@ describe('FQ-053: expired token + offline refresh → NETWORK (form kept, not lo
       data: { session: null },
       error: { message: 'Invalid Refresh Token', status: 400 },
     });
-    const { sessionUserId: apiSessionUserId } = (await import('../lib/supabase')) as {
+    const { sessionUserId: apiSessionUserId } = (await import('../lib/supabase')) as unknown as {
       sessionUserId: ReturnType<typeof vi.fn>;
     };
     apiSessionUserId.mockImplementation(realSessionUserId);
