@@ -10,7 +10,9 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 export type PolicyResult =
-  | { ok: true; reservationId: string }
+  // FQ-049 rework: when the gateway already reserved, there is NO new id to
+  // hand back (reservationId absent) — the gateway keeps its own row id.
+  | { ok: true; reservationId?: string }
   | { ok: false; error: 'DISABLED' | 'NO_AI_CONSENT' | 'LIMIT' };
 
 export async function checkAiPolicy(opts: {
@@ -50,7 +52,9 @@ export async function checkAiPolicy(opts: {
   // FQ-049 rework: the gateway reserves before the image checks, so this stage
   // re-uses that row (the reservation IS the limit check).
   if (opts.alreadyReserved) {
-    return { ok: true, reservationId: 'gateway' };
+    // the gateway's reservation row (a real uuid) stays the one to finalise;
+    // returning it here would just echo what the caller already has.
+    return { ok: true };
   }
   const { data: reservationId, error: reserveErr } = await admin.rpc('ai_reserve_call', {
     p_user: opts.userId,

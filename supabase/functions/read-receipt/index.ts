@@ -196,7 +196,11 @@ export async function handlerMain(req: Request): Promise<Response> {
       }
       return json({ ok: false, error: policy.error }, req);
     }
-    if (policy.reservationId) reservationId = policy.reservationId;
+    // FQ-049 rework: only adopt a reservation id the policy CREATED itself
+    // (unreserved path). Never overwrite the gateway's own reservation id.
+    if (policy.reservationId && reservationId === null) {
+      reservationId = policy.reservationId;
+    }
 
     // 5) provider call (mock when ILMU_MOCK=1)
     const mock = envGet('ILMU_MOCK') === '1';
