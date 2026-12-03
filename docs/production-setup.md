@@ -41,9 +41,9 @@ bump the version in a new migration.
 1. Deploy the edge function: `supabase functions deploy read-receipt` with the
    secrets from `supabase/functions/.env.example` set via
    `supabase secrets set …` (ILMU key, AI_ENABLED=true, ALLOWED_ORIGINS
-   including the Vercel URL). Base64 image input is confirmed working
+   including the Amplify URL). Base64 image input is confirmed working
    (progress_log.md §7.4).
-2. Set `VITE_AI_ENABLED=true` in Vercel and redeploy the app.
+2. Set `VITE_AI_ENABLED=true` in Amplify env vars and redeploy the app.
 3. The kill switch: `supabase secrets set AI_ENABLED=false` stops all AI calls
    without touching the web app.
 
@@ -96,9 +96,9 @@ Upload a throwaway image from a test account through the app, then confirm:
 - the bucket stays **private** (no public URL works);
 - deleting the receipt in the app removes the object.
 
-## 6. Environment variables for Vercel
+## 6. Environment variables for Amplify
 
-In the Vercel project settings → Environment Variables:
+In the Amplify app settings → Environment variables:
 
 - `VITE_SUPABASE_URL` = `https://<project-ref>.supabase.co`
 - `VITE_SUPABASE_ANON_KEY` = the **anon public** key from

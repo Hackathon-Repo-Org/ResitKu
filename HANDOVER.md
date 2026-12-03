@@ -34,7 +34,7 @@ any work):
 | TEST-005/039 | Photo capture on a real phone (needs her phone) |
 
 **Open team tasks:** TASK-005 (hosted Supabase project — the single blocker
-for the live link), TASK-006 (Vercel deploy), TASK-002 (her answers), TASK-003
+for the live link), TASK-006 (deploy — AWS Amplify Hosting for the web app), TASK-002 (her answers), TASK-003
 (read the competition Terms), TASK-033–036 (GATE-B safety tests on production,
 core tests, demo tests, her test session), TASK-042–044 (demo video, final
 audit, keep live until 14 Dec).
@@ -157,10 +157,18 @@ and `git status` clean. Review re-runs the browser walk after each push.
   settings (email+password, confirmations off, anonymous on), the ISS-028
   check, storage verification, first-run smoke test, and the `data_requests`
   daily check (7-day deletion promise).
+- **Web hosting — AWS Amplify Hosting (TASK-006):** per `user_preview.md` §8.9,
+  Amplify is connected to the GitHub repo (region ap-southeast-1, app root
+  `app/`, build `npm ci && npm run build`, output `dist`). The SPA rewrite
+  rule and the env vars (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
+  `VITE_AI_ENABLED`, `VITE_AI_URL`) are in §8.9's Amplify row. The live
+  hackathon URL is the Amplify domain.
 - **AWS Lambda (AI for production):** `aws/read-receipt/README.md` — build,
   zip only `index.cjs`, handler `index.handler`, Node 22, env vars, secret
-  `resitku/ai` in Secrets Manager, Function URL with CORS **off**, then set
-  `VITE_AI_URL` in Vercel to switch the app to it. Not deployed yet.
+  `resitku/ai` in Secrets Manager, Function URL (auth NONE; the function
+  checks the Supabase JWT itself) with its own CORS setting **off** (the code
+  emits the headers), then set `VITE_AI_URL` as an Amplify env var to switch
+  the app to it. Not deployed yet.
 - **Secrets:** ILMU key and service-role key only in Supabase secrets / AWS
   Secrets Manager. Never in the repo, docs or chat (TEST-056 greps for them).
 - **Her real phone (after GATE-B):** TEST-005 (photo capture, camera + gallery),
