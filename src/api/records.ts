@@ -33,30 +33,44 @@ export function rangeFor(kind: 'today' | 'week' | 'month'): DateRange {
 }
 
 // FUNC-021: getRecordsSummary ---------------------------------------------------
+// FQ-068: pages until fewer than PAGE rows come back, so a busy month's totals
+// are never silently truncated at 500 rows (REQ-026).
+const PAGE = 500;
+
 export async function getRecordsSummary(range: DateRange): Promise<Result<RecordsSummary>> {
   return guard(async () => {
-    const receiptsPromise = supabase
-      .from('receipts')
-      .select('*')
-      .gte('receipt_date', range.start)
-      .lte('receipt_date', range.end)
-      .order('created_at', { ascending: false })
-      .limit(500);
+    const receipts: ReceiptRow[] = [];
+    const sales: SaleRow[] = [];
 
-    const salesPromise = supabase
-      .from('sales')
-      .select('*')
-      .gte('sale_date', range.start)
-      .lte('sale_date', range.end)
-      .order('created_at', { ascending: false })
-      .limit(500);
+    // page receipts by receipt_date range
+    for (let from = 0; ; from += PAGE) {
+      const res = await supabase
+        .from('receipts')
+        .select('*')
+        .gte('receipt_date', range.start)
+        .lte('receipt_date', range.end)
+        .order('created_at', { ascending: false })
+        .range(from, from + PAGE - 1);
+      if (res.error) throw new Error(res.error.message);
+      const rows = (res.data ?? []) as ReceiptRow[];
+      receipts.push(...rows);
+      if (rows.length < PAGE) break;
+    }
 
-    const [receiptsRes, salesRes] = await Promise.all([receiptsPromise, salesPromise]);
-    if (receiptsRes.error) throw new Error(receiptsRes.error.message);
-    if (salesRes.error) throw new Error(salesRes.error.message);
-
-    const receipts = (receiptsRes.data ?? []) as ReceiptRow[];
-    const sales = (salesRes.data ?? []) as SaleRow[];
+    // page sales by sale_date range
+    for (let from = 0; ; from += PAGE) {
+      const res = await supabase
+        .from('sales')
+        .select('*')
+        .gte('sale_date', range.start)
+        .lte('sale_date', range.end)
+        .order('created_at', { ascending: false })
+        .range(from, from + PAGE - 1);
+      if (res.error) throw new Error(res.error.message);
+      const rows = (res.data ?? []) as SaleRow[];
+      sales.push(...rows);
+      if (rows.length < PAGE) break;
+    }
 
     // REQ-007: only receipts with NO total are excluded; a missing supplier still counts.
     const withTotal = receipts.filter((r) => r.total_sen !== null);

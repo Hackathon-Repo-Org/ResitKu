@@ -9,7 +9,7 @@ import { newId } from '../lib/ids';
 import { formatMoney } from '../lib/money';
 import { todayMYT } from '../lib/dates';
 import { getPendingPhoto, clearPendingPhoto, type PendingPhoto } from '../lib/photoStore';
-import { loadDraftFields, saveDraftFields, clearDraft, loadDraftPhoto } from '../lib/draft';
+import { loadDraftFields, saveDraftFields, clearDraft, loadDraftPhoto, saveDraftPhoto } from '../lib/draft';
 import {
   getReceipt,
   saveReceipt,
@@ -79,6 +79,7 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
         : null,
   );
   const [totalValid, setTotalValid] = useState(true);
+  const [taxValid, setTaxValid] = useState(true);
   const [taxSen, setTaxSen] = useState<number | null>(
     suggestion && suggestion.taxSen !== null
       ? suggestion.taxSen
@@ -112,6 +113,10 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(1);
   const [duplicate, setDuplicate] = useState<ReceiptRow | null>(null);
+  // FQ-065: in edit mode, Save stays disabled until the record has loaded —
+  // a failed load must show the error card, never a saveable blank form
+  // (version=1 + today's date would overwrite a never-edited receipt).
+  const [editLoaded, setEditLoaded] = useState(!edit);
   const { showToast, ToastEl } = useToast();
 
   // REQ-043: the drafted photo blob lives in IndexedDB (async), so it is the one
@@ -147,9 +152,11 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
     if (!edit || !id) return;
     void getReceipt(id).then((r) => {
       if (!r.ok) {
+        setEditLoaded(false);
         setSaveError(t('msg.couldNotLoad'));
         return;
       }
+      setEditLoaded(true);
       setDate(r.data.receipt_date);
       setSupplier(r.data.supplier_name ?? '');
       setTotalSen(r.data.total_sen);
@@ -180,11 +187,12 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
       setFieldError(null);
       setSaveError(null);
 
+      if (edit && !editLoaded) return; // FQ-065: never save a not-yet-loaded edit form
       if (!dateValid) {
         setFieldError(t('err.dateFuture'));
         return;
       }
-      if (!totalValid) {
+      if (!totalValid || !taxValid) {
         setFieldError(t('err.money'));
         return;
       }
@@ -202,7 +210,7 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
       try {
         if (!edit && mode === 'new' && supplier.trim() && totalSen !== null) {
           // FUNC-008 duplicate check (TASK-026, REQ-010).
-          const dup = await findDuplicateReceipt(supplier.trim(), date, totalSen, edit ? receiptId : undefined);
+          const dup = await findDuplicateReceipt(supplier.trim(), date, totalSen, receiptId); // FQ-067: exclude the current id always
           if (dup.ok && dup.data) {
             setDuplicate(dup.data);
             setBusy(false);
@@ -245,8 +253,11 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
             setSaveError(t(r.error === 'AUTH_EXPIRED' ? 'msg.sessionExpired' : 'msg.notSaved'));
             if (r.error === 'AUTH_EXPIRED') {
               // FQ-020: mark this draft as expiry-left so it (and only it) restores.
+              // FQ-064: the photo is part of the draft (REQ-043) — save it too,
+              // so the restored form shows her photo, not a blank.
               const df = loadDraftFields(DRAFT_KEY);
               saveDraftFields(DRAFT_KEY, { ...df, reason: 'expiry' });
+              if (photo) await saveDraftPhoto(DRAFT_KEY, { full: photo.full, thumb: photo.thumb });
               navigate('/login', { state: { from: '/receipt/new/details' } });
             }
             return;
@@ -262,7 +273,7 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
         setBusy(false);
       }
     },
-    [date, dateValid, edit, photo, receiptId, supplier, totalSen, totalValid, taxSen, category, version, navigate, showToast],
+    [date, dateValid, edit, editLoaded, photo, receiptId, supplier, totalSen, totalValid, taxValid, taxSen, category, version, navigate, showToast],
   );
 
   if (duplicate) {
@@ -396,10 +407,10 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
               sen={taxSen}
               onChangeSen={(sen, valid) => {
                 setTaxSen(sen);
+                setTaxValid(valid);
                 setAiSource((s) => ({ ...s, tax: false }));
-                if (!valid) setFieldError(t('err.money'));
-                else setFieldError(null);
               }}
+              error={!taxValid ? t('err.money') : null}
             />
           </div>
           <div>
@@ -422,7 +433,7 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
 
       <div className="sticky-bar">
         <div className="row">
-          <Button variant="primary" onClick={() => void doSave('new')} busy={busy}>
+          <Button variant="primary" onClick={() => void doSave('new')} busy={busy} disabled={edit && !editLoaded}>
             {t('btn.save')}
           </Button>
           <Button onClick={guardedBack} disabled={busy}>

@@ -28,6 +28,8 @@ export function SaleEdit() {
   const [sale, setSale] = useState<SaleRow | null>(null);
   const [error, setError] = useState(false);
   const [quantity, setQuantity] = useState(1);
+  // FQ-066: tracks a non-whole / out-of-range quantity typed into the field.
+  const [quantityInvalid, setQuantityInvalid] = useState(false);
   const [priceSen, setPriceSen] = useState<number | null>(null);
   const [priceValid, setPriceValid] = useState(true);
   const [discountSen, setDiscountSen] = useState<number | null>(null);
@@ -129,7 +131,7 @@ export function SaleEdit() {
       setFieldError(t('err.money'));
       return;
     }
-    if (quantity < 1 || quantity > 999) {
+    if (quantityInvalid || quantity < 1 || quantity > 999) {
       setFieldError(t('err.quantity'));
       return;
     }
@@ -197,9 +199,22 @@ export function SaleEdit() {
               min={1}
               max={999}
               value={quantity}
-              onChange={(e) => setQuantity(Math.min(999, Math.max(0, Number(e.target.value) || 0)))}
+              onChange={(e) => {
+                // FQ-066: whole numbers only — "1.5" must not silently truncate;
+                // an invalid or out-of-range value is refused (err.quantity).
+                const raw = e.target.value;
+                const n = Number(raw);
+                if (raw !== '' && (!Number.isInteger(n) || n < 1 || n > 999)) {
+                  setQuantityInvalid(true);
+                  return;
+                }
+                setQuantityInvalid(false);
+                setQuantity(n);
+              }}
             />
-            {fieldError === t('err.quantity') && <p className="error-text">{fieldError}</p>}
+            {(quantityInvalid || fieldError === t('err.quantity')) && (
+              <p className="error-text">{t('err.quantity')}</p>
+            )}
           </div>
           <MoneyInput
             label={t('field.price')}
