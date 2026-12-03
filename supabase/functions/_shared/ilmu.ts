@@ -3,7 +3,7 @@
 // Never log the key, the image, or the full reply text: status and latency only.
 
 import { PROMPT_V1 } from './prompt.ts';
-import { fixtureForHash, fallbackHash } from './mock.ts';
+import { fixtureForImageHash, fallbackHash } from './mock.ts';
 
 export type IlmuCallInput = {
   imageB64: string;
@@ -25,11 +25,21 @@ export async function callIlmu(input: IlmuCallInput): Promise<IlmuCallResult> {
 
   // Mock mode: pick the fixture by the image hash, simulate ~1s latency.
   if (input.mock) {
-    const hashHex = await sha256Hex(input.imageB64).catch(() => fallbackHash(input.imageB64));
+    // FQ-070: hash the DECODED image bytes (base64 → binary) so the same photo
+    // always maps to the same fixture regardless of its base64 encoding.
+    let bytes: Uint8Array;
+    try {
+      const bin = atob(input.imageB64);
+      bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    } catch {
+      bytes = new Uint8Array(0);
+    }
+    const hashHex = await sha256Bytes(bytes).catch(() => fallbackHash(input.imageB64));
     await new Promise((r) => setTimeout(r, 1000));
     return {
       ok: true,
-      text: fixtureForHash(hashHex).reply,
+      text: fixtureForImageHash(hashHex).reply,
       status: 200,
       ms: Date.now() - started,
       model,
@@ -140,9 +150,8 @@ async function fetchOnce(url: string, input: IlmuCallInput, body: unknown, timeo
   }
 }
 
-async function sha256Hex(s: string): Promise<string> {
-  const data = new TextEncoder().encode(s);
-  const digest = await crypto.subtle.digest('SHA-256', data);
+async function sha256Bytes(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
