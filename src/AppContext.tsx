@@ -11,6 +11,10 @@ export type AppCtx = {
   consentError: boolean;
   demo: boolean;
   refreshConsent: () => Promise<void>;
+  // FQ-043: the current screen's discard guard for the header back arrow.
+  // Set by dirty forms (S05, S09, S10, SaleEdit); null when nothing to guard.
+  headerGuard: (() => void) | null;
+  setHeaderGuard: (fn: (() => void) | null) => void;
 };
 
 export const Ctx = createContext<AppCtx>({
@@ -19,6 +23,8 @@ export const Ctx = createContext<AppCtx>({
   consentError: false,
   demo: false,
   refreshConsent: async () => {},
+  headerGuard: null,
+  setHeaderGuard: () => {},
 });
 
 export const useApp = () => useContext(Ctx);

@@ -30,6 +30,7 @@ export function App() {
   const [consent, setConsent] = useState<ConsentStatus | 'unknown'>('unknown');
   const [consentError, setConsentError] = useState(false);
   const [demo, setDemo] = useState(false);
+  const [headerGuard, setHeaderGuard] = useState<(() => void) | null>(null);
 
   useEffect(() => {
     getSession().then((s) => {
@@ -74,7 +75,7 @@ export function App() {
   if (!ready) return <div className="app-shell" />;
 
   return (
-    <Ctx.Provider value={{ session, consent, consentError, demo, refreshConsent }}>
+    <Ctx.Provider value={{ session, consent, consentError, demo, refreshConsent, headerGuard, setHeaderGuard }}>
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginRoute />} />
@@ -256,10 +257,16 @@ function PrivacyRoute() {
 // Shell: sticky AppHeader (brand on Home, back+title elsewhere — TASK-046 §8.7),
 // demo banner under the header. Every screen keeps its way back to Home.
 function Shell({ children, title, back }: { children: JSX.Element; title?: string; back?: string }) {
-  const { demo, session } = useApp();
+  const { demo, session, headerGuard } = useApp();
   return (
     <div className="app-shell">
-      {session && <AppHeader title={title ?? t('title.login')} back={back} />}
+      {session && (
+        <AppHeader
+          title={title ?? t('title.login')}
+          back={back}
+          onBack={headerGuard ?? undefined}
+        />
+      )}
       {demo && session && <DemoBanner />}
       <div className="app-content">{children}</div>
     </div>

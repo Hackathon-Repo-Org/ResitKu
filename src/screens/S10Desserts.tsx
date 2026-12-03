@@ -13,6 +13,7 @@ import { Button } from '../components/Button';
 import { MoneyInput } from '../components/MoneyInput';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useDiscardWarning } from '../components/useDiscardWarning';
+import { useApp } from '../AppContext';
 import { ErrorState } from '../components/states';
 import { Icon } from '../components/Icon';
 
@@ -39,6 +40,13 @@ export function S10Desserts() {
   // REQ-042: warn before discarding entered dessert details.
   const formDirty = Boolean(editing && (name.trim() || priceSen !== null));
   const guardedCancel = useDiscardWarning(formDirty, () => setEditing(null));
+
+  // FQ-043: the header back arrow guards the editing form too.
+  const { setHeaderGuard } = useApp();
+  useEffect(() => {
+    setHeaderGuard(guardedCancel);
+    return () => setHeaderGuard(null);
+  }, [guardedCancel, setHeaderGuard]);
 
   // External data fetch: results land in state from the async callback
   // (no synchronous setState inside the effect body).

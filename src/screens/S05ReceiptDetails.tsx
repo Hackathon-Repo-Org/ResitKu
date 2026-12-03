@@ -24,6 +24,7 @@ import { DateInput } from '../components/DateInput';
 import { MoneyInput } from '../components/MoneyInput';
 import { useDiscardWarning } from '../components/useDiscardWarning';
 import { useToast } from '../components/useToast';
+import { useApp } from '../AppContext';
 import { Card } from '../components/Card';
 import { Icon } from '../components/Icon';
 import type { AiSuggestion } from '../api/ai';
@@ -158,6 +159,13 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
     if (!edit) clearDraft(DRAFT_KEY);
     navigate(-1);
   });
+
+  // FQ-043: the header back arrow uses the same discard guard.
+  const { setHeaderGuard } = useApp();
+  useEffect(() => {
+    setHeaderGuard(guardedBack);
+    return () => setHeaderGuard(null);
+  }, [guardedBack, setHeaderGuard]);
 
   const doSave = useCallback(
     async (mode: 'new' | 'saveAnyway') => {

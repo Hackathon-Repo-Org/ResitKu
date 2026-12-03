@@ -16,6 +16,7 @@ import { Button } from '../components/Button';
 import { MoneyInput } from '../components/MoneyInput';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useDiscardWarning } from '../components/useDiscardWarning';
+import { useApp } from '../AppContext';
 import { ErrorState } from '../components/states';
 import { useToast } from '../components/useToast';
 import type { SaleRow } from '../api/sales';
@@ -44,6 +45,13 @@ export function SaleEdit() {
         discountSen !== sale.discount_sen),
   );
   const guardedBack = useDiscardWarning(formDirty, () => navigate('/records'));
+
+  // FQ-043: the header back arrow uses the same discard guard.
+  const { setHeaderGuard } = useApp();
+  useEffect(() => {
+    setHeaderGuard(guardedBack);
+    return () => setHeaderGuard(null);
+  }, [guardedBack, setHeaderGuard]);
 
   // External data fetch: results land in state from the async callback
   // (no synchronous setState inside the effect body).

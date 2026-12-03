@@ -17,6 +17,8 @@ import { Button } from '../components/Button';
 import { MoneyInput } from '../components/MoneyInput';
 import { EmptyState, ErrorState } from '../components/states';
 import { useToast } from '../components/useToast';
+import { useDiscardWarning } from '../components/useDiscardWarning';
+import { useApp } from '../AppContext';
 
 type Mode = 'item' | 'daily';
 
@@ -102,6 +104,15 @@ export function S09QuickSale() {
   const draftedDessert =
     nameDraft && desserts && !selected ? desserts.find((d) => d.name === nameDraft) ?? null : null;
   const effectiveSelected = selected ?? draftedDessert;
+
+  // FQ-043: discard guard for the header back arrow (in-page back is a link).
+  const formDirty = Boolean(effectiveSelected) || dailySen !== null;
+  const guardedBack = useDiscardWarning(formDirty, () => navigate('/'));
+  const { setHeaderGuard } = useApp();
+  useEffect(() => {
+    setHeaderGuard(guardedBack);
+    return () => setHeaderGuard(null);
+  }, [guardedBack, setHeaderGuard]);
 
   const total = useMemo(() => {
     if (priceSen === null || quantity < 1) return null;
