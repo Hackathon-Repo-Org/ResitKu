@@ -1,7 +1,7 @@
 // MOD-006 · FUNC-014, 015, 016 (§11) + FEAT-011, REQ-016, 018.
 // Sales keep copies of name/price; deleting a dessert never touches old sales.
 
-import { supabase } from '../lib/supabase';
+import { supabase, sessionUserId } from '../lib/supabase';
 import type { Result } from '../lib/result';
 import { guard } from './errors';
 
@@ -32,7 +32,7 @@ export async function saveDessert(d: {
   priceSen: number;
 }): Promise<Result<DessertRow>> {
   return guard(async () => {
-    const uid = (await supabase.auth.getUser()).data.user?.id;
+    const uid = await sessionUserId(); // local session, no network (FQ-042)
     if (!uid) throw new Error('AUTH_EXPIRED');
 
     const name = d.name.trim();

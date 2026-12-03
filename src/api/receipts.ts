@@ -2,7 +2,7 @@
 // Truthful save: success only after the confirming select (§19 note 2).
 // Idempotent: client-generated ids + upsert-on-id make retries safe (REQ-029).
 
-import { supabase } from '../lib/supabase';
+import { supabase, sessionUserId } from '../lib/supabase';
 import type { Result } from '../lib/result';
 import { err, ok } from '../lib/result';
 import { guard, mapError } from './errors';
@@ -40,7 +40,7 @@ const bucket = 'receipt-photos';
 // ignoreDuplicates  3) select the row by id; success only if found.
 export async function saveReceipt(draft: ReceiptDraft): Promise<Result<ReceiptRow>> {
   try {
-    const uid = (await supabase.auth.getUser()).data.user?.id;
+    const uid = await sessionUserId(); // local session, no network (FQ-042)
     if (!uid) return err('AUTH_EXPIRED');
 
     await withSaveGuard(async (signal) => {
@@ -217,7 +217,7 @@ export async function updateReceipt(
   photo?: { full: Blob; thumb: Blob },
 ): Promise<Result<ReceiptRow>> {
   return guard(async () => {
-    const uid = (await supabase.auth.getUser()).data.user?.id;
+    const uid = await sessionUserId(); // local session, no network (FQ-042)
     if (!uid) throw new Error('AUTH_EXPIRED');
 
     // Read the current row first: needed for the old photo paths and the
@@ -307,7 +307,7 @@ export async function updateReceipt(
 // 2) delete row  3) confirm row gone.
 export async function deleteReceipt(id: string): Promise<Result<null>> {
   return guard(async () => {
-    const uid = (await supabase.auth.getUser()).data.user?.id;
+    const uid = await sessionUserId(); // local session, no network (FQ-042)
     if (!uid) throw new Error('AUTH_EXPIRED');
 
     const { data, error: findErr } = await supabase

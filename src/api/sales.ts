@@ -1,7 +1,7 @@
 // MOD-005 · FUNC-017–020 (§11) + FEAT-009, 010, 019, REQ-017–021, 027–029.
 // Idempotent inserts with client ids; MIXED_SALES_METHOD maps to its error code.
 
-import { supabase } from '../lib/supabase';
+import { supabase, sessionUserId } from '../lib/supabase';
 import type { Result } from '../lib/result';
 import { guard } from './errors';
 import { withSaveGuard } from '../lib/saveGuard';
@@ -34,7 +34,7 @@ export type ItemSaleDraft = {
 // FUNC-017: saveItemSale — client id; total computed; idempotent insert + confirm select.
 export async function saveItemSale(draft: ItemSaleDraft): Promise<Result<SaleRow>> {
   try {
-    const uid = (await supabase.auth.getUser()).data.user?.id;
+    const uid = await sessionUserId(); // local session, no network (FQ-042)
     if (!uid) throw new Error('AUTH_EXPIRED');
 
     const discount = draft.discountSen ?? null;
@@ -82,7 +82,7 @@ export async function saveDailyTotal(draft: {
   totalSen: number;
 }): Promise<Result<SaleRow>> {
   return guard(async () => {
-    const uid = (await supabase.auth.getUser()).data.user?.id;
+    const uid = await sessionUserId(); // local session, no network (FQ-042)
     if (!uid) throw new Error('AUTH_EXPIRED');
 
     const { error } = await supabase.from('sales').upsert(

@@ -2,7 +2,7 @@
 // startDemo: anonymous sign-in then seed. resetDemo: remove own storage folder,
 // then rpc reset. Both isolated per anonymous user by the SQL functions.
 
-import { supabase } from '../lib/supabase';
+import { supabase, sessionUserId } from '../lib/supabase';
 import type { Result } from '../lib/result';
 import { guard } from './errors';
 
@@ -32,7 +32,7 @@ export async function startDemo(): Promise<Result<null>> {
 // Find the demo receipt that has a photo path but no total and upload the
 // bundled sample-receipt.jpg to its paths (same object for full and thumb).
 async function uploadDemoPhoto(): Promise<void> {
-  const uid = (await supabase.auth.getUser()).data.user?.id;
+  const uid = await sessionUserId(); // local session, no network (FQ-042)
   if (!uid) return;
 
   const { data: rows, error } = await supabase
@@ -70,7 +70,7 @@ async function uploadDemoPhoto(): Promise<void> {
 // FUNC-024
 export async function resetDemo(): Promise<Result<null>> {
   return guard(async () => {
-    const uid = (await supabase.auth.getUser()).data.user?.id;
+    const uid = await sessionUserId(); // local session, no network (FQ-042)
     if (!uid) throw new Error('AUTH_EXPIRED');
 
     // Remove this demo user's photos first (missing objects are fine, but removal

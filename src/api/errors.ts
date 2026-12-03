@@ -33,8 +33,18 @@ export function mapError(e: unknown): ErrorCode {
   if (message.includes('CONFLICT')) return 'CONFLICT';
   if (message.includes('duplicate key') || message.includes('23505')) return 'CONFLICT';
   if (message.includes('row-level security') || message.includes('42501')) return 'NO_CONSENT';
+  // FQ-042: network/offline FIRST — a fetch failure must never read as an
+  // expired session (the app would drop the form and go to login).
+  if (
+    message.includes('fetch') ||
+    message.includes('network') ||
+    message.includes('NetworkError') ||
+    message.includes('ERR_INTERNET') ||
+    message.includes('connect') && message.includes('failed')
+  ) {
+    return 'NETWORK';
+  }
   if (message.includes('JWT') || message.includes('401') || message.includes('token')) return 'AUTH_EXPIRED';
-  if (message.includes('fetch') || message.includes('Failed to fetch') || message.includes('network')) return 'NETWORK';
   if (message.includes('TIMEOUT')) return 'TIMEOUT';
   if (message.includes('PGRST116') || message.includes('404')) return 'NOT_FOUND';
   return 'UNKNOWN';

@@ -15,3 +15,10 @@ export const supabase: SupabaseClient = createClient(
 export const isSupabaseConfigured = Boolean(url && anonKey);
 
 export type { Session };
+
+// FQ-042: getUser() is a NETWORK call; when offline it fails and callers used
+// to misreport AUTH_EXPIRED. This reads the locally persisted session instead.
+export async function sessionUserId(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user?.id ?? null;
+}
