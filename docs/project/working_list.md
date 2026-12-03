@@ -52,6 +52,7 @@ The base is pushed (4e6fb3f). A PM gap audit against `user_preview.md` v1.1 foun
 5. Items marked **verify first** (FQ-074, FQ-075): reproduce before changing anything; if not reproducible, write the evidence in §4a and stop.
 6. If a required fix conflicts with the spec or is unclear, log an ISS and skip to the next item; do not guess.
 7. Keep every rule in `HANDOVER.md` §7 (truthful messages, client ids, integer sen, `t()` for all text, no IC/TIN/bank fields, RLS everywhere, no keys in the repo).
+8. **Continuous mode with PM review (from 3 Dec, after rows 1–2).** Development works through rows 3 – 10 in order without waiting. The PM review checks the branch about every 15 minutes and talks to Development only through `progress_log.md`: a `### REVIEW` entry in §5 and new or reopened rows in §4a. **Re-read §4a before starting each FQ and before each commit;** an `Open` or `Rework` item there comes first. Development reports only in §5 (one line per commit, plus a `### REPORT` when the round ends). `npx supabase db reset` is allowed for applying 0008 (local only). Still never: push, PR, merge, rebase, force, reset of commits, `git stash`, new dependencies, edits to 0001 – 0007.
 
 ### A. Order of work
 
