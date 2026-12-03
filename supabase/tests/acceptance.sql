@@ -6,7 +6,7 @@
 begin;
 
 -- Two test users
-select plan(33);
+select plan(37);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-1111-1111-1111-111111111111', 'tap-a@test.local'),
@@ -126,6 +126,35 @@ select throws_ok(
   'Demo functions are for anonymous demo users only',
   'TASK-009: reset_demo_data refuses non-anonymous callers'
 );
+
+-- FQ-057 (rework): seed_demo_data runs as an ANONYMOUS user and the no-total
+-- receipt carries its photo paths inside the owner folder (REQ-004 satisfied
+-- on the INSERT itself).
+insert into auth.users (id, email) values
+  ('aaaaaaaa-6666-6666-6666-666666666666', 'tap-demo@test.local')
+on conflict (id) do nothing;
+select set_config('role', 'authenticated', true);
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'aaaaaaaa-6666-6666-6666-666666666666',
+    'role', 'authenticated', 'is_anonymous', true)::text, true);
+select lives_ok(
+  $$select public.seed_demo_data()$$,
+  'FQ-057: seed_demo_data succeeds for an anonymous demo user'
+);
+select is(
+  (select count(*)::int from public.receipts where user_id = 'aaaaaaaa-6666-6666-6666-666666666666'),
+  10,
+  'FQ-057: the demo seed creates 10 receipts'
+);
+select is(
+  (select bool_and(photo_path like 'aaaaaaaa-6666-6666-6666-666666666666/%')
+    from public.receipts
+    where user_id = 'aaaaaaaa-6666-6666-6666-666666666666' and photo_path is not null),
+  true,
+  'FQ-057: every demo photo path starts with the user id (storage policy passes)'
+);
+select set_config('role', 'postgres', true);
+reset request.jwt.claims;
 
 -- REQ-013: version increments on update
 insert into public.receipts (id, user_id, receipt_date, total_sen)

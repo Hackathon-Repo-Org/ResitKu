@@ -151,7 +151,7 @@ security definer
 set search_path = public
 as $$
 declare
-  v_no_total_id uuid;
+  v_no_total_id uuid := gen_random_uuid();
 begin
   if coalesce(auth.jwt() ->> 'is_anonymous', 'false') <> 'true' then
     raise exception 'Demo functions are for anonymous demo users only'
@@ -175,6 +175,10 @@ begin
     (gen_random_uuid(), auth.uid(), 'Seri Muka',     300),
     (gen_random_uuid(), auth.uid(), 'Brownies',      450);
 
+  -- FQ-057 (rework): the no-total receipt is inserted WITH a pre-generated id
+  -- and its photo paths ({uid}/{id}.jpg) IN THE SAME INSERT — the photo-or-total
+  -- CHECK passes on the row's first write (an UPDATE afterwards is too late: the
+  -- INSERT itself violated receipts_photo_or_total and failed the whole seed).
   insert into public.receipts (id, user_id, receipt_date, supplier_name, category, total_sen, photo_path, thumb_path) values
     (gen_random_uuid(), auth.uid(), today_myt() - 0, 'Kedai Bahan Contoh',      'bahan_mentah', 8740,   null, null),
     (gen_random_uuid(), auth.uid(), today_myt() - 0, 'Pembekal Demo Sdn Bhd',   'bahan_mentah', 15000,  null, null),
@@ -185,18 +189,9 @@ begin
     (gen_random_uuid(), auth.uid(), today_myt() - 4, 'Toko Pembungkusan Demo',  'pembungkusan', 1800,   null, null),
     (gen_random_uuid(), auth.uid(), today_myt() - 5, 'Pembekal Demo Sdn Bhd',   'lain_lain',    3200,   null, null),
     (gen_random_uuid(), auth.uid(), today_myt() - 6, 'Kedai Bahan Contoh',      'bahan_mentah', 6600,   null, null),
-    (gen_random_uuid(), auth.uid(), today_myt() - 6, 'Kedai Bahan Contoh',      'bahan_mentah', null, null, null);
-
-  -- FQ-057: the no-total receipt gets its photo INSIDE the owner folder
-  -- ({uid}/{receipt_id}.jpg), so the demo's sample upload passes the policy.
-  select id into v_no_total_id
-  from public.receipts
-  where user_id = auth.uid() and total_sen is null
-  limit 1;
-  update public.receipts
-  set photo_path = auth.uid()::text || '/' || v_no_total_id::text || '.jpg',
-      thumb_path = auth.uid()::text || '/' || v_no_total_id::text || '_thumb.jpg'
-  where id = v_no_total_id;
+    (v_no_total_id, auth.uid(), today_myt() - 6, 'Kedai Bahan Contoh', 'bahan_mentah', null,
+      auth.uid()::text || '/' || v_no_total_id::text || '.jpg',
+      auth.uid()::text || '/' || v_no_total_id::text || '_thumb.jpg');
 
   -- ~12 made-up item sales (one method per day).
   insert into public.sales (id, user_id, sale_date, kind, dessert_id, item_name, unit_price_sen, quantity, total_sen)

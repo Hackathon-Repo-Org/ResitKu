@@ -24,7 +24,11 @@ export async function startDemo(): Promise<Result<null>> {
     // FQ-010: the seeded no-total receipt has photo_path set but no object.
     // Upload the public sample receipt there so the demo receipt view shows a
     // real photo. Best-effort: a failure here must not block the demo itself.
-    await uploadDemoPhoto().catch(() => undefined);
+    // FQ-057: a failed photo upload must be VISIBLE in the logs (it used to be
+    // swallowed); the demo still starts without the photo.
+    await uploadDemoPhoto().catch((e: unknown) =>
+      console.error('demo photo upload failed:', e instanceof Error ? e.message : e),
+    );
     return null;
   });
 }
@@ -85,8 +89,11 @@ export async function resetDemo(): Promise<Result<null>> {
     const { error: rpcErr } = await supabase.rpc('reset_demo_data');
     if (rpcErr) throw new Error(rpcErr.message);
 
-    // FQ-010: the re-seeded no-total receipt needs its photo object too.
-    await uploadDemoPhoto().catch(() => undefined);
+    // FQ-010/FQ-057: the re-seeded no-total receipt needs its photo object too;
+    // a failure is logged (the demo still starts).
+    await uploadDemoPhoto().catch((e: unknown) =>
+      console.error('demo photo upload failed:', e instanceof Error ? e.message : e),
+    );
     return null;
   });
 }
