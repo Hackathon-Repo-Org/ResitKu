@@ -32,6 +32,10 @@ begin
     return v_no;  -- already numbered; never renumber
   end if;
 
+  -- FQ-071(g): serialise concurrent first-resit calls per user, so two
+  -- simultaneous resits cannot read the same max(resit_no) and collide.
+  perform pg_advisory_xact_lock(hashtext(v_user::text));
+
   select coalesce(max(resit_no), 0) + 1 into v_no
   from public.sales where user_id = v_user;
 
@@ -320,28 +324,34 @@ create trigger trg_sales_dessert_owner
   for each row execute function public.guard_dessert_owner();
 
 -- ============================================================================
--- FQ-071(f) · set search_path on the remaining trigger functions
+-- FQ-071(f) · set search_path on the remaining trigger functions — including
+-- 0001's check_receipt_date_myts() and bump_version(), which 0008's first
+-- pass only patched for the other functions.
 -- ============================================================================
-create or replace function public.enforce_one_method_per_day()
+create or replace function public.check_receipt_date_myts()
 returns trigger
 language plpgsql
 set search_path = public
 as $$
 begin
-  if exists (
-    select 1 from public.sales s
-    where s.user_id = new.user_id
-      and s.sale_date = new.sale_date
-      and s.id <> new.id
-      and s.kind <> new.kind
-  ) then
-    raise exception 'MIXED_SALES_METHOD'
-      using errcode = 'P0001';
+  if new.receipt_date > today_myt() then
+    raise exception 'RECEIPT_DATE_FUTURE' using errcode = 'P0001';
   end if;
   return new;
 end;
 $$;
 
+create or replace function public.bump_version()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  new.version := old.version + 1;
+  new.updated_at := now();
+  return new;
+end;
+$$;
 create or replace function public.touch_updated_at()
 returns trigger
 language plpgsql
