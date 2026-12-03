@@ -86,11 +86,25 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
         ? draftFields.taxSen
         : null,
   );
-  const [showMore, setShowMore] = useState(false);
   const [category, setCategory] = useState<string>(
     (suggestion && suggestion.category) ||
       (draftFields && typeof draftFields.category === 'string' && draftFields.category) ||
       '',
+  );
+  // §8.8.4: fields filled by AI carry source='ai' → tag.aiCheck until she edits them.
+  // FQ-055: tax and category are tracked too — an AI-suggested tax must be SEEN
+  // (the "Lagi" section opens automatically) before she can save (REQ-032).
+  const [aiSource, setAiSource] = useState<Record<string, boolean>>({
+    supplier: suggestion?.supplier != null,
+    date: suggestion?.date != null,
+    total: suggestion?.totalSen != null,
+    tax: suggestion?.taxSen != null,
+    category: suggestion?.category != null,
+  });
+  // FQ-055: when AI filled tax or category, open "Lagi" automatically so the
+  // tagged fields are visible without her hunting for them.
+  const [showMore, setShowMore] = useState(
+    Boolean(suggestion && (suggestion.taxSen != null || suggestion.category != null)),
   );
   const [recent, setRecent] = useState<string[]>([]);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -98,12 +112,6 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(1);
   const [duplicate, setDuplicate] = useState<ReceiptRow | null>(null);
-  // §8.8.4: fields filled by AI carry source='ai' → tag.aiCheck until she edits them.
-  const [aiSource, setAiSource] = useState<Record<string, boolean>>({
-    supplier: suggestion?.supplier != null,
-    date: suggestion?.date != null,
-    total: suggestion?.totalSen != null,
-  });
   const { showToast, ToastEl } = useToast();
 
   // REQ-043: the drafted photo blob lives in IndexedDB (async), so it is the one
@@ -381,18 +389,26 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
       </Button>
       {showMore && (
         <>
-          <MoneyInput
-            label={t('field.tax')}
-            sen={taxSen}
-            onChangeSen={(sen, valid) => {
-              setTaxSen(sen);
-              if (!valid) setFieldError(t('err.money'));
-              else setFieldError(null);
-            }}
-          />
           <div>
+            {aiSource.tax && <span className="tag" style={{ marginBottom: 4 }}>{t('tag.aiCheck')}</span>}
+            <MoneyInput
+              label={t('field.tax')}
+              sen={taxSen}
+              onChangeSen={(sen, valid) => {
+                setTaxSen(sen);
+                setAiSource((s) => ({ ...s, tax: false }));
+                if (!valid) setFieldError(t('err.money'));
+                else setFieldError(null);
+              }}
+            />
+          </div>
+          <div>
+            {aiSource.category && <span className="tag" style={{ marginBottom: 4 }}>{t('tag.aiCheck')}</span>}
             <label>{t('field.category')}</label>
-            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+            <select value={category} onChange={(e) => {
+              setCategory(e.target.value);
+              setAiSource((s) => ({ ...s, category: false }));
+            }}>
               <option value="">{t('cat.none')}</option>
               <option value="bahan_mentah">{t('cat.bahan_mentah')}</option>
               <option value="pembungkusan">{t('cat.pembungkusan')}</option>

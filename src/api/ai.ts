@@ -133,9 +133,17 @@ export async function recordAiConsent(choice: 'agree' | 'decline'): Promise<AiRe
   try {
     const uid = (await supabase.auth.getSession()).data.session?.user?.id;
     if (!uid) return { ok: false, error: 'AUTH' };
+    // FQ-054(b): the AI consent row carries the CURRENT notice version from
+    // app_config — a hard-coded 1 fell back to v1 after the v2 notice shipped.
+    const { data: cfg } = await supabase
+      .from('app_config')
+      .select('value')
+      .eq('key', 'notice_version')
+      .maybeSingle();
+    const version = cfg ? Number(cfg.value) : 1;
     const { error } = await supabase.from('consents').insert({
       user_id: uid,
-      notice_version: 1,
+      notice_version: Number.isFinite(version) ? version : 1,
       kind: 'ai',
       choice,
     });

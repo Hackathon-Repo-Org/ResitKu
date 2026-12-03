@@ -28,6 +28,7 @@ export function S13Privacy() {
   const [businessName, setBusinessName] = useState('');
   const [nameBusy, setNameBusy] = useState(false);
   const [aiAgreed, setAiAgreed] = useState<boolean | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [requestBusy, setRequestBusy] = useState(false);
@@ -119,11 +120,20 @@ export function S13Privacy() {
           <p className="hint" style={{ margin: '0 0 10px' }}>{t('msg.aiConsentPrompt')}</p>
           <Button
             variant={aiAgreed ? 'outline' : 'primary'}
-            disabled={aiAgreed === null}
-            onClick={() => {
-              const next = !aiAgreed;
-              setAiAgreed(next);
-              void recordAiConsent(next ? 'agree' : 'decline');
+            disabled={aiAgreed === null || aiBusy}
+            onClick={async () => {
+              // FQ-054(a): the state flips only after the SERVER confirms — a
+              // failed withdrawal must not leave the screen saying AI is off
+              // while the server still has 'agree' (the next photo would be sent).
+              if (aiAgreed === null) return;
+              setAiBusy(true);
+              const r = await recordAiConsent(aiAgreed ? 'decline' : 'agree');
+              setAiBusy(false);
+              if (r.ok) {
+                setAiAgreed(!aiAgreed);
+              } else {
+                showToast(t('msg.notSaved'));
+              }
             }}
           >
             {aiAgreed ? t('btn.aiWithdraw') : t('btn.aiAllow')}
