@@ -17,6 +17,7 @@ vi.mock('../lib/supabase', () => ({
       from: vi.fn(() => ({ remove: vi.fn() })),
     },
   },
+  sessionUserId: vi.fn(async () => 'u1'),
 }));
 
 import { supabase } from '../lib/supabase';

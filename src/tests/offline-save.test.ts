@@ -22,16 +22,6 @@ import { saveReceipt } from '../api/receipts';
 
 const from = supabase.from as unknown as ReturnType<typeof vi.fn>;
 
-function upsertChain(result: { data: unknown; error?: unknown }) {
-  return {
-    upsert: vi.fn().mockReturnThis(),
-    onConflict: vi.fn().mockReturnThis(),
-    ignoreDuplicates: vi.fn().mockReturnThis(),
-    select: vi.fn(async () => result),
-    single: vi.fn(async () => result),
-  };
-}
-
 beforeEach(() => {
   from.mockReset();
 });
