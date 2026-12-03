@@ -104,14 +104,25 @@ describe('FQ-054(b): recordAiConsent uses the current notice_version', () => {
     );
   });
 
-  it('without an app_config row it falls back to version 1', async () => {
+  it('without an app_config row (or on read error) it refuses — never writes v1', async () => {
     from.mockImplementationOnce(() => chain({ data: null }));
     const insert = vi.fn(async () => ({ error: null }));
     from.mockImplementationOnce(() => ({ insert }));
 
     const r = await realRecordAiConsent!('decline');
-    expect(r.ok).toBe(true);
-    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ notice_version: 1 }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toBe('UPSTREAM');
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('a failed app_config read refuses too', async () => {
+    from.mockImplementationOnce(() => chain({ data: null, error: { message: 'db down' } }));
+    const insert = vi.fn(async () => ({ error: null }));
+    from.mockImplementationOnce(() => ({ insert }));
+
+    const r = await realRecordAiConsent!('agree');
+    expect(r.ok).toBe(false);
+    expect(insert).not.toHaveBeenCalled();
   });
 });
 

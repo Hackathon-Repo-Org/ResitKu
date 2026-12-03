@@ -140,16 +140,20 @@ export async function recordAiConsent(choice: 'agree' | 'decline'): Promise<AiRe
     const uid = (await supabase.auth.getSession()).data.session?.user?.id;
     if (!uid) return { ok: false, error: 'AUTH' };
     // FQ-054(b): the AI consent row carries the CURRENT notice version from
-    // app_config — a hard-coded 1 fell back to v1 after the v2 notice shipped.
-    const { data: cfg } = await supabase
+    // app_config. Rework: a failed read (or a missing row) must NOT fall back
+    // to version 1 — a v1 row would make has_ai_consent() false while the
+    // screen says "on". Refuse (UPSTREAM) instead.
+    const { data: cfg, error: cfgErr } = await supabase
       .from('app_config')
       .select('value')
       .eq('key', 'notice_version')
       .maybeSingle();
-    const version = cfg ? Number(cfg.value) : 1;
+    if (cfgErr || !cfg) throw new Error('UPSTREAM: notice_version unavailable');
+    const version = Number(cfg.value);
+    if (!Number.isFinite(version)) throw new Error('UPSTREAM: notice_version invalid');
     const { error } = await supabase.from('consents').insert({
       user_id: uid,
-      notice_version: Number.isFinite(version) ? version : 1,
+      notice_version: version,
       kind: 'ai',
       choice,
     });
