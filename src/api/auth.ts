@@ -5,7 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { Result } from '../lib/result';
 import { guard } from './errors';
-import { clearDraft } from '../lib/draft';
+import { clearAllDrafts } from '../lib/draft';
 
 export async function signIn(email: string, password: string): Promise<Result<Session>> {
   return guard(async () => {
@@ -25,9 +25,10 @@ export async function signIn(email: string, password: string): Promise<Result<Se
 
 export async function signOut(): Promise<Result<null>> {
   return guard(async () => {
-    // FUNC-002: signing out clears drafts (they belong to this device's session).
-    clearDraft('receipt-new');
-    clearDraft('sale-new');
+    // FUNC-002 / FQ-064: signing out clears EVERY draft key and its photos —
+    // the dessert form and per-sale (`sale-edit-*`) drafts stayed behind before,
+    // a shared-phone risk (ISS-017).
+    clearAllDrafts();
     await supabase.auth.signOut();
     return null;
   });

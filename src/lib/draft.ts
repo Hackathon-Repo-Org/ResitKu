@@ -33,5 +33,31 @@ export function clearDraft(key: string): void {
   void del(photoKey(key));
 }
 
+// FQ-064: signing out must wipe EVERY draft (fields + IndexedDB photos) —
+// leftovers are a shared-phone risk (ISS-017). The sweep catches per-record
+// keys like `sale-edit-<id>` that no fixed list would know.
+export function clearAllDrafts(): void {
+  const known = new Set(['receipt-new', 'sale-new']);
+  const keys: string[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('resitku:draft:')) keys.push(k.slice('resitku:draft:'.length));
+    }
+  } catch {
+    // storage unavailable — clear the known keys only
+  }
+  for (const key of new Set([...keys, ...known])) {
+    localStorage.removeItem(draftKey(key));
+    // photo drafts live in IndexedDB, which is unavailable in some contexts
+    // (jsdom tests, private mode) — never let that stop the sweep (FQ-064)
+    try {
+      void del(photoKey(key));
+    } catch {
+      // ignore: the fields draft is removed regardless
+    }
+  }
+}
+
 const draftKey = (key: string) => `resitku:draft:${key}`;
 const photoKey = (key: string) => `resitku:draftphoto:${key}`;
