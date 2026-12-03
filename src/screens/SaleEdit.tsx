@@ -105,6 +105,13 @@ export function SaleEdit() {
   // FQ-016/REQ-043: keep typed edits in a draft, but only once the user has
   // CHANGED a field (not merely opened the sale), and always with the version.
 
+  // seed the daily-total input once the sale has loaded
+  useEffect(() => {
+    if (sale && sale.kind === 'daily_total' && dailyTotalSen === null) {
+      setDailyTotalSen(sale.total_sen);
+    }
+  }, [sale, dailyTotalSen]);
+
   useEffect(() => {
     if (!draftKey || !sale) return;
     const dbValues = {
@@ -126,7 +133,33 @@ export function SaleEdit() {
 
 
   async function save() {
-    if (!sale || priceSen === null) return;
+    if (!sale) return;
+    // FQ-072(c): the daily-total edit path
+    if (sale.kind === 'daily_total') {
+      setFieldError(null);
+      setSaveError(null);
+      if (!dailyTotalValid || dailyTotalSen === null || dailyTotalSen < 0) {
+        setFieldError(t('err.money'));
+        return;
+      }
+      setBusy(true);
+      const r = await updateSale(sale.id, sale.version, {
+        total_sen: dailyTotalSen,
+      });
+      setBusy(false);
+      if (!r.ok) {
+        setSaveError(t(r.error === 'CONFLICT' ? 'msg.changedElsewhere' : 'msg.notSaved'));
+        if (r.error === 'CONFLICT') {
+          const fresh = await getSale(sale.id);
+          if (fresh.ok) setSale(fresh.data);
+        }
+        return;
+      }
+      setSale(r.data);
+      showToast(t('msg.saleSaved'));
+      return;
+    }
+    if (priceSen === null) return;
     setFieldError(null);
     setSaveError(null);
     if (!priceValid || !discountValid) {
@@ -241,18 +274,27 @@ export function SaleEdit() {
       )}
 
       {sale && sale.kind === 'daily_total' && (
-        <p className="hint">{formatMoney(sale.total_sen)} · {sale.sale_date}</p>
+        <>
+          <p className="hint">{sale.sale_date}</p>
+          <MoneyInput
+            label={t('label.dailyTotal')}
+            sen={dailyTotalSen}
+            onChangeSen={(sen, valid) => {
+              setDailyTotalSen(sen);
+              setDailyTotalValid(valid);
+            }}
+            error={!dailyTotalValid ? t('err.money') : null}
+          />
+        </>
       )}
 
       {saveError && <p className="error-text">{saveError}</p>}
 
       {sale && (
         <div className="row">
-          {sale.kind === 'item' && (
-            <Button variant="primary" onClick={() => void save()} busy={busy}>
-              {t('btn.save')}
-            </Button>
-          )}
+          <Button variant="primary" onClick={() => void save()} busy={busy}>
+            {t('btn.save')}
+          </Button>
           <Button variant="danger" onClick={() => setConfirming(true)} busy={busy}>
             {t('btn.delete')}
           </Button>

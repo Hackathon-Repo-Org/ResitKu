@@ -79,11 +79,20 @@ export async function resetDemo(): Promise<Result<null>> {
 
     // Remove this demo user's photos first (missing objects are fine, but removal
     // errors stop the reset — ISS-034, same honesty rule as deleteReceipt).
-    const { data: list } = await supabase.storage.from(bucket).list(uid);
-    if (list && list.length > 0) {
+    // FQ-072(a): list() errors are fatal (not ignored) and the listing pages
+    // past the 100-item default page size.
+    for (let from = 0; ; from += 100) {
+      const { data: list, error: listErr } = await supabase.storage
+        .from(bucket)
+        .list(uid, { limit: 100, offset: from });
+      if (listErr) throw new Error(listErr.message);
+      if (!list || list.length === 0) break;
       const paths = list.map((f) => `${uid}/${f.name}`).filter((p) => !p.endsWith('/'));
-      const { error: removeErr } = await supabase.storage.from(bucket).remove(paths);
-      if (removeErr) throw new Error(removeErr.message);
+      if (paths.length > 0) {
+        const { error: removeErr } = await supabase.storage.from(bucket).remove(paths);
+        if (removeErr) throw new Error(removeErr.message);
+      }
+      if (list.length < 100) break;
     }
 
     const { error: rpcErr } = await supabase.rpc('reset_demo_data');

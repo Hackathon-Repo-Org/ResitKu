@@ -4,6 +4,7 @@
 import { supabase, sessionUserId } from '../lib/supabase';
 import type { Result } from '../lib/result';
 import { guard } from './errors';
+import { newId } from '../lib/ids';
 
 export type DessertRow = {
   id: string;
@@ -25,7 +26,10 @@ export async function listDesserts(): Promise<Result<DessertRow[]>> {
   });
 }
 
-// FUNC-015 — insert or update; duplicate name → VALIDATION
+// FUNC-015 — insert or update; duplicate name → VALIDATION.
+// FQ-072(e): inserts use a CLIENT-generated id + idempotent upsert, so a late
+// retry after a lost reply updates the same row instead of tripping the
+// unique-name index as a second insert (err.dessertExists).
 export async function saveDessert(d: {
   id?: string;
   name: string;
@@ -58,12 +62,27 @@ export async function saveDessert(d: {
       if (error) throw new Error(error.message);
       return data as DessertRow;
     }
+    const clientId = newId();
     const { data, error } = await supabase
       .from('desserts')
-      .insert({ user_id: uid, name, price_sen: d.priceSen })
+      .upsert(
+        { id: clientId, user_id: uid, name, price_sen: d.priceSen },
+        { onConflict: 'id', ignoreDuplicates: true },
+      )
       .select()
-      .single();
+      .maybeSingle();
     if (error) throw new Error(error.message);
+    if (!data) {
+      // ignoreDuplicates swallowed the insert → the row exists; confirm it
+      const { data: row, error: selErr } = await supabase
+        .from('desserts')
+        .select('*')
+        .eq('id', clientId)
+        .maybeSingle();
+      if (selErr) throw new Error(selErr.message);
+      if (row) return row as DessertRow;
+      throw new Error('VALIDATION: dessertExists');
+    }
     return data as DessertRow;
   });
 }

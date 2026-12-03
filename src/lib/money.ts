@@ -11,7 +11,10 @@ const MONEY_RE = /^\d{1,7}(\.\d{1,2})?$/;
  * Money is never negative (REQ-020); RM0.00 is allowed (ISS-020).
  */
 export function parseMoney(text: string): MoneyResult {
-  const cleaned = text.replace(/[\s,]/g, '');
+  // FQ-072(d): spaces are stripped; commas are ONLY valid as thousands groups
+  // ("1,2,3.5" is refused, not silently read as RM123.50).
+  const cleaned = text.replace(/\s/g, '').replace(/^(\d{1,3}(,\d{3})*(\.\d{1,2})?|\d+(\.\d{1,2})?)$/, (m) => m.replace(/,/g, ''));
+  if (!cleaned || /,/.test(cleaned)) return { ok: false };
   if (!MONEY_RE.test(cleaned)) return { ok: false };
   const sen = Math.round(parseFloat(cleaned) * 100);
   if (!Number.isSafeInteger(sen) || sen < 0) return { ok: false };

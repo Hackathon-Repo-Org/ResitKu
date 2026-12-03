@@ -99,6 +99,8 @@ describe('L9 normaliseSuggestion (FUNC-036, §8.8.10)', () => {
     expect(mk('87.40')).toBe(8740);
     expect(mk('RM 1,234.50')).toBe(123450);
     expect(mk('87,40')).toBe(8740); // single comma, 2 digits → decimal
+    expect(mk('87,4')).toBeNull(); // FQ-072(d): 1 digit after the comma is a misread, never RM874
+    expect(mk('1,2,3.5')).toBeNull(); // misplaced groups are not inventable
     expect(mk('0.00')).toBeNull(); // zero → null
     expect(mk('-5.00')).toBeNull();
     expect(mk('abc')).toBeNull();
