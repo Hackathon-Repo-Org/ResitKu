@@ -143,7 +143,14 @@ export async function deleteSale(id: string): Promise<Result<null>> {
   return guard(async () => {
     const { error } = await supabase.from('sales').delete().eq('id', id);
     if (error) throw new Error(error.message);
-    const { data: after } = await supabase.from('sales').select('id').eq('id', id).maybeSingle();
+    // FQ-050: the confirm select's error must fail the delete — a failed select
+    // (e.g. no signal) is NOT proof the row is gone (REQ-027).
+    const { data: after, error: afterErr } = await supabase
+      .from('sales')
+      .select('id')
+      .eq('id', id)
+      .maybeSingle();
+    if (afterErr) throw new Error(afterErr.message);
     if (after) throw new Error('NOT_DELETED');
     return null;
   });

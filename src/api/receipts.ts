@@ -328,7 +328,14 @@ export async function deleteReceipt(id: string): Promise<Result<null>> {
     if (delErr) throw new Error(delErr.message);
 
     // Step 3: confirm the row is gone before showing "Dipadam" (REQ-027).
-    const { data: after } = await supabase.from('receipts').select('id').eq('id', id).maybeSingle();
+    // FQ-050: the confirm select's error must fail the delete — a failed select
+    // (e.g. no signal) is NOT proof the row is gone.
+    const { data: after, error: afterErr } = await supabase
+      .from('receipts')
+      .select('id')
+      .eq('id', id)
+      .maybeSingle();
+    if (afterErr) throw new Error(afterErr.message);
     if (after) throw new Error('NOT_DELETED: row still present');
     return null;
   });
