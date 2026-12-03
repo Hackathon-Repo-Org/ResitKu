@@ -40,6 +40,8 @@ export async function saveItemSale(draft: ItemSaleDraft): Promise<Result<SaleRow
     const discount = draft.discountSen ?? null;
     const total = draft.quantity * draft.unitPriceSen - (discount ?? 0);
 
+    // FQ-051: ONE budget for the whole action (upsert + confirm select) via
+    // withSaveGuard — this function has its own try/catch, not guard().
     const row = await withSaveGuard(async () => {
       const { error } = await supabase.from('sales').upsert(
         {

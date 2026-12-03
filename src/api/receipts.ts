@@ -43,7 +43,9 @@ export async function saveReceipt(draft: ReceiptDraft): Promise<Result<ReceiptRo
     const uid = await sessionUserId(); // local session, no network (FQ-042)
     if (!uid) return err('AUTH_EXPIRED');
 
-    await withSaveGuard(async (signal) => {
+    // FQ-051: ONE budget for the whole action (photo uploads + upsert + confirm
+    // select) — withSaveGuard hard-times-out at 20 s; no separate per-step guards.
+    const row = await withSaveGuard(async () => {
       if (draft.photo) {
         const { error: e1 } = await supabase.storage.from(bucket).upload(
           `${uid}/${draft.id}.jpg`,
@@ -58,10 +60,7 @@ export async function saveReceipt(draft: ReceiptDraft): Promise<Result<ReceiptRo
         );
         if (e2 && !ignoredUploadError(e2)) throw new Error(e2.message);
       }
-      void signal;
-    });
 
-    const row = await withSaveGuard(async () => {
       const { error } = await supabase.from('receipts').upsert(
         {
           id: draft.id,
