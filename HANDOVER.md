@@ -22,8 +22,9 @@ warning, find/edit/delete, quick sale by item, daily-total mode, dessert list,
 records (today/week/month), sales resit (R-0001 numbering), judge demo
 (isolated, resettable), BM/EN language switch, in-app deletion request, the
 whole AI pipeline (edge function + Lambda variant, mock mode + one confirmed
-real ILMU call with base64 images). Tests: 93 Vitest (unit + mocked + local
-integration), 20 pgTAP, 0 oxlint warnings, build passes.
+real ILMU call with base64 images). AI accuracy on the 20-receipt eval set:
+supplier 19/20, date 20/20, total 20/20. Tests: 97 Vitest (unit + mocked +
+local integration), 20 pgTAP, 0 oxlint warnings, build passes.
 
 **Open items** (details in `progress_log.md` §4a — check it before starting
 any work):
@@ -31,7 +32,9 @@ any work):
 | ID | What |
 |---|---|
 | FQ-011 | Per-TEST browser evidence for the screen tasks (Testing owner) |
-| TEST-005/039 | Photo capture on a real phone (needs her phone) |
+| TASK-028 | Manual TEST-035 verification (draft kept on session expiry, by hand) |
+| TASK-030 | Real-phone testing (TEST-005/039: camera, keyboard, layout — needs her phone) |
+| GATE-B | Safety tests on the production project before any real data (BR-27) |
 
 **Open team tasks:** TASK-005 (hosted Supabase project — the single blocker
 for the live link), TASK-006 (deploy — AWS Amplify Hosting for the web app), TASK-002 (her answers), TASK-003
@@ -40,9 +43,8 @@ core tests, demo tests, her test session), TASK-042–044 (demo video, final
 audit, keep live until 14 Dec).
 
 **Known limitations:** AI is off by default (`VITE_AI_ENABLED=false`); the
-in-app browser automation can't click some buttons (a tooling quirk, not an
-app bug); the demo seed's no-total receipt points at a sample image that the
-demo start uploads.
+demo seed's no-total receipt points at a sample image that the demo start
+uploads.
 
 ## 3. Architecture
 
@@ -84,7 +86,7 @@ time). A normal day is five commands:
 
 ```bash
 npx supabase start                                        # 1. backend
-npx supabase functions serve read-receipt --env-file supabase/functions/.env   # 2. AI function
+npx supabase functions serve read-receipt --env-file supabase/functions/.env   # 2. AI function (keep ILMU_MOCK=1 locally unless running an accuracy test)
 npm run dev                                               # 3. app → http://localhost:5173
 npm test                                                  # 4. tests
 npx supabase stop                                         # 5. done for the day
@@ -179,9 +181,9 @@ and `git status` clean. Review re-runs the browser walk after each push.
 
 | Document | What it holds |
 |---|---|
-| `user_preview.md` (repo root) | The full spec: REQ/FEAT/FUNC/TEST IDs, §8.7 visual design, §8.8 AI pipeline, §13.4 notice text |
-| `working_list.md` | The task list and the Current assignment |
-| `progress_log.md` | Status, the Fix queue (§4a — read before every task), test results (§6), decisions |
+| `docs/project/user_preview.md` | The full spec: REQ/FEAT/FUNC/TEST IDs, §8.7 visual design, §8.8 AI pipeline, §13.4 notice text |
+| `docs/project/working_list.md` | The task list and the Current assignment |
+| `docs/project/progress_log.md` | Status, the Fix queue (§4a — read before every task), test results (§6), decisions |
 
 **Golden rule:** when unsure, stop and log an ISS in `progress_log.md` rather
 than guessing. The team's review process will pick it up.
