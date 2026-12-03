@@ -29,18 +29,20 @@ export async function requestDataDeletion(): Promise<Result<null>> {
   });
 }
 
-/** Does this user already have an open request? (to show msg.requestSent) */
-export async function hasOpenDataRequest(): Promise<Result<boolean>> {
+/** FQ-058: does this user already have an open request? Returns its filing date
+ * (null when none) so S13 shows WHEN it was sent, not just a generic line (FEAT-022). */
+export async function hasOpenDataRequest(): Promise<Result<string | null>> {
   return guard(async () => {
     const id = await uid();
-    if (!id) return false;
+    if (!id) return null;
     const { data, error } = await supabase
       .from('data_requests')
-      .select('id')
+      .select('created_at')
       .eq('user_id', id)
       .eq('status', 'open')
+      .order('created_at', { ascending: false })
       .limit(1);
     if (error) throw new Error(error.message);
-    return (data?.length ?? 0) > 0;
+    return data?.[0]?.created_at ?? null;
   });
 }

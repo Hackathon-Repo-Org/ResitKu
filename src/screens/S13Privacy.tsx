@@ -30,6 +30,8 @@ export function S13Privacy() {
   const [aiAgreed, setAiAgreed] = useState<boolean | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
+  // FQ-058: the date the open request was filed (shown on S13, FEAT-022)
+  const [requestDate, setRequestDate] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [requestBusy, setRequestBusy] = useState(false);
   const { demo } = useApp();
@@ -47,7 +49,10 @@ export function S13Privacy() {
       if (r.ok) setAiAgreed(r.data === 'agreed');
     });
     void hasOpenDataRequest().then((r) => {
-      if (r.ok && r.data) setRequestOpen(true);
+      if (r.ok && r.data) {
+        setRequestOpen(true);
+        setRequestDate(new Date(r.data).toLocaleDateString('en-GB'));
+      }
     });
   }, []);
 
@@ -85,7 +90,11 @@ export function S13Privacy() {
       {!demo && (
         <div>
           {requestOpen ? (
-            <p className="hint">{t('msg.requestSent')}</p>
+            <p className="hint">
+              {requestDate
+                ? t('msg.requestOpenDate', { date: requestDate })
+                : t('msg.requestSent')}
+            </p>
           ) : (
             <Button variant="danger" onClick={() => setConfirmingDelete(true)} busy={requestBusy}>
               {t('btn.requestDeleteAll')}
