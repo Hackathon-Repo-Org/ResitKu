@@ -5,8 +5,12 @@
 
 begin;
 
+-- pgTAP may not be pre-installed on every stack (the local CLI image ships it
+-- in the test container only); install it if missing.
+create extension if not exists pgtap;
+
 -- Two test users
-select plan(37);
+select plan(45);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-1111-1111-1111-111111111111', 'tap-a@test.local'),
@@ -414,6 +418,97 @@ select lives_ok(
 select set_config('role', 'postgres', true);
 reset request.jwt.claims;
 
+-- ============================================================================
+-- FQ-073 · GATE-B safety cases under RLS (set role authenticated + jwt claims)
+-- TEST-032: user B cannot read or change user A's receipt.
+-- TEST-049: insert/update without consent refused by RLS.
+-- TEST-061: photo upload without consent refused (storage policy).
+-- TEST-046/047: the demo seed works for an anonymous user (covered above).
+-- ============================================================================
+delete from public.receipts where user_id in ('aaaaaaaa-1111-1111-1111-111111111111','aaaaaaaa-2222-2222-2222-222222222222');
+-- user B got a consent row in the FQ-013 block above; GATE-B needs B WITHOUT one
+delete from public.consents where user_id = 'aaaaaaaa-2222-2222-2222-222222222222';
+
+-- user A has consent and one receipt; user B has NO consent
+insert into public.receipts (id, user_id, receipt_date, total_sen)
+values ('dddddddd-8888-0000-0000-000000000001', 'aaaaaaaa-1111-1111-1111-111111111111', today_myt(), 500);
+
+select set_config('role', 'authenticated', true);
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'aaaaaaaa-2222-2222-2222-222222222222', 'role', 'authenticated')::text, true);
+
+-- TEST-032: B sees nothing of A (RLS filters the row out)
+select is(
+  (select count(*)::int from public.receipts where id = 'dddddddd-8888-0000-0000-000000000001'),
+  0,
+  'TEST-032: user B cannot READ user A receipt (RLS)'
+);
+-- UPDATE/DELETE by RLS are row-FILTERED (0 rows affected, no exception).
+-- The B-session cannot even SEE the row (test 38 proved the read returns 0).
+-- Drop B's role, then verify A's row is unchanged and still exists.
+update public.receipts set total_sen = 999 where id = 'dddddddd-8888-0000-0000-000000000001';
+delete from public.receipts where id = 'dddddddd-8888-0000-0000-000000000001';
+-- back to postgres: verify B's UPDATE and DELETE both matched 0 rows
+select set_config('role', 'postgres', true);
+reset request.jwt.claims;
+select is(
+  (select total_sen::int from public.receipts where id = 'dddddddd-8888-0000-0000-000000000001'),
+  500,
+  'TEST-032: user B UPDATE affected 0 rows (value unchanged)'
+);
+select is(
+  (select count(*)::int from public.receipts where id = 'dddddddd-8888-0000-0000-000000000001'),
+  1,
+  'TEST-032: user B DELETE affected 0 rows (row survived)'
+);
+select set_config('role', 'authenticated', true);
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'aaaaaaaa-2222-2222-2222-222222222222', 'role', 'authenticated')::text, true);
+
+-- TEST-049: B has NO consent row → own inserts/updates refused by RLS
+select throws_ok(
+  $$insert into public.receipts (id, user_id, receipt_date, total_sen)
+    values (gen_random_uuid(), 'aaaaaaaa-2222-2222-2222-222222222222', today_myt(), 100)$$,
+  'new row violates row-level security policy for table "receipts"',
+  'TEST-049: insert without consent refused by RLS'
+);
+select throws_ok(
+  $$insert into public.sales (id, user_id, sale_date, kind, item_name, unit_price_sen, quantity, total_sen)
+    values (gen_random_uuid(), 'aaaaaaaa-2222-2222-2222-222222222222', today_myt(), 'item', 'K', 100, 1, 100)$$,
+  'new row violates row-level security policy for table "sales"',
+  'TEST-049: sale insert without consent refused by RLS'
+);
+select throws_ok(
+  $$insert into public.desserts (user_id, name, price_sen)
+    values ('aaaaaaaa-2222-2222-2222-222222222222', 'Kek B', 100)$$,
+  'new row violates row-level security policy for table "desserts"',
+  'TEST-049: dessert insert without consent refused by RLS'
+);
+
+-- TEST-061: photo upload without consent refused (storage policy, FQ-056)
+select throws_ok(
+  $$insert into storage.objects (bucket_id, name, metadata)
+    values ('receipt-photos', 'aaaaaaaa-2222-2222-2222-222222222222/x.jpg', '{"size":10,"mimetype":"image/jpeg"}'::jsonb)$$,
+  'new row violates row-level security policy for table "objects"',
+  'TEST-061: photo upload without consent refused (storage policy)'
+);
+
+-- back to A (has consent): the same storage insert passes the consent clause
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'aaaaaaaa-1111-1111-1111-111111111111', 'role', 'authenticated')::text, true);
+select lives_ok(
+  $$insert into storage.objects (bucket_id, name, metadata)
+    values ('receipt-photos', 'aaaaaaaa-1111-1111-1111-111111111111/y.jpg', '{"size":10,"mimetype":"image/jpeg"}'::jsonb)$$,
+  'TEST-061 control: owner WITH consent can upload (policy shape is right)'
+);
+select set_config('role', 'postgres', true);
+reset request.jwt.claims;
+-- direct SQL on storage.objects is trigger-banned; drop the whole test storage
+-- state instead: this file runs inside one transaction and rolls back anyway.
+
+
 select finish();
+
+rollback;
 
 rollback;
