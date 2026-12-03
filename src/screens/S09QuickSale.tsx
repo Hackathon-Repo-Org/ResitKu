@@ -110,7 +110,7 @@ export function S09QuickSale() {
   const guardedBack = useDiscardWarning(formDirty, () => navigate('/'));
   const { setHeaderGuard } = useApp();
   useEffect(() => {
-    setHeaderGuard(guardedBack);
+    setHeaderGuard(() => guardedBack); // FQ-044: store, never invoke
     return () => setHeaderGuard(null);
   }, [guardedBack, setHeaderGuard]);
 

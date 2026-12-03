@@ -44,7 +44,7 @@ export function S10Desserts() {
   // FQ-043: the header back arrow guards the editing form too.
   const { setHeaderGuard } = useApp();
   useEffect(() => {
-    setHeaderGuard(guardedCancel);
+    setHeaderGuard(() => guardedCancel); // FQ-044: store, never invoke
     return () => setHeaderGuard(null);
   }, [guardedCancel, setHeaderGuard]);
 

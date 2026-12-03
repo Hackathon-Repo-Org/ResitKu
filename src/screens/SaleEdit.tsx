@@ -49,7 +49,7 @@ export function SaleEdit() {
   // FQ-043: the header back arrow uses the same discard guard.
   const { setHeaderGuard } = useApp();
   useEffect(() => {
-    setHeaderGuard(guardedBack);
+    setHeaderGuard(() => guardedBack); // FQ-044: store, never invoke
     return () => setHeaderGuard(null);
   }, [guardedBack, setHeaderGuard]);
 
