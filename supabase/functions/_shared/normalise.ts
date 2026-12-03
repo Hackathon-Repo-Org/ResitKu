@@ -54,8 +54,8 @@ function normaliseDate(v: string | null, todayIso: string): string | null {
   let y: number, m: number, d: number;
 
   const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const dmy = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
-  const dmy2 = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2})$/);
+  const dmy = s.match(/^(\d{1,2})[/ -](\d{1,2})[/ -](\d{4})$/);
+  const dmy2 = s.match(/^(\d{1,2})[/ -](\d{1,2})[/ -](\d{2})$/);
 
   if (iso) {
     y = Number(iso[1]);
