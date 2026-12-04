@@ -148,6 +148,13 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
     saveDraftFields(DRAFT_KEY, { date, supplier, totalSen, taxSen, category, id: receiptId });
   }, [edit, date, supplier, totalSen, taxSen, category, receiptId]);
 
+  // FQ-079 rework: whenever a photo is set in NEW mode, ALSO save it to the
+  // draft slot — a session expiry between photo and Save must not lose it.
+  useEffect(() => {
+    if (edit || !photo || photo.full.size === 0) return;
+    void saveDraftPhoto(DRAFT_KEY, { full: photo.full, thumb: photo.thumb });
+  }, [edit, photo]);
+
   useEffect(() => {
     if (!edit || !id) return;
     void getReceipt(id).then((r) => {

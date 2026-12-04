@@ -20,7 +20,8 @@
 8. **Continuous mode.** Keep implementing tasks in order without waiting for each review. Reviews run in the background and post problems to `progress_log.md` §4a **Fix queue**.
 9. **Check the Fix queue before starting each new task and before each commit.** Fix every `Open` item marked **High** first, then the item's other fixes, then continue. When an item is fixed, set its status to `Fixed (<commit>)`. Only a review sets `Closed`.
 10. **Order of work:** backend and functionality first, visual design (TASK-046) last.
-11. **Split of work (updated 2 Dec):** *Development* implements every task in the Current assignment **without stopping to test**. Keep `npm run build` compiling; writing or running tests is not required. *Review* runs the full analysis and all tests (unit, local Supabase, browser TEST cases), records results in `progress_log.md` §6, and writes each problem into the Fix queue (§4a) with the exact file and function. Development then debugs and fixes those items.
+11. **Commit author (owner decision, 4 Dec 2026).** Every commit made by Development uses `git commit --author="Ilmu Code <ilmucode@users.noreply.github.com>"`; the committer stays the owner's own git identity, so GitHub shows "ilmucode authored and <owner> committed". Never add Claude (or the PM review) as author, co-author or credit line. Commits already pushed are not rewritten.
+12. **Split of work (updated 2 Dec):** *Development* implements every task in the Current assignment **without stopping to test**. Keep `npm run build` compiling; writing or running tests is not required. *Review* runs the full analysis and all tests (unit, local Supabase, browser TEST cases), records results in `progress_log.md` §6, and writes each problem into the Fix queue (§4a) with the exact file and function. Development then debugs and fixes those items.
 
 **Status values:** `Blocked` · `Ready` · `In progress` · `Review` · `Done` (after review) · `Rework` · `Dropped` · `Deferred`
 **Priority:** P0 gate · P1 must have · P2 next if time · P3 conditional on a decision
@@ -342,8 +343,8 @@ Critical path: 001 → 004/005 → 007 → 008 → 010–013 → 014 → 015 →
 - **REQ:** 043 · **MOD:** 003, 005 · **FUNC:** 029 · **TEST:** 035
 - **Depends on:** TASK-018, TASK-022 · **Priority:** P2
 - **Instructions:** On `AUTH_EXPIRED` during save: save draft (fields + photo) → `msg.sessionExpired` → login → restore form.
-- **Acceptance:** TEST-035 passes (simulate by signing out in another tab).
-- **Status:** `Review`: TEST-035 to be checked by hand **after FQ-064** (audit 3 Dec: the photo is not kept in the draft today)
+- **Acceptance:** TEST-035 passes. Simulate a real expiry (stored session expired with an invalid refresh token), not "Log keluar" in another tab: since FQ-064 an explicit sign-out clears every draft on purpose (shared phone).
+- **Status:** `Done` (4 Dec, PM browser check after FQ-079: expired session → `msg.sessionExpired` → login reopens the form with the fields restored)
 
 ---
 

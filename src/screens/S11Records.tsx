@@ -23,13 +23,17 @@ export function S11Records() {
   const [error, setError] = useState(false);
   const navigate = useNavigate();
 
+  // FQ-077: the tab buttons clear the summary via pickTab() (no setState
+  // inside an effect); the effect only FETCHES.
+  const pickTab = (t: Tab) => {
+    setSummary(null); // FQ-068: clear the previous tab's totals immediately
+    setTab(t);
+  };
+
   // External data fetch: results land in state from the async callback
-  // (no synchronous setState inside the effect body). FQ-068: the summary is
-  // CLEARED when the range changes, so the previous tab's totals are never
-  // shown next to the new tab's list.
+  // (no synchronous setState inside the effect body).
   useEffect(() => {
     let cancelled = false;
-    setSummary(null); // FQ-068: clear the previous tab's totals immediately
     getRecordsSummary(rangeFor(tab)).then((r) => {
       if (cancelled) return;
       if (r.ok) {
@@ -63,14 +67,14 @@ export function S11Records() {
       <div className="segmented">
         <button
           className={tab === 'today' ? 'active' : ''}
-          onClick={() => setTab('today')}
+          onClick={() => pickTab('today')}
         >
           {t('tab.today')}
         </button>
-        <button className={tab === 'week' ? 'active' : ''} onClick={() => setTab('week')}>
+        <button className={tab === 'week' ? 'active' : ''} onClick={() => pickTab('week')}>
           {t('tab.thisWeek')}
         </button>
-        <button className={tab === 'month' ? 'active' : ''} onClick={() => setTab('month')}>
+        <button className={tab === 'month' ? 'active' : ''} onClick={() => pickTab('month')}>
           {t('tab.thisMonth')}
         </button>
       </div>

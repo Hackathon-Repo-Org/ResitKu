@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { signIn } from '../api/auth';
+import { loadDraftFields } from '../lib/draft';
 import { startDemo } from '../api/demo';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
@@ -15,6 +16,11 @@ export function S01Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
+  // FQ-079 / FQ-080: the flag is DERIVED during render (localStorage reads are
+  // local and synchronous) — no setState inside an effect.
+  const sessionExpired = ['receipt-new', 'sale-new'].some(
+    (key) => loadDraftFields(key)?.reason === 'expiry',
+  );
 
   async function submit() {
     setError(null);
@@ -43,6 +49,7 @@ export function S01Login() {
 
   return (
     <div className="stack">
+      {sessionExpired && <p className="hint" role="status">{t('msg.sessionExpired')}</p>}
       {/* Centred logo block (§8.7) */}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '24px 0' }}>
         <span

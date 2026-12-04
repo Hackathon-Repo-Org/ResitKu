@@ -23,8 +23,22 @@ export async function signIn(email: string, password: string): Promise<Result<Se
   });
 }
 
+// FQ-079: set by signOut() so AppShell can tell a USER-initiated SIGNED_OUT
+// (drafts wiped — FQ-064) from an external one (session expired server-side,
+// phone idle over 1 hour) where the open draft must be saved with
+// reason='expiry' before the redirect (REQ-043).
+let userInitiatedSignOut = false;
+
+/** Did THIS app call signOut()? Reset once read. */
+export function consumeUserInitiatedSignOut(): boolean {
+  const v = userInitiatedSignOut;
+  userInitiatedSignOut = false;
+  return v;
+}
+
 export async function signOut(): Promise<Result<null>> {
   return guard(async () => {
+    userInitiatedSignOut = true;
     // FUNC-002 / FQ-064: signing out clears EVERY draft key and its photos —
     // the dessert form and per-sale (`sale-edit-*`) drafts stayed behind before,
     // a shared-phone risk (ISS-017).

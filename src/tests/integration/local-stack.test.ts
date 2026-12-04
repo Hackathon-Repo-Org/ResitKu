@@ -6,13 +6,16 @@
 // FUNC-021 (totals incl. a no-total receipt; RM0.10 + RM0.20 = RM0.30).
 // A dedicated test user is created per run; no real data is touched.
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { mintServiceRoleJwt } from '../mint-service-jwt';
 import { todayMYT, monthRangeMYT } from '../../lib/dates';
 import { parseMoney, sumSen } from '../../lib/money';
 
 const URL = 'http://127.0.0.1:54321';
 const ANON = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'; // local dev default key
+// FQ-076: the service_role JWT (local dev secret) lets afterAll delete the
+// test user it created — no leftover accounts per run.
 
 async function stackIsRunning(): Promise<boolean> {
   try {
@@ -28,11 +31,14 @@ const maybeDescribe = running ? describe : describe.skip;
 
 let client: SupabaseClient;
 let uid: string;
+// FQ-076: the exact email this run created, deleted in afterAll.
+let testEmail: string | null = null;
 
 beforeAll(async () => {
   if (!running) return;
   client = createClient(URL, ANON);
   const email = `vitest-${Date.now()}@test.local`;
+  testEmail = email;
   const { data, error } = await client.auth.signUp({ email, password: 'testpass123!' });
   if (error || !data.session) throw new Error('test user signup failed: ' + error?.message);
   uid = data.session.user.id;
@@ -45,6 +51,21 @@ beforeAll(async () => {
     .from('consents')
     .insert({ user_id: uid, notice_version: noticeVersion, kind: 'notice', choice: 'agree' });
   if (c.error) throw new Error('consent setup failed: ' + c.error.message);
+});
+
+// FQ-076: delete the ONE user this run created (rows go by cascade), so test
+// runs leave no accounts in the local Supabase. Only this run's email is
+// removed — never other accounts (e.g. the owner's).
+afterAll(async () => {
+  if (!running || !testEmail) return;
+  const admin = createClient(URL, mintServiceRoleJwt());
+  const { data: listed, error: listErr } = await admin.auth.admin.listUsers({ perPage: 200 });
+  if (listErr) return; // best effort: never fail the suite on cleanup
+  for (const u of listed.users) {
+    if (u.email === testEmail) {
+      await admin.auth.admin.deleteUser(u.id);
+    }
+  }
 });
 
 maybeDescribe('integration: FUNC-007 idempotent receipt save', () => {

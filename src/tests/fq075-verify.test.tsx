@@ -21,14 +21,17 @@ const getConsentStatusMock = vi.hoisted(() => vi.fn());
 const getSessionMock = vi.hoisted(() => vi.fn(async () => ({ data: { session: { user: { id: 'u1' } } } })));
 const isDemoUserMock = vi.hoisted(() => vi.fn(async () => false));
 
-vi.mock('../api/auth', () => ({
-  getSession: getSessionMock,
-  onAuthChange: vi.fn((cb: AuthCb) => {
-    authCallbacks.push(cb);
-    return () => undefined;
-  }),
-  signOut: vi.fn(async () => ({ ok: true, data: null })),
-}));
+vi.mock('../api/auth', async (importOriginal) => {
+  const orig = await importOriginal<typeof import('../api/auth')>();
+  return {
+    ...orig,
+    getSession: getSessionMock,
+    onAuthChange: vi.fn((cb: AuthCb) => {
+      authCallbacks.push(cb);
+      return () => undefined;
+    }),
+  };
+});
 vi.mock('../api/consent', () => ({
   getConsentStatus: (...args: unknown[]) => getConsentStatusMock(...(args as [])),
 }));

@@ -11,7 +11,8 @@ import {
   useLocation,
 } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
-import { onAuthChange, getSession } from './api/auth';
+import { onAuthChange, getSession, consumeUserInitiatedSignOut } from './api/auth';
+import { saveDraftFields, loadDraftFields, loadDraftPhoto, saveDraftPhoto } from './lib/draft';
 import { getConsentStatus, type ConsentStatus } from './api/consent';
 import { isDemoUser } from './api/demo';
 import { t, useLang } from './i18n';
@@ -20,6 +21,27 @@ import { AppHeader } from './components/AppHeader';
 import { Button } from './components/Button';
 import { Icon } from './components/Icon';
 import { useApp, Ctx } from './AppContext';
+
+// FQ-079: mark the open new-receipt / new-sale drafts as expiry-left so the
+// login → restore flow (REQ-043) brings the fields (and the S05 photo) back.
+// Runs synchronously in the auth callback, BEFORE the redirect to /login.
+function markOpenDraftsAsExpiry(): void {
+  for (const key of ['receipt-new', 'sale-new']) {
+    const df = loadDraftFields(key);
+    if (df && Object.keys(df).length > 0) {
+      saveDraftFields(key, { ...df, reason: 'expiry' });
+      if (key === 'receipt-new') {
+        // the drafted photo lives in IndexedDB; copy it to the expiry draft's
+        // photo slot (same key — loadDraftPhoto reads the same slot, so nothing
+        // to copy when a photo is already there; keeping the call makes the
+        // intent explicit and refreshes the slot if the API changes).
+        void loadDraftPhoto(key).then((p) => {
+          if (p) void saveDraftPhoto(key, p);
+        });
+      }
+    }
+  }
+}
 
 export function App() {
   // TASK-040: subscribing the ROOT component to language changes re-renders the
@@ -41,6 +63,14 @@ export function App() {
     // TOKEN_REFRESHED must not — a transient consent-check failure at refresh
     // time would replace an open form with the error card (REQ-042).
     return onAuthChange((event, s) => {
+      // FQ-079: a SIGNED_OUT the user did NOT start (server session expired)
+      // must preserve the open new-receipt / new-sale draft as an expiry draft
+      // (S05 also keeps the photo) so login restores it (REQ-043, TASK-028).
+      // An explicit signOut() still clears every draft (FQ-064) — the flag in
+      // api/auth tells the two apart.
+      if (event === 'SIGNED_OUT' && !s && !consumeUserInitiatedSignOut()) {
+        markOpenDraftsAsExpiry();
+      }
       if (event !== 'OTHER') setSession(s);
     });
   }, []);
@@ -132,10 +162,22 @@ function ConsentErrorCard() {
   );
 }
 
+// FQ-079: after login, an expiry draft sends her straight back to its form
+// (REQ-043) instead of dropping her on Home with her data parked in a draft.
+function expiryDraftRoute(): string | null {
+  if (loadDraftFields('receipt-new')?.reason === 'expiry') return '/receipt/new/details';
+  if (loadDraftFields('sale-new')?.reason === 'expiry') return '/sell';
+  return null;
+}
+
 function LoginRoute() {
   const { session, consent } = useApp();
   if (session) {
     if (consent === 'unknown') return <ConsentErrorCard />;
+    if (consent === 'agreed') {
+      const dest = expiryDraftRoute();
+      if (dest) return <Navigate to={dest} replace />;
+    }
     return <Navigate to={consent === 'agreed' ? '/' : '/consent'} replace />;
   }
   return <Shell title={t('title.login')}>{<S01Slot />}</Shell>;
@@ -174,6 +216,10 @@ function RequireConsent({ children }: { children: JSX.Element }) {
 }
 
 function HomeRoute() {
+  // FQ-079: after login she lands here; an expiry draft sends her straight to
+  // its form instead of parking her data on Home (REQ-043).
+  const dest = expiryDraftRoute();
+  if (dest) return <Navigate to={dest} replace />;
   return (
     <Shell title={t('title.login')}>
       <RequireConsent>{<S03Slot />}</RequireConsent>
