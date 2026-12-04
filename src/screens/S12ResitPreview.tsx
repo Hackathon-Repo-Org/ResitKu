@@ -11,6 +11,7 @@ import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { ErrorState } from '../components/states';
 import { Icon } from '../components/Icon';
+import { BusinessNameField } from '../components/BusinessNameField';
 
 export function S12ResitPreview() {
   const { id } = useParams<{ id: string }>();
@@ -20,6 +21,9 @@ export function S12ResitPreview() {
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [error, setError] = useState(false);
+  // FQ-085: Share/Download disabled while the PNG is being re-rendered after a
+  // business-name save.
+  const [rerendering, setRerendering] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,6 +59,23 @@ export function S12ResitPreview() {
     );
   }
 
+  // FQ-085: rebuild the resit after a business-name save — same sale, so
+  // assign_resit_no returns the SAME stored number; re-render the PNG.
+  async function rebuild(): Promise<void> {
+    if (!sale) return;
+    setRerendering(true);
+    try {
+      const d = await buildResitData(sale);
+      if (!d.ok) return;
+      setData(d.data);
+      const b = await renderResitPng(d.data, t('footer.notEinvoice'));
+      setBlob(b);
+      setBlobUrl(URL.createObjectURL(b));
+    } finally {
+      setRerendering(false);
+    }
+  }
+
   return (
     <div className="stack">
       <h1 className="screen-title">{t('title.resit')}</h1>
@@ -78,10 +99,16 @@ export function S12ResitPreview() {
         </p>
       )}
 
+      {/* FQ-085: compact business-name field — no name → input + Save with the
+          hint; name set → name + btn.edit. A successful save rebuilds the resit
+          (same number, new PNG). Failure keeps the old image (BusinessNameField
+          shows msg.notSaved). */}
+      <BusinessNameField compact onSaved={() => void rebuild()} />
+
       <div className="row">
         <Button
           variant="primary"
-          disabled={!blob}
+          disabled={!blob || rerendering}
           onClick={() => {
             if (!blob || !sale) return;
             void shareOrDownload(blob, `resit-${sale.id.slice(0, 8)}.png`);
@@ -90,7 +117,7 @@ export function S12ResitPreview() {
           {t('btn.share')}
         </Button>
         <Button
-          disabled={!blob}
+          disabled={!blob || rerendering}
           onClick={() => {
             if (!blob || !sale) return;
             const url = URL.createObjectURL(blob);

@@ -9,9 +9,18 @@ import { t } from '../i18n';
 import { Button } from './Button';
 import { useToast } from './useToast';
 
-export function BusinessNameField({ onSaved }: { onSaved?: (name: string | null) => void }) {
+export function BusinessNameField({
+  onSaved,
+  // FQ-085: compact mode for the resit preview — no name → input + Save with
+  // the hint; name set → the name + btn.edit that opens the input.
+  compact = false,
+}: {
+  onSaved?: (name: string | null) => void;
+  compact?: boolean;
+}) {
   const { showToast, ToastEl } = useToast();
   const [businessName, setBusinessName] = useState('');
+  const [editingOpen, setEditingOpen] = useState(false);
   // the last SAVED (loaded or successfully written) value — drives the hint
   const [savedName, setSavedName] = useState<string | null>(null);
   const [nameBusy, setNameBusy] = useState(false);
@@ -42,6 +51,46 @@ export function BusinessNameField({ onSaved }: { onSaved?: (name: string | null)
       showToast(t('msg.notSaved'));
     }
     return r;
+  }
+
+  // FQ-085: compact layout for the resit preview
+  if (compact) {
+    const hasName = savedName !== null;
+    return (
+      <div>
+        {ToastEl}
+        {hasName && !editingOpen ? (
+          <div>
+            <span>{savedName}</span>
+            <Button variant="linklike" onClick={() => setEditingOpen(true)}>
+              {t('btn.edit')}
+            </Button>
+          </div>
+        ) : (
+          <>
+            <label htmlFor="business-name">{t('field.businessName')}</label>
+            <input
+              id="business-name"
+              value={businessName}
+              maxLength={80}
+              onChange={(e) => setBusinessName(e.target.value)}
+              placeholder={t('field.businessName')}
+            />
+            {savedName === null && <p className="hint">{t('label.noBusinessName')}</p>}
+            <Button
+              variant="primary"
+              onClick={() => void saveName().then((r) => {
+                if (r.ok) setEditingOpen(false);
+              })}
+              busy={nameBusy}
+              disabled={!nameLoaded}
+            >
+              {t('btn.save')}
+            </Button>
+          </>
+        )}
+      </div>
+    );
   }
 
   return (
