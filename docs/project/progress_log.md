@@ -468,6 +468,34 @@ All items of rows 3–10 of the Order of work are `Fixed` with their tests; PM r
 
 **Branch state:** `fix/gap-round-1`, nothing pushed, no PR, `main` untouched.
 
+### REPORT — enhancement round 1 (TASK-056) — 4 Dec 2026
+
+All five items (FQ-081 – FQ-085) are `Fixed` with their tests, on branch `feat/account-page` (created from `chore/after-pr2`). No database change, no new dependency, existing CSS classes/tokens only.
+
+**Commits (in order):**
+- 82591bb docs: enhancement round 1 brief (FQ-081–085, FEAT-023, TASK-056, CL-022)
+- 099d3bd FQ-084: S16 Account page (FEAT-023) — BusinessNameField component, Home header account button (user icon, 44px, aria-label `btn.account`, Home only), `/account` route in Guarded, S13 cleanup; new i18n keys (BM+EN) + `user` icon; 5 tests
+- f265437 FQ-084 follow-up: unused showToast removed (tsc -b clean)
+- 2b1cbfc FQ-081: hint tracks the SAVED name; 3 tests
+- 55675b4 FQ-082: `msg.businessNameSaved` on success / `msg.notSaved` on failure; toast test
+- bbdfb43 FQ-083: S13 shows `hint.aiPermission` (§13.4) instead of `msg.aiConsentPrompt`; S14 unchanged; 2 tests
+- f7d4050 FQ-085: compact BusinessNameField on S12 (input+Save with hint, or name + btn.edit), rebuild after save keeps the stored resit number and re-renders the PNG, Share/Download disabled while re-rendering, failure keeps the old image; 3 tests
+- 853aa09, (docs) FQ-081 test import cleanup; §4a statuses + §5 lines; separator fixes
+
+**Final verification (Development, all commands run):**
+- `npm test`: **Test Files 34 passed (34) · Tests 207 passed (207)** — 0 failures, 0 unhandled errors
+- `npm run build`: ✓ (tsc -b clean, vite build)
+- `npx oxlint`: **0 warnings, 0 errors** (109 files)
+- `npx supabase test db`: **All tests successful. Files=1, Tests=45. Result: PASS** (no DB change this round — suite unchanged and green)
+
+**Deviations from user_preview.md:** none. The §13.4 `hint.aiPermission` text is used verbatim (BM and EN); S14 keeps `msg.aiConsentPrompt`. `Icon` gained a `user` glyph (inline SVG, existing component) for the account button.
+
+**New issues found:** none.
+
+**Known limitations:** the resit PNG re-render uses the browser canvas as before (S12's existing approach); the account button styling uses inline sizes (44px target, white icon) on the existing `header-back` class — the design pass may restyle it per FEAT-023's note.
+
+**Branch state:** `feat/account-page`, nothing pushed, no PR, `main` untouched.
+
 ## 6. Test results` heading; restored. Add reports inside §5 only.
 
 ### REPORT — local Supabase verification round — 2 Dec 2026
