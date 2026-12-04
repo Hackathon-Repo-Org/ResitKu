@@ -524,11 +524,13 @@ All six items (FQ-086 – FQ-091) are `Fixed` with their tests, on branch `chore
 - `npx oxlint`: **0 warnings, 0 errors** (118 files)
 - `npx supabase test db`: **All tests successful. Files=1, Tests=45. Result: PASS** (no DB change this round)
 
-**Deviations from user_preview.md:** none. All new text through `t()` in BM and EN, keys and wording exactly as §13.3; FQ-091(f) uses placeholders only (no real emails, URLs with keys, or secrets).
+**Additions (owner, 4 Dec, CL-024):** FQ-092 sign-up (S19, FEAT-030) and FQ-093 login-card spacing added to the round after the FQ-091 review. Fixed in 6f276f7 + d9112ee and 225c1d6 respectively; details in the §5 lines above. Full-suite re-run: **Test Files 41 passed (41) · Tests 258 passed (258)**.
+
+**Deviations from user_preview.md:** none. All new text through `t()` in BM and EN, keys and wording exactly as §13.3; FQ-091(f) and FQ-092(f) use placeholders only (no real emails, URLs with keys, or secrets).
 
 **New issues found:** none. (The PM note in the FQ-090 row about the dead `noMatchShown` lines was addressed in ffe85cd.)
 
-**Known limitations:** FQ-091's hosted-SMTP setup is a teammate task (production-setup "Forgot password"); until it is done on the hosted project the reset email only reaches team members (documented). FQ-090's sort runs client-side after the 50-row fetch — the DB-side ORDER BY would need a PostgREST extension and was not required by the row.
+**Known limitations:** FQ-091/092's hosted setup (SMTP, sign-up on, confirm email, redirect URLs) is a teammate task (production-setup); until it is done on the hosted project reset emails only reach team members and sign-ups must be made by the team (documented). FQ-090's sort runs client-side after the 50-row fetch — the DB-side ORDER BY would need a PostgREST extension and was not required by the row.
 
 **Branch state:** `chore/after-pr3`, nothing pushed, no PR, `main` untouched.
 
