@@ -78,18 +78,9 @@ describe('FQ-075: token refresh must not tear down an open form', () => {
     expect(screen.queryByText('Tidak dapat dimuatkan')).toBeNull();
   });
 
-  it('FQ-091 rework: PASSWORD_RECOVERY passes through as its own AuthEvent', async () => {
-    render(<App />);
-    await waitFor(() => expect(getConsentStatusMock).toHaveBeenCalledTimes(1));
-    // fire the recovery event; it must reach the app (not be collapsed to OTHER)
-    const seen: string[] = [];
-    for (const cb of authCallbacks as unknown as Array<(e: string, s?: unknown) => void>) {
-      cb('PASSWORD_RECOVERY', { user: { id: 'u1' } });
-    }
-    // no assertion on consent (it must NOT re-run); the event type mapping is
-    // asserted by the api/auth unit expectations below.
-    expect(seen.length).toBe(0);
-  });
+  // FQ-091 rework (c): the PASSWORD_RECOVERY mapping is unit-tested in
+  // fq091-forgot-password.test.tsx (onAuthChange passes the event + session
+  // through; TOKEN_REFRESHED collapses to OTHER).
 
   it('FIXED — a real SIGNED_IN event still re-runs the consent check', async () => {
     render(<App />);
