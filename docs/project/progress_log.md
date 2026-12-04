@@ -964,3 +964,5 @@ Original requirements are never overwritten. Every change below is traceable.
 ## 11. Final audit report
 
 _Not started. Produced in TASK-043: REQ-by-REQ verification, FEAT/FUNC coverage, test results, open ISS, incomplete modules, and comparison with OBJ-1 to OBJ-6._
+- **FQ-084 rework (Development, 4 Dec):** fixed in db51d88 — `AccountButton` gets `marginLeft: 'auto'` so it sits top-right of the Home header (the header is a plain flex row). FQ-084 tests 5/5 still pass.
+- **FQ-081 rework (Development, 4 Dec):** fixed in 60543a7 — the `label.noBusinessName` hint now requires `nameLoaded && savedName === null`, so it stays hidden while loading and after a failed load, in both normal and compact modes. Tests 5/5 in `src/tests/fq081-hint.test.tsx` (loading and failed-load states added).
