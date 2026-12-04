@@ -343,8 +343,8 @@ Critical path: 001 → 004/005 → 007 → 008 → 010–013 → 014 → 015 →
 - **REQ:** 043 · **MOD:** 003, 005 · **FUNC:** 029 · **TEST:** 035
 - **Depends on:** TASK-018, TASK-022 · **Priority:** P2
 - **Instructions:** On `AUTH_EXPIRED` during save: save draft (fields + photo) → `msg.sessionExpired` → login → restore form.
-- **Acceptance:** TEST-035 passes (simulate by signing out in another tab).
-- **Status:** `Review`: TEST-035 to be checked by hand **after FQ-064** (audit 3 Dec: the photo is not kept in the draft today)
+- **Acceptance:** TEST-035 passes. Simulate a real expiry (stored session expired with an invalid refresh token), not "Log keluar" in another tab: since FQ-064 an explicit sign-out clears every draft on purpose (shared phone).
+- **Status:** `Rework`: PM browser check 4 Dec failed (the app goes to login before Save and the form is lost); fix in FQ-079
 
 ---
 
