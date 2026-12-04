@@ -21,8 +21,9 @@ describe('FQ-086: topSellers', () => {
       sale('Puding', 'item', 3, 900),
     ]);
     expect(r).toHaveLength(2);
-    expect(r[0]).toEqual({ name: 'Puding', qty: 3, totalSen: 900 });
-    expect(r[1]).toEqual({ name: 'Kek Lapis', qty: 3, totalSen: 3600 });
+    // tie on qty 3 → higher total first
+    expect(r[0]).toEqual({ name: 'Kek Lapis', qty: 3, totalSen: 3600 });
+    expect(r[1]).toEqual({ name: 'Puding', qty: 3, totalSen: 900 });
   });
 
   it('tie on quantity → higher total first; tie on both → name order', () => {
