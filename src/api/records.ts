@@ -43,20 +43,18 @@ export function rangeFor(
     shifted.setUTCDate(shifted.getUTCDate() + offset * 7);
     return weekRangeMYT(shifted);
   }
-  // FQ-088: calendar month arithmetic must CLAMP the day of month — moving
-  // 31 March back one month with a raw setUTCMonth overflows into March again
-  // (31 Feb does not exist). Clamp to the target month's last day, then
-  // monthRangeMYT(shifted) gives the right month (28/29 Feb, Dec of the year
-  // before from January, and so on).
-  const d = new Date(Date.UTC(
-    shifted.getUTCFullYear(),
-    shifted.getUTCMonth() + offset,
-    1,
-  ));
-  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  const day = Math.min(shifted.getUTCDate(), lastDay);
-  d.setUTCDate(day);
-  return monthRangeMYT(d);
+  // FQ-088 rework: take year/month from the MYT CALENDAR date (todayMYT), not
+  // from the instant — between 00:00 and 08:00 MYT on the 1st, the raw instant
+  // is still the last day of the PREVIOUS month, so getUTCMonth() showed the
+  // wrong month (reproduced: 2027-01-31T18:00Z → January instead of February).
+  // The offset moves whole months on the calendar date; the day is CLAMPED to
+  // the target month's last day (31 Mar − 1 month = 28/29 Feb).
+  const cal = todayMYT(shifted); // "YYYY-MM-DD" in MYT
+  const [y, m, dayOfMonth] = cal.split('-').map(Number);
+  const target = new Date(Date.UTC(y, m - 1 + offset, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(dayOfMonth, lastDay));
+  return monthRangeMYT(target);
 }
 
 // FUNC-021: getRecordsSummary ---------------------------------------------------

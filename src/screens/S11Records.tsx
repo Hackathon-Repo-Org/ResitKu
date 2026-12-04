@@ -123,7 +123,10 @@ export function S11Records() {
           disabled={offset === 0}
           style={{ width: 44, height: 44, padding: 0, justifyContent: 'center' }}
         >
-          <Icon name="back" size={18} />
+          {/* FQ-088 rework: the back icon mirrored so ▶ points right */}
+          <span style={{ display: 'inline-flex', transform: 'scaleX(-1)' }}>
+            <Icon name="back" size={18} />
+          </span>
         </Button>
       </div>
 

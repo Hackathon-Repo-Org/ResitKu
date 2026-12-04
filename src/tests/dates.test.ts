@@ -95,6 +95,14 @@ describe('FQ-088: rangeFor(kind, offset)', () => {
     expect(rangeFor('month', -1, now)).toEqual({ start: '2026-12-01', end: '2026-12-31' });
   });
 
+  it('FQ-088 rework: offset 0 on the 1st before 08:00 MYT stays in the new month', () => {
+    // reproduction: 2027-01-31T18:00Z = 1 Feb 02:00 MYT — the old code showed
+    // January because it read getUTCMonth() of the instant
+    const now = new Date('2027-01-31T18:00:00Z');
+    expect(rangeFor('month', 0, now)).toEqual({ start: '2027-02-01', end: '2027-02-28' });
+    expect(rangeFor('month', -1, now)).toEqual({ start: '2027-01-01', end: '2027-01-31' });
+  });
+
   it('offset 0 is the current period', () => {
     const now = new Date('2026-12-04T02:00:00Z');
     expect(rangeFor('month', 0, now)).toEqual({ start: '2026-12-01', end: '2026-12-31' });
