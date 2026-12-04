@@ -15,7 +15,7 @@ import { useToast } from '../components/useToast';
 export function S16Account() {
   const { session, demo } = useApp();
   const navigate = useNavigate();
-  const { ToastEl, showToast } = useToast();
+  const { ToastEl } = useToast();
 
   const email = session?.user?.email ?? null;
 
