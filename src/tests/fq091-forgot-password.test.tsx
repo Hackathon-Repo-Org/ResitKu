@@ -93,37 +93,28 @@ describe('FQ-091: forgot password (S17)', () => {
   });
 });
 
-describe('FQ-091 rework (c): onAuthChange maps PASSWORD_RECOVERY as its own event', () => {
-  it('cb receives PASSWORD_RECOVERY and the session; OTHER is used for unrelated events', async () => {
-    // mock supabase.auth.onAuthStateChange to fire real events
-    const authStateCb = vi.fn();
-    const supabaseMock = vi.mocked((await import('../lib/supabase')).supabase);
-    supabaseMock.auth.onAuthStateChange = vi.fn((cb: (e: string, s: unknown) => void) => {
-      authStateCb.mockImplementation(() => undefined);
-      // keep the real mapping under test via api/auth's onAuthChange below
-      (cb as unknown as { __stored: boolean }).__stored = true;
-      return { data: { subscription: { unsubscribe: vi.fn() } } } as never;
-    }) as never;
-
-    // register through api/auth's onAuthChange (the real mapping code)
-    const { onAuthChange } = await import('../api/auth');
-    const seen: Array<{ event: string; session: unknown }> = [];
-    const unsub = onAuthChange((event, session) => seen.push({ event, session }));
-
-    // fire PASSWORD_RECOVERY via the underlying supabase callback captured by
-    // our mock above: re-register to capture the raw callback
+describe('FQ-091 (c): onAuthChange maps PASSWORD_RECOVERY as its own event', () => {
+  it('cb receives PASSWORD_RECOVERY with the session; TOKEN_REFRESHED collapses to OTHER', async () => {
+    // mock supabase.auth.onAuthStateChange: capture the raw callback it gets
     let raw: ((e: string, s: unknown) => void) | null = null;
+    const supabaseMock = vi.mocked((await import('../lib/supabase')).supabase);
     supabaseMock.auth.onAuthStateChange = vi.fn((cb: (e: string, s: unknown) => void) => {
       raw = cb;
       return { data: { subscription: { unsubscribe: vi.fn() } } } as never;
     }) as never;
-    const unsub2 = onAuthChange((event, session) => seen.push({ event, session }));
+
+    // register through api/auth's onAuthChange — the real mapping code
+    const { onAuthChange } = await import('../api/auth');
+    const seen: Array<{ event: string; session: unknown }> = [];
+    const unsub = onAuthChange((event, session) => seen.push({ event, session }));
+
     raw!('PASSWORD_RECOVERY', { user: { id: 'u1' } });
     expect(seen.at(-1)).toEqual({ event: 'PASSWORD_RECOVERY', session: { user: { id: 'u1' } } });
     raw!('TOKEN_REFRESHED', { user: { id: 'u1' } });
     expect(seen.at(-1)).toEqual({ event: 'OTHER', session: { user: { id: 'u1' } } });
+    raw!('SIGNED_OUT', null);
+    expect(seen.at(-1)).toEqual({ event: 'SIGNED_OUT', session: null });
     unsub();
-    unsub2();
   });
 });
 
