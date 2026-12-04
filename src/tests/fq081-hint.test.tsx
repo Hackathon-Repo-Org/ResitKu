@@ -22,7 +22,6 @@ vi.mock('../api/resit', () => ({
 }));
 
 import { BusinessNameField } from '../components/BusinessNameField';
-import { useToast } from '../components/useToast';
 
 // capture the toasts shown via useToast (shared component state)
 let lastToast: string | null = null;
