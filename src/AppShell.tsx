@@ -118,6 +118,12 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginRoute />} />
+          {/* FQ-091/092 rework: /forgot, /reset-password and /signup must be
+              reachable WITHOUT a session (FEAT-029/030) — they sat inside the
+              Guarded group and a logged-out visitor was bounced to /login. */}
+          <Route path="/forgot" element={<ForgotRoute />} />
+          <Route path="/reset-password" element={<NewPasswordRoute />} />
+          <Route path="/signup" element={<SignUpRoute />} />
           <Route element={<Guarded />}>
             <Route path="/consent" element={<ConsentRoute />} />
             <Route path="/" element={<HomeRoute />} />
@@ -134,9 +140,6 @@ export function App() {
             <Route path="/records" element={<RecordsRoute />} />
             <Route path="/privacy" element={<PrivacyRoute />} />
             <Route path="/account" element={<AccountRoute />} />
-            <Route path="/forgot" element={<ForgotRoute />} />
-            <Route path="/reset-password" element={<NewPasswordRoute />} />
-            <Route path="/signup" element={<SignUpRoute />} />
             <Route path="/declined" element={<DeclinedRoute />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
