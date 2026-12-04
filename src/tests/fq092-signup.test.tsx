@@ -118,7 +118,7 @@ describe('FQ-092: sign-up (S19)', () => {
       error: null,
     });
     renderAt('/signup');
-    const input = await screen.findByLabelText(t('field.email'));
+    await screen.findByLabelText(t('field.email'));
     fillAndSubmit('she@example.com', 'longenough1', 'longenough1');
     await waitFor(() => expect(signUpMock).toHaveBeenCalledTimes(1));
     const [credentials] = signUpMock.mock.calls[0] as [{ email: string; password: string; options: { emailRedirectTo: string } }];
@@ -133,7 +133,7 @@ describe('FQ-092: sign-up (S19)', () => {
   it('success WITHOUT a session (confirmation on) → msg.checkEmailToConfirm', async () => {
     signUpMock.mockResolvedValue({ data: { session: null, user: null }, error: null });
     renderAt('/signup');
-    const input = await screen.findByLabelText(t('field.email'));
+    await screen.findByLabelText(t('field.email'));
     fillAndSubmit('she@example.com', 'longenough1', 'longenough1');
     expect(await screen.findByText(t('msg.checkEmailToConfirm'))).toBeTruthy();
     expect(screen.queryByText(t('msg.signUpFailed'))).toBeNull();
