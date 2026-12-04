@@ -56,7 +56,18 @@ function AccountButton() {
       onClick={() => navigate('/account')}
       // FQ-084 rework: marginLeft auto pushes the button to the top-right of
       // the green header (the header is a plain flex row, no space-between).
-      style={{ width: 44, height: 44, borderRadius: '50%', color: '#fff', flexShrink: 0, marginLeft: 'auto' }}
+      // FQ-084 rework 2: padding 0 — the global button padding squashed the
+      // 44px round icon to 12x22; centered content keeps the icon round.
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: '50%',
+        color: '#fff',
+        flexShrink: 0,
+        marginLeft: 'auto',
+        padding: 0,
+        justifyContent: 'center',
+      }}
     >
       <Icon name="user" size={22} />
     </button>

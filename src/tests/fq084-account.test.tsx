@@ -111,6 +111,19 @@ beforeEach(() => {
   signOutSpy.mockClear();
 });
 
+describe('FQ-084 rework 2: the account button keeps its 44px round shape', () => {
+  it('the AccountButton style has padding 0 and centered content', async () => {
+    renderRoutes();
+    const btn = await screen.findByRole('button', { name: t('btn.account') });
+    expect(btn.style.padding).toBe('0px');
+    expect(btn.style.justifyContent).toBe('center');
+    expect(btn.style.width).toBe('44px');
+    expect(btn.style.height).toBe('44px');
+    expect(btn.style.marginLeft).toBe('auto');
+    expect(btn.style.borderRadius).toBe('50%');
+  });
+});
+
 describe('FQ-084 / FEAT-023: account page', () => {
   it('Home header shows the account button (aria-label btn.account); it navigates to /account', async () => {
     renderRoutes();
