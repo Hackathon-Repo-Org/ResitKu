@@ -88,6 +88,9 @@ export function SaleEdit() {
         setDiscountSen(
           draftFresh && typeof df.discountSen === 'number' ? df.discountSen : r.data.discount_sen,
         );
+        // FQ-077: seed the daily-total input here (async callback) instead of
+        // inside an effect — same value, no set-state-in-effect warning.
+        if (r.data.kind === 'daily_total') setDailyTotalSen(r.data.total_sen);
         setError(false);
       } else setError(true);
     });
@@ -108,13 +111,6 @@ export function SaleEdit() {
 
   // FQ-016/REQ-043: keep typed edits in a draft, but only once the user has
   // CHANGED a field (not merely opened the sale), and always with the version.
-
-  // seed the daily-total input once the sale has loaded
-  useEffect(() => {
-    if (sale && sale.kind === 'daily_total' && dailyTotalSen === null) {
-      setDailyTotalSen(sale.total_sen);
-    }
-  }, [sale, dailyTotalSen]);
 
   useEffect(() => {
     if (!draftKey || !sale) return;

@@ -93,7 +93,7 @@ export async function handler(
   const origin = `https://${headers['host'] ?? 'lambda.internal'}`;
   try {
     await loadSecrets(); // FQ-035: no-op unless SECRET_ID is set
-  } catch (e) {
+  } catch {
     // FQ-069: a secret-load failure must answer as JSON 500 WITH CORS headers,
     // not escape as a bare 502 from the Function URL.
     console.log('read-receipt secret load failed (details suppressed)');
