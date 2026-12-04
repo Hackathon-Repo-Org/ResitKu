@@ -504,6 +504,34 @@ All five items (FQ-081 – FQ-085) are `Fixed` with their tests, on branch `feat
 
 **Branch state:** `feat/account-page`, nothing pushed, no PR, `main` untouched.
 
+### REPORT — enhancement round 2 (TASK-057) — 4 Dec 2026
+
+All six items (FQ-086 – FQ-091) are `Fixed` with their tests, on branch `chore/after-pr3`. No database migration, no new dependency; the only config change is FQ-091(e) (local redirect URLs in `supabase/config.jsonc`).
+
+**Commits (in order):**
+- b0b7608 docs: enhancement round 2 brief (FQ-086–091, FEAT-024–029, TASK-057, CL-023)
+- dd9ed69 FQ-088: `rangeFor(kind, offset, now)` with clamped month arithmetic; S11 ◀/▶ period navigation; keys; 6 dates tests
+- 88f6d1c + 8a5fd75 FQ-086: `topSellers` in RecordsSummary + S11 best-sellers section; 5 unit tests (+ tie-break expectation fix)
+- 958b306 FQ-087: `spendingByCategory` + S11 spending-by-category section; 4 unit tests
+- 586fd28 FQ-089: `src/lib/csv.ts` `recordsToCsv` + `csvFileName`; S11 `btn.exportCsv` (month tab); 8 tests
+- 9828440 FQ-090: `searchReceipts` category/amount/sort; S07 chips + amount inputs + sort select; 7 API tests + 3 screen tests
+- 2f8aba3 FQ-091: S17/S18 forgot+reset password, S01 link, routes, config redirect URLs, production-setup + HANDOVER notes; `TOO_MANY_REQUESTS` code; 7 tests
+- 3010899 + d75e656 + ffe85cd build/type fixes across the round (type exports, parseMoney narrowing, fixture typing, dead `noMatchShown` removed) and docs (§4a Fixed statuses, §5 lines)
+
+**Final verification (Development, all commands run):**
+- `npm test`: **Test Files 40 passed (40) · Tests 249 passed (249)** — 0 failures, 0 unhandled errors
+- `npm run build`: ✓ (tsc -b clean, vite build)
+- `npx oxlint`: **0 warnings, 0 errors** (118 files)
+- `npx supabase test db`: **All tests successful. Files=1, Tests=45. Result: PASS** (no DB change this round)
+
+**Deviations from user_preview.md:** none. All new text through `t()` in BM and EN, keys and wording exactly as §13.3; FQ-091(f) uses placeholders only (no real emails, URLs with keys, or secrets).
+
+**New issues found:** none. (The PM note in the FQ-090 row about the dead `noMatchShown` lines was addressed in ffe85cd.)
+
+**Known limitations:** FQ-091's hosted-SMTP setup is a teammate task (production-setup "Forgot password"); until it is done on the hosted project the reset email only reaches team members (documented). FQ-090's sort runs client-side after the 50-row fetch — the DB-side ORDER BY would need a PostgREST extension and was not required by the row.
+
+**Branch state:** `chore/after-pr3`, nothing pushed, no PR, `main` untouched.
+
 ## 6. Test results` heading; restored. Add reports inside §5 only.
 
 ### REPORT — local Supabase verification round — 2 Dec 2026
