@@ -47,6 +47,12 @@ export const en: Record<string, string> = {
   'btn.logout': 'Log out',
   // Enhancement round 2 (FQ-088, §13.3)
   'btn.prevPeriod': 'Previous period',
+  // FQ-086/087 (§13.3)
+  'label.topSellers': 'Best sellers',
+  'label.soldQty': '{n} pcs',
+  'hint.dailyTotalNotInTopSellers': 'Daily-total sales are not counted in this list.',
+  'label.spendingByCategory': 'Spending by category',
+  'label.noCategory': 'No category',
   'btn.nextPeriod': 'Next period',
   // FQ-084 / FEAT-023 (§13.3)
   'btn.account': 'Account',

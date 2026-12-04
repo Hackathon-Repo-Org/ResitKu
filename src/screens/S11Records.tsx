@@ -116,6 +116,29 @@ export function S11Records() {
 
 
       {error && <ErrorState onRetry={load} />}
+      {/* FQ-086: best sellers — hidden on error (REQ-026) or with no item sales;
+          a daily-total sale in the period shows the hint. */}
+      {summary && !error && summary.topSellers.length > 0 && (
+        <div>
+          <h2 style={{ fontSize: '1rem', margin: '14px 0 4px' }}>{t('label.topSellers')}</h2>
+          <div className="stack">
+            {summary.topSellers.map((ts) => (
+              <div key={ts.name} className="list-item">
+                <div style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {ts.name}
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  {t('label.soldQty', { n: ts.qty })}
+                  <div>{formatMoney(ts.totalSen)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          {summary.items.some((it) => it.type === 'sale' && it.row.kind === 'daily_total') && (
+            <p className="hint">{t('hint.dailyTotalNotInTopSellers')}</p>
+          )}
+        </div>
+      )}
       {summary === null && !error && <p className="hint">…</p>}
 
       {summary && (

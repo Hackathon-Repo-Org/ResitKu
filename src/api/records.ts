@@ -15,6 +15,7 @@ export type RecordsSummary = {
   receiptCount: number;
   noTotalCount: number;
   netSen: number;
+  topSellers: TopSeller[];
   items: Array<
     | { type: 'receipt'; row: ReceiptRow }
     | { type: 'sale'; row: SaleRow }
@@ -112,9 +113,31 @@ export async function getRecordsSummary(range: DateRange): Promise<Result<Record
       receiptCount: receipts.length,
       noTotalCount: receipts.length - withTotal.length,
       netSen: salesSen - expenseSen,
+      topSellers: topSellers(sales),
       items,
     };
   });
+}
+
+// FQ-086 / FEAT-024: best sellers — the period's ITEM sales grouped by the
+// stored item_name (REQ-018 copy, no normalising), quantity and total_sen
+// summed; sorted by quantity desc, then total desc, then name; top 5.
+// Daily-total sales are not counted.
+export type TopSeller = { name: string; qty: number; totalSen: number };
+
+export function topSellers(sales: SaleRow[]): TopSeller[] {
+  const byName = new Map<string, { qty: number; totalSen: number }>();
+  for (const s of sales) {
+    if (s.kind !== 'item' || !s.item_name) continue;
+    const cur = byName.get(s.item_name) ?? { qty: 0, totalSen: 0 };
+    cur.qty += s.quantity ?? 0;
+    cur.totalSen += s.total_sen;
+    byName.set(s.item_name, cur);
+  }
+  return Array.from(byName.entries())
+    .map(([name, v]) => ({ name, ...v }))
+    .sort((a, b) => b.qty - a.qty || b.totalSen - a.totalSen || a.name.localeCompare(b.name))
+    .slice(0, 5);
 }
 
 // FUNC-022: getTodayCounts — by created_at within today MYT (REQ-041, TEST-054).
