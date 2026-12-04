@@ -45,6 +45,15 @@ export const en: Record<string, string> = {
   'btn.privacy': 'Privacy',
   'btn.login': 'Log in',
   'btn.logout': 'Log out',
+  // FQ-084 / FEAT-023 (§13.3)
+  'btn.account': 'Account',
+  'title.account': 'Account',
+  'label.signedInAs': 'Signed in as {email}',
+  'label.demoAccount': 'Demo account (sample data)',
+  // FQ-082
+  'msg.businessNameSaved': 'Business name saved',
+  // FQ-083 (§13.4 AI permission state text)
+  'hint.aiPermission': 'When AI is allowed, the receipt photos you take are sent to ILMU by YTL AI Labs to read the supplier, date and total. You check every field before saving. When it is not allowed, no photo is sent and you type receipts yourself. Do not use AI for receipts that show a full name, phone number, address or bank details.',
   'btn.tryDemo': 'Try demo',
   'btn.agree': 'Agree',
   'btn.decline': "Don't agree",

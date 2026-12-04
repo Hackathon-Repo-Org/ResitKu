@@ -41,7 +41,23 @@
 
 ---
 
-## Current assignment: Development (Ilmu Code), gap round 1 (set 3 Dec 2026, under TASK-037)
+## Current assignment: Development (Ilmu Code), enhancement round 1 (set 4 Dec 2026, TASK-056)
+
+Gap round 1 is merged (PR #1, PR #2; `main` = 147b605). The owner approved five items on 4 Dec (CL-022). Full problem, required fix and test for each: `progress_log.md` §4a FQ-081 – FQ-085; spec: `user_preview.md` FEAT-023, §13.3, §13.4.
+
+**Rules for this round**
+1. Create branch `feat/account-page` from `chore/after-pr2` (it holds the PR #2 review note). Never touch `main`.
+2. Work in this order: **FQ-084** (Account page S16 + `BusinessNameField` + header button; the other items build on it), then **FQ-081**, **FQ-082**, **FQ-083**, **FQ-085**.
+3. One commit per FQ, message starting with its ID, always with `--author="Ilmu Code <ilmucode@users.noreply.github.com>"` (rule 11). Set the row to `Fixed (<commit>)` and add one line per commit in §5. Only review sets `Closed`.
+4. Each fix ships with the test named in its row. Update existing tests that the move breaks; do not delete their other checks.
+5. No database change is needed. If you think one is, log an ISS and stop that item. No new dependencies.
+6. All text through `t()`, both languages, keys and wording exactly as `user_preview.md` §13.3 / §13.4. Look: existing CSS classes and tokens only; do not restyle other screens (a teammate does the design pass).
+7. Continuous mode with PM review as in gap round 1 rule 8: re-read §4a before each FQ and each commit; `Open` / `Rework` items first. Never push, open a PR, merge, rebase, force, reset commits or `git stash`.
+8. **Done means:** FQ-081 – 085 `Fixed`; `npm test`, `npm run build`, `npx oxlint` (0 warnings) and `npx supabase test db` all pass; a `### REPORT — enhancement round 1` in §5 with commits and test output. Then stop and wait.
+
+**Not in this round:** E3 – E10 from the PM list (records extras, CSV export, Find filters, add-to-home-screen, forgot password, repeat last sale), any audit or visual design work, TASK-005 / TASK-052.
+
+## Previous assignment: Development (Ilmu Code), gap round 1 (set 3 Dec 2026, under TASK-037; done 4 Dec, merged as PR #1 and PR #2)
 
 The base is pushed (4e6fb3f). A PM gap audit against `user_preview.md` v1.1 found the items below (full problem and required fix for each: `progress_log.md` §4a; report: §5 "REVIEW — PM gap audit"). **Visual design is out of scope for this round.** Do not change screens' look; change only behaviour, data calls and tests.
 
@@ -553,6 +569,13 @@ Critical path: 001 → 004/005 → 007 → 008 → 010–013 → 014 → 015 →
 - **Instructions:** Do not push risky changes after submission. Open the app daily so the Supabase project is not paused. Reset judge demo data if needed.
 - **Acceptance:** link works on 14 Dec.
 - **Status:** `Blocked`
+
+### TASK-056 · Enhancement round 1: Account page and Privacy fixes
+- **REQ:** 002, 039 · **MOD:** 001, 002, 009, 011 · **FEAT:** 023 (new), 014, 016, 017, 021
+- **Description:** FQ-081 – FQ-085 (CL-022): Account page S16 from a top-right Home button; business name, language and Log out move there from S13; S13 AI card text; business-name hint and toast; set the business name on the resit.
+- **Depends on:** gap round 1 merged · **Priority:** P2 · **Owner:** Development (Ilmu Code)
+- **Acceptance:** the tests in FQ-081 – 085; full local round green; PM browser check of S03 → S16 → Log out, S13 and S12.
+- **Status:** `Done` (4 Dec; FQ-081 – 085 Closed, PM review + browser check)
 
 ### Not scheduled
 - — (AI receipt reading was scheduled on 2 Dec as TASK-047 – 053 after ISS-008 was reversed, CL-017.)

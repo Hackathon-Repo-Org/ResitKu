@@ -17,6 +17,7 @@ export type IconName =
   | 'image'
   | 'calendar'
   | 'store'
+  | 'user'
   | 'info';
 
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
@@ -38,6 +39,12 @@ export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
 }
 
 const paths: Record<IconName, JSX.Element> = {
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" fill="none" strokeWidth="2" />
+    </>
+  ),
   camera: (
     <>
       <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />

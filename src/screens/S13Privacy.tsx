@@ -6,9 +6,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getLatestConsentDate } from '../api/consent';
-import { signOut } from '../api/auth';
 import { resetDemo } from '../api/demo';
-import { getBusinessName, saveBusinessName } from '../api/resit';
 import { getAiConsent, recordAiConsent, aiEnabled } from '../api/ai';
 import { hasOpenDataRequest, requestDataDeletion } from '../api/dataRequests';
 import { t } from '../i18n';
@@ -19,17 +17,11 @@ import { useToast } from '../components/useToast';
 import { Card } from '../components/Card';
 import { Icon } from '../components/Icon';
 import { NoticeMarkdown } from '../components/NoticeMarkdown';
-import { LangSwitch } from '../components/LangSwitch';
 
 export function S13Privacy() {
   const [consentDate, setConsentDate] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [businessName, setBusinessName] = useState('');
-  const [nameBusy, setNameBusy] = useState(false);
-  // FQ-072(f): Save stays disabled until the stored name has loaded — a failed
-  // load followed by Save would wipe the name with an empty input.
-  const [nameLoaded, setNameLoaded] = useState(false);
   const [aiAgreed, setAiAgreed] = useState<boolean | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
@@ -45,13 +37,6 @@ export function S13Privacy() {
     void getLatestConsentDate().then((r) => {
       if (r.ok && r.data) setConsentDate(new Date(r.data).toLocaleDateString('en-GB'));
     });
-    void getBusinessName().then((r) => {
-      if (r.ok) {
-        setBusinessName(r.data ?? '');
-        setNameLoaded(true);
-      }
-      // a failed load keeps Save disabled (retry comes from leaving/returning)
-    });
     void getAiConsent().then((r) => {
       if (r.ok) setAiAgreed(r.data === 'agreed');
     });
@@ -62,13 +47,6 @@ export function S13Privacy() {
       }
     });
   }, []);
-
-  async function saveName() {
-    setNameBusy(true);
-    const r = await saveBusinessName(businessName);
-    setNameBusy(false);
-    showToast(t(r.ok ? 'msg.resitSaved' : 'msg.notSaved'));
-  }
 
   async function doReset() {
     // FQ-072(a): a failed reset must be surfaced (msg.notSaved), never silent.
@@ -113,21 +91,6 @@ export function S13Privacy() {
         </div>
       )}
 
-      <div>
-        <label htmlFor="business-name">{t('field.businessName')}</label>
-        <input
-          id="business-name"
-          value={businessName}
-          maxLength={80}
-          onChange={(e) => setBusinessName(e.target.value)}
-          placeholder={t('field.businessName')}
-        />
-        <p className="hint">{t('label.noBusinessName')}</p>
-        <Button variant="primary" onClick={() => void saveName()} busy={nameBusy} disabled={!nameLoaded}>
-          {t('btn.save')}
-        </Button>
-      </div>
-
       {aiEnabled() && (
         <Card>
           {/* FQ-033: title "Kebenaran AI"; the STATE shows as text, the BUTTON
@@ -136,7 +99,9 @@ export function S13Privacy() {
           <p style={{ margin: '4px 0 8px' }}>
             {aiAgreed === null ? '…' : t(aiAgreed ? 'label.aiStateOn' : 'label.aiStateOff')}
           </p>
-          <p className="hint" style={{ margin: '0 0 10px' }}>{t('msg.aiConsentPrompt')}</p>
+          {/* FQ-083: the photo-time question reads wrong on Privacy; S13 uses
+              the §13.4 state text instead. S14 keeps msg.aiConsentPrompt. */}
+          <p className="hint" style={{ margin: '0 0 10px' }}>{t('hint.aiPermission')}</p>
           <Button
             variant={aiAgreed ? 'outline' : 'primary'}
             disabled={aiAgreed === null || aiBusy}
@@ -160,22 +125,11 @@ export function S13Privacy() {
         </Card>
       )}
 
-      <LangSwitch />
-
       {demo && (
         <Button variant="danger" onClick={() => setConfirmingReset(true)} busy={busy}>
           {t('btn.resetDemo')}
         </Button>
       )}
-
-      <Button
-        onClick={async () => {
-          await signOut();
-          navigate('/login', { replace: true });
-        }}
-      >
-        {t('btn.logout')}
-      </Button>
 
       <Button variant="linklike" onClick={() => navigate('/')}>
         {t('btn.back')}
