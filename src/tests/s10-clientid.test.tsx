@@ -26,7 +26,7 @@ vi.mock('../api/desserts', async (importOriginal) => {
   return {
     ...orig,
     listDesserts: vi.fn(async () => ({ ok: true, data: [] })),
-    saveDessert: (...args: Parameters<typeof orig.saveDessert>) => saveDessertMock(...(args as [])),
+    saveDessert: ((...args: Parameters<typeof orig.saveDessert>) => saveDessertMock(...args)) as typeof orig.saveDessert,
     deleteDessert: vi.fn(async () => ({ ok: true, data: null })),
   };
 });
