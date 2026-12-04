@@ -127,7 +127,6 @@ describe('FQ-092: sign-up (S19)', () => {
     // no error shown; the auth listener routes to /consent
     expect(screen.queryByText(t('msg.signUpFailed'))).toBeNull();
     expect(screen.queryByText(t('msg.checkEmailToConfirm'))).toBeNull();
-    void input;
   });
 
   it('success WITHOUT a session (confirmation on) → msg.checkEmailToConfirm', async () => {
