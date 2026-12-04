@@ -10,12 +10,10 @@ import { Icon } from '../components/Icon';
 import { BusinessNameField } from '../components/BusinessNameField';
 import { LangSwitch } from '../components/LangSwitch';
 import { useApp } from '../AppContext';
-import { useToast } from '../components/useToast';
 
 export function S16Account() {
   const { session, demo } = useApp();
   const navigate = useNavigate();
-  const { ToastEl } = useToast();
 
   const email = session?.user?.email ?? null;
 
@@ -26,7 +24,6 @@ export function S16Account() {
 
   return (
     <div className="stack">
-      {ToastEl}
       <Card>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
           <span className="tile-icon" style={{ width: 40, height: 40, background: 'var(--primary-soft)', color: 'var(--primary)' }}>

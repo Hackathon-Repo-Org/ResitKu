@@ -79,8 +79,9 @@ describe('FQ-085: business name on the resit preview', () => {
     });
     renderS12();
     expect(await screen.findByLabelText(t('field.businessName'))).toBeTruthy();
-    // both the field hint and S12's own hint line show the same text
-    expect(screen.getAllByText(t('label.noBusinessName')).length).toBeGreaterThanOrEqual(2);
+    // FQ-085 rework: label.noBusinessName appears EXACTLY ONCE (only the
+    // compact field's hint — S12's own line shows just number · date)
+    expect(screen.getAllByText(t('label.noBusinessName')).length).toBe(1);
     expect(screen.getByRole('button', { name: t('btn.save') })).toBeTruthy();
   });
 

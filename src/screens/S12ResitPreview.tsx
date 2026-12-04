@@ -91,11 +91,12 @@ export function S12ResitPreview() {
         </div>
       )}
 
+      {/* FQ-085 rework: the business name (or its edit field) is shown by the
+          compact BusinessNameField below — this line only carries number/date,
+          so label.noBusinessName appears ONCE. */}
       {data && (
         <p className="hint" style={{ textAlign: 'center' }}>
-          {data.businessName
-            ? `${data.businessName} · ${data.number} · ${data.date}`
-            : t('label.noBusinessName')}
+          {`${data.number} · ${data.date}`}
         </p>
       )}
 
