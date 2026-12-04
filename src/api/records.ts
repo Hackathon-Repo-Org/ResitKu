@@ -16,6 +16,7 @@ export type RecordsSummary = {
   noTotalCount: number;
   netSen: number;
   topSellers: TopSeller[];
+  byCategory: CategorySpend[];
   items: Array<
     | { type: 'receipt'; row: ReceiptRow }
     | { type: 'sale'; row: SaleRow }
@@ -114,6 +115,7 @@ export async function getRecordsSummary(range: DateRange): Promise<Result<Record
       noTotalCount: receipts.length - withTotal.length,
       netSen: salesSen - expenseSen,
       topSellers: topSellers(sales),
+      byCategory: spendingByCategory(receipts),
       items,
     };
   });
@@ -138,6 +140,34 @@ export function topSellers(sales: SaleRow[]): TopSeller[] {
     .map(([name, v]) => ({ name, ...v }))
     .sort((a, b) => b.qty - a.qty || b.totalSen - a.totalSen || a.name.localeCompare(b.name))
     .slice(0, 5);
+}
+
+// FQ-087 / FEAT-025: spending by category — receipts WITH a total only (the
+// same rule as expenseSen, REQ-007), grouped by category. Order: the three
+// fixed categories then "no category" last; empty groups skipped. The group
+// sums add up exactly to expenseSen (integer sen).
+export const CATEGORY_KEYS = ['bahan_mentah', 'pembungkusan', 'lain_lain'] as const;
+
+export type CategorySpend = { category: string | null; totalSen: number; count: number };
+
+export function spendingByCategory(receipts: ReceiptRow[]): CategorySpend[] {
+  const sums = new Map<string, { totalSen: number; count: number }>();
+  for (const r of receipts) {
+    if (r.total_sen === null) continue; // receipts without a total are excluded
+    const key = r.category ?? '__none__';
+    const cur = sums.get(key) ?? { totalSen: 0, count: 0 };
+    cur.totalSen += r.total_sen;
+    cur.count += 1;
+    sums.set(key, cur);
+  }
+  const out: CategorySpend[] = [];
+  for (const cat of CATEGORY_KEYS) {
+    const v = sums.get(cat);
+    if (v) out.push({ category: cat, ...v });
+  }
+  const none = sums.get('__none__');
+  if (none) out.push({ category: null, ...none });
+  return out;
 }
 
 // FUNC-022: getTodayCounts — by created_at within today MYT (REQ-041, TEST-054).

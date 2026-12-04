@@ -139,6 +139,22 @@ export function S11Records() {
           )}
         </div>
       )}
+      {/* FQ-087: spending by category — hidden when nothing has a total. */}
+      {summary && !error && summary.byCategory.length > 0 && (
+        <div>
+          <h2 style={{ fontSize: '1rem', margin: '14px 0 4px' }}>{t('label.spendingByCategory')}</h2>
+          <div className="stack">
+            {summary.byCategory.map((c) => (
+              <div key={c.category ?? 'none'} className="list-item">
+                <div style={{ flex: 1 }}>
+                  {c.category ? t(`cat.${c.category}`) : t('label.noCategory')}
+                </div>
+                <div>{formatMoney(c.totalSen)}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {summary === null && !error && <p className="hint">…</p>}
 
       {summary && (
