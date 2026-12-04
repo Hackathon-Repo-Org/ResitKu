@@ -93,7 +93,7 @@ describe('FQ-089: the CSV export button on S11', () => {
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByRole('button', { name: t('tab.thisMonth') }));
-    const btn = await screen.findByRole('button', { name: t('btn.exportCsv') });
+    const btn = (await screen.findByRole('button', { name: t('btn.exportCsv') })) as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
   });
 });

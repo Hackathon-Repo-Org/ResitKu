@@ -17,7 +17,6 @@ vi.mock('../lib/supabase', () => ({
 
 import { supabase } from '../lib/supabase';
 import { searchReceipts } from '../api/receipts';
-import type { ReceiptRow } from '../api/receipts';
 
 // a capture-all query builder: every chained call is recorded
 const calls: Array<{ fn: string; args: unknown[] }> = [];
@@ -31,13 +30,13 @@ for (const m of ['select', 'order', 'limit', 'ilike', 'eq', 'is', 'gte', 'lte', 
 const from = supabase.from as unknown as ReturnType<typeof vi.fn>;
 
 let nextRows: ReceiptRow[] = [];
-function receipt(over: Partial<ReceiptRow>): ReceiptRow {
+function receipt(over: Partial<{ id: string; total_sen: number | null; receipt_date: string; created_at: string }>) {
   return {
     id: Math.random().toString(), user_id: 'u1', receipt_date: '2026-12-04',
     supplier_name: null, supplier_norm: '', category: null, total_sen: null,
     tax_sen: null, photo_path: null, thumb_path: null, version: 1,
     created_at: '2026-12-04T00:00:00Z', thumbUrl: null, ...over,
-  } as ReceiptRow;
+  };
 }
 
 beforeEach(() => {
