@@ -114,6 +114,29 @@ In the Amplify app settings → Environment variables:
 5. Run the GATE-B list (TEST-003/004/005/012/013/019/020/028/029/032/049) and
    record each result in `progress_log.md` §6.
 
+## 7. Forgot password (FEAT-029, FQ-091)
+
+Password reset emails reach real users only after these Supabase Auth steps.
+Until then, the app's "Lupa kata laluan?" link will not deliver email and the
+team resets passwords by hand in the Supabase dashboard.
+
+1. **Auth → URL Configuration**: set Site URL to the Amplify URL
+   (`https://<amplify-app>.amplifyapp.com`); in Redirect URLs add
+   `https://<amplify-app>.amplifyapp.com/reset-password`.
+2. **Auth → SMTP**: set up a custom SMTP sender (provider, sender address,
+   SMTP credentials in the Supabase secret store). Supabase's built-in email
+   only sends to project team members and only a few per hour — real users
+   will not get the reset email without this.
+3. **Auth → Rate limits**: raise the emails-per-hour limit to a value suitable
+   for the team (e.g. a few dozen per hour).
+4. **Auth → Email templates → "Reset password"**: optionally replace the
+   subject/body with BM text; keep `{{ .ConfirmationURL }}` in the body.
+5. **Test** with a throwaway account: request a reset from the app, open the
+   email, set a new password, log in with it.
+
+Placeholders only — never put real emails, URLs with keys or secrets in this
+file or the repo.
+
 ## 8. Keep it alive
 
 Supabase free projects pause after ~1 week of inactivity. Open the app daily

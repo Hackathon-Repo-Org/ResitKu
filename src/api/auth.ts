@@ -48,6 +48,37 @@ export async function signOut(): Promise<Result<null>> {
   });
 }
 
+// FQ-091 / FEAT-029: forgot password. The reset link redirects to
+// <origin>/reset-password (S18). resetPasswordForEmail never reveals whether
+// the email has an account — the UI always shows msg.resetLinkSent on success.
+export async function requestPasswordReset(email: string): Promise<Result<null>> {
+  return guard(async () => {
+    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + '/reset-password',
+    });
+    if (error) {
+      // rate limit: status 429 or "rate limit" in the message
+      if (error.status === 429 || /rate limit/i.test(error.message)) {
+        throw new Error('TOO_MANY_REQUESTS: rate limit');
+      }
+      throw new Error(error.message);
+    }
+    void data;
+    return null;
+  });
+}
+
+// FQ-091 / FEAT-029: S18 — set the new password. Supabase delivers the user to
+// /reset-password with a recovery session; updateUser sets the password.
+export async function newPassword(password: string): Promise<Result<null>> {
+  return guard(async () => {
+    const { data, error } = await supabase.auth.updateUser({ password });
+    if (error) throw new Error(error.message);
+    void data;
+    return null;
+  });
+}
+
 export async function getSession(): Promise<Session | null> {
   const { data } = await supabase.auth.getSession();
   return data.session ?? null;
