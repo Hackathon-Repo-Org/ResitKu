@@ -68,12 +68,11 @@ bump the version in a new migration.
    round-trip. (If the team later prefers confirmations on, create the account
    first and confirm it from the dashboard.)
 3. **Anonymous sign-ins: enabled.** Required for the judge demo ("Cuba demo").
-4. **ISS-028 check to record in `progress_log.md`:** after step 3, try turning
-   "Allow new users to sign up" **off**, then run the demo from the deployed app.
-   - If anonymous sign-in still works with sign-ups off → keep sign-ups off
-     (best: no public sign-up, invite-only accounts).
-   - If anonymous sign-in breaks → turn sign-ups back on and note in the log
-     that public sign-up exists but is not exposed in the UI.
+4. **"Allow new users to sign up": ON.** The app now has a public sign-up
+   screen (FEAT-030, FQ-092), so sign-ups must stay **on** — this replaces the
+   earlier ISS-028 advice to keep them off. Anonymous sign-ins (step 3, the
+   judge demo) are unaffected. See §8 "Sign up" for the related redirect URL
+   and the confirm-email recommendation.
 
 ## 4. Create the real user's account (only after GATE-B passes)
 

@@ -59,11 +59,25 @@ export async function signUp(email: string, password: string): Promise<Result<'s
       options: { emailRedirectTo: window.location.origin + '/login' },
     });
     if (error) {
-      // FEAT-030: any auth refusal → the ONE generic message (never reveal
-      // whether the email has an account). Rate limit keeps its own message.
+      // FQ-092 rework: a NETWORK error must reach the guard as NETWORK →
+      // msg.couldNotLoad (not the generic signUpFailed). AuthRetryableFetchError
+      // / status 0 / "fetch" in the message are the network signatures.
+      const msg = error.message ?? '';
+      const isNetwork =
+        error.name === 'AuthRetryableFetchError' ||
+        (error as { status?: number }).status === 0 ||
+        /fetch/i.test(msg);
+      if (isNetwork) {
+        // rethrow as an Error carrying the message so the guard maps it to
+        // NETWORK even when the auth client returns a plain object
+        throw new Error(msg);
+      }
+      // rate limit keeps its own message
       if (error.status === 429 || /rate limit/i.test(error.message)) {
         throw new Error('TOO_MANY_REQUESTS: rate limit');
       }
+      // every other auth refusal → the ONE generic message (never reveal
+      // whether the email has an account)
       throw new Error('VALIDATION: signUpFailed');
     }
     return data.session ? 'session' : 'confirmEmail';

@@ -51,7 +51,7 @@ function renderAt(path: string, session: unknown = null) {
 
 function fillAndSubmit(email: string, pw1: string, pw2: string) {
   fireEvent.change(screen.getByLabelText(t('field.email')), { target: { value: email } });
-  fireEvent.change(screen.getByLabelText(t('field.newPassword')), { target: { value: pw1 } });
+  fireEvent.change(screen.getByLabelText(t('field.password')), { target: { value: pw1 } });
   fireEvent.change(screen.getByLabelText(t('field.confirmPassword')), { target: { value: pw2 } });
   fireEvent.click(screen.getByRole('button', { name: t('btn.signUp') }));
 }
@@ -90,7 +90,7 @@ describe('FQ-092: sign-up (S19)', () => {
     cleanup();
     renderAt('/signup');
     expect(await screen.findByLabelText(t('field.email'))).toBeTruthy();
-    expect(screen.getByLabelText(t('field.newPassword'))).toBeTruthy();
+    expect(screen.getByLabelText(t('field.password'))).toBeTruthy();
     expect(screen.getByLabelText(t('field.confirmPassword'))).toBeTruthy();
     expect(screen.getByRole('button', { name: t('btn.signUp') })).toBeTruthy();
     expect(screen.getByRole('button', { name: t('btn.goLogin') })).toBeTruthy();
@@ -148,6 +148,26 @@ describe('FQ-092: sign-up (S19)', () => {
     fillAndSubmit('existing@example.com', 'longenough1', 'longenough1');
     expect(await screen.findByText(t('msg.signUpFailed'))).toBeTruthy();
     expect(screen.queryByText(t('msg.tooManyRequests'))).toBeNull();
+  });
+
+  it('FQ-092 rework: a network error maps to NETWORK (msg.couldNotLoad path)', async () => {
+    signUpMock.mockResolvedValue({
+      data: null,
+      error: { status: 0, message: 'AuthRetryableFetchError: fetch failed' },
+    });
+    renderAt('/signup');
+    const emailInput = await screen.findByLabelText(t('field.email'));
+    fillAndSubmit('she@example.com', 'longenough1', 'longenough1');
+    // the guard maps the rethrown error to NETWORK -> msg.couldNotLoad
+    expect(await screen.findByText(t('msg.couldNotLoad'))).toBeTruthy();
+    expect(screen.queryByText(t('msg.signUpFailed'))).toBeNull();
+    void emailInput;
+  });
+
+  it('FQ-092 rework: the password field label is field.password', async () => {
+    renderAt('/signup');
+    // field.password label is used for the password input on S19
+    expect(await screen.findByLabelText(t('field.password'))).toBeTruthy();
   });
 
   it('429 → msg.tooManyRequests', async () => {

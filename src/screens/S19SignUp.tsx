@@ -41,7 +41,17 @@ export function S19SignUp() {
     if (!r.ok) {
       // FQ-092: rate limit keeps its own message; every other refusal is the
       // ONE generic message (never reveal whether the email has an account).
-      setError(t(r.error === 'TOO_MANY_REQUESTS' ? 'msg.tooManyRequests' : 'msg.signUpFailed'));
+      // FQ-092 rework: NETWORK -> msg.couldNotLoad (the network signature is
+      // rethrown from signUp and mapped by the guard); the rest as before
+      setError(
+        t(
+          r.error === 'TOO_MANY_REQUESTS'
+            ? 'msg.tooManyRequests'
+            : r.error === 'NETWORK'
+              ? 'msg.couldNotLoad'
+              : 'msg.signUpFailed',
+        ),
+      );
       return;
     }
     if (r.data === 'session') {
@@ -77,7 +87,7 @@ export function S19SignUp() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder={t('placeholder.email')}
           />
-          <label htmlFor="signup-password">{t('field.newPassword')}</label>
+          <label htmlFor="signup-password">{t('field.password')}</label>
           <input
             id="signup-password"
             type="password"
