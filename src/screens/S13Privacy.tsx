@@ -99,7 +99,9 @@ export function S13Privacy() {
           <p style={{ margin: '4px 0 8px' }}>
             {aiAgreed === null ? '…' : t(aiAgreed ? 'label.aiStateOn' : 'label.aiStateOff')}
           </p>
-          <p className="hint" style={{ margin: '0 0 10px' }}>{t('msg.aiConsentPrompt')}</p>
+          {/* FQ-083: the photo-time question reads wrong on Privacy; S13 uses
+              the §13.4 state text instead. S14 keeps msg.aiConsentPrompt. */}
+          <p className="hint" style={{ margin: '0 0 10px' }}>{t('hint.aiPermission')}</p>
           <Button
             variant={aiAgreed ? 'outline' : 'primary'}
             disabled={aiAgreed === null || aiBusy}
