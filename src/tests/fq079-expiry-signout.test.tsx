@@ -6,13 +6,12 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 
 type AuthCb = (event: string, session: unknown) => void;
 const authCallbacks = vi.hoisted(() => [] as AuthCb[]);
 const getConsentStatusMock = vi.hoisted(() => vi.fn(async () => ({ ok: true, data: 'agreed' as const })));
 const getSessionMock = vi.hoisted(() => vi.fn(async () => ({ data: { session: { user: { id: 'u1' } } } })));
-const signOutMock = vi.hoisted(() => vi.fn(async () => ({ ok: true, data: null })));
 
 vi.mock('../lib/supabase', () => ({
   supabase: {
