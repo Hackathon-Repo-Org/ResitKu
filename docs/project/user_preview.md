@@ -178,7 +178,7 @@ No custom backend server, except one Supabase Edge Function for AI receipt readi
 ```mermaid
 flowchart LR
   subgraph Browser[Phone or laptop browser]
-    UI[React screens S01-S15] --> API[src/api/* data functions]
+    UI[React screens S01-S16] --> API[src/api/* data functions]
     UI --> I18N[i18n dictionary]
     API --> UTIL[lib: money, dates, image, saveGuard]
     UI --> DRAFT[(localStorage + IndexedDB drafts)]
@@ -328,6 +328,7 @@ All text/background pairs must keep contrast ≥ 4.5:1 (REQ-052).
 - **S10 My desserts:** list cards with the initial circle, name and price; add button at the top.
 - **S11 Records:** a segmented control (Hari ini / Minggu ini). Three StatCards: Jualan (green), Perbelanjaan (orange), Jualan tolak perbelanjaan (neutral, full width). The no-total line in a `--warning-soft` box with an alert icon. Below that, a list with a small icon per row (receipt vs sale).
 - **S02 / S13 Privacy:** notice text in a card with a shield icon heading; buttons at the bottom.
+- **Home header account button (FEAT-023):** a round user-icon button at the right of the green header on Home only, white icon, 44px target, opens **S16 Account** (cards in the same style as S13). Added 4 Dec, CL-022; the design pass may restyle it.
 - **Demo banner:** a `--warning-soft` strip under the header with an info icon.
 - **Empty and error states:** always use `EmptyState` / an error card with an icon. Never bare text on an empty page.
 
@@ -624,7 +625,7 @@ Wording keys (e.g. `msg.notSaved`) refer to §13.3. Every Save button: disabled 
 - Validation: both required; email format.
 - Wrong details: `msg.loginWrong`, no data shown.
 - Success: if no current consent → S02; else → S03.
-- Session persists (supabase-js default `persistSession: true`). Logout button on S13.
+- Session persists (supabase-js default `persistSession: true`). Logout button on S16 Account (FEAT-023; moved from S13 on 4 Dec, CL-022).
 
 ### FEAT-002 Privacy notice and consent (S02) · MOD-002 · REQ-003, 030
 - Shows notice text §13.4 (version from `app_config.notice_version`).
@@ -693,16 +694,17 @@ Wording keys (e.g. `msg.notSaved`) refer to §13.3. Every Save button: disabled 
 - Third tab `tab.thisMonth` (calendar month MYT), same summary. Build only after ISS-007 is decided.
 
 ### FEAT-014 Privacy page (S13) · MOD-002 · REQ-040
-- Shows notice §13.4, consent date (from the latest `kind='notice'` row), `btn.logout`. Deleting all data: the in-app request in FEAT-022 (replaces the ISS-022 "contact the team" text).
+- Shows notice §13.4, consent date (from the latest `kind='notice'` row), and the AI permission card (FEAT-021) with the text `hint.aiPermission`. Business name, language and `btn.logout` moved to S16 (FEAT-023, CL-022). Deleting all data: the in-app request in FEAT-022 (replaces the ISS-022 "contact the team" text).
 
 ### FEAT-015 Judge demo (S15) · MOD-008 · REQ-031
 - See §8.6. Banner `banner.demo` on every screen. Reset button `btn.resetDemo` with confirm. No path from demo to real data.
 
 ### FEAT-016 Language switch · MOD-009 · REQ-039 · P3
-- Toggle BM/EN on S03/S13, saved in localStorage. Default `ms` (provisional, ISS-003). The dictionary itself is P1.
+- Toggle BM/EN on S03/S16, saved in localStorage. Default `ms` (provisional, ISS-003). The dictionary itself is P1.
 
 ### FEAT-017 Sales resit (S12) · MOD-011 · REQ-038 · P3
 - Only if ISS-006 approves. Number format `R-0001` per user (ISS-016). Shows business name, date, number, item, total, `footer.notEinvoice`. Share (Web Share API) or download PNG. No public link.
+- She can set or edit the business name on S12 itself; saving re-renders the image and keeps the same number (FQ-085, CL-022).
 
 ### FEAT-018 AI suggestions (S14) · MOD-012 · REQ-032, 056, 057 · P1
 - Flow: S04 photo → Teruskan → if AI consent is `agreed` → S14 "reading" state (spinner, `msg.aiReading`, `btn.cancel` → manual) → S05 with suggestions. If AI consent is `none` → the S14 consent prompt first. If `declined`/withdrawn → straight to S05 (manual).
@@ -731,6 +733,14 @@ Wording keys (e.g. `msg.notSaved`) refer to §13.3. Every Save button: disabled 
 - After sending: `msg.requestSent` ("Permintaan dihantar. Pasukan akan padam data anda dalam masa 7 hari."). If an open request exists, show its date instead of the button.
 - The team handles it manually in the Supabase dashboard (delete the auth user; cascade removes rows; delete the `receipt-photos/{uid}/` folder), then sets `status='done'`. Steps go in `app/docs/production-setup.md`.
 - Not available in demo mode.
+
+---
+
+### FEAT-023 Account page (S16) · MOD-001, MOD-009 · REQ-002, 039 (added 4 Dec, CL-022)
+- Opened from a round account button (user icon, `btn.account`) at the right of the Home header. Only Home shows it.
+- Shows, top to bottom: `label.signedInAs` with her email (demo: `label.demoAccount`); business name with Save (used on the sales resit, FEAT-017); the BM/EN switch (FEAT-016); `btn.logout`.
+- Business name: the hint `label.noBusinessName` shows only when no name is saved; Save shows `msg.businessNameSaved` or `msg.notSaved`.
+- Log out: same as before (signOut clears her drafts, FQ-064) → S01.
 
 ---
 
@@ -847,6 +857,11 @@ All `api/*` functions return `{ ok: true, data }` or `{ ok: false, error: ErrorC
 | btn.snapReceipt | Ambil Gambar Resit | Snap Receipt |
 | btn.findReceipt / btn.sell / btn.records / btn.privacy | Cari resit / Jual / Rekod / Privasi | Find receipt / Sell / Records / Privacy |
 | btn.login / btn.logout | Log masuk / Log keluar | Log in / Log out |
+| btn.account / title.account | Akaun | Account |
+| label.signedInAs | Log masuk sebagai {email} | Signed in as {email} |
+| label.demoAccount | Akaun demo (data contoh) | Demo account (sample data) |
+| msg.businessNameSaved | Nama perniagaan disimpan | Business name saved |
+| hint.aiPermission | see §13.4 "AI permission state text" | see §13.4 |
 | btn.tryDemo | Cuba demo | Try demo |
 | btn.agree / btn.decline | Setuju / Tidak setuju | Agree / Don't agree |
 | btn.save / btn.back / btn.edit / btn.delete / btn.add / btn.cancel | Simpan / Kembali / Edit / Padam / Tambah / Batal | Save / Back / Edit / Delete / Add / Cancel |
@@ -989,6 +1004,11 @@ By tapping **Agree**, you agree that your data is stored and processed as descri
 #### AI permission prompt (S14, `msg.aiConsentPrompt`)
 - **BM:** "**Ekstrak resit dengan AI?** Gambar resit ini akan dihantar kepada ILMU oleh YTL AI Labs untuk mengekstrak pembekal, tarikh dan jumlah. Anda akan semak dulu sebelum simpan. Tiada gambar dihantar jika anda pilih Tidak. **Jangan ekstrak resit yang menunjukkan nama penuh, nombor telefon, alamat atau butiran bank.** Anda boleh ubah pilihan ini di Privasi." Buttons: **Ya, benarkan** / **Tidak, isi sendiri**.
 - **EN:** "**Extract this receipt with AI?** This receipt photo will be sent to ILMU by YTL AI Labs to extract the supplier, date and total. You check everything before saving. No photo is sent if you choose No. **Do not extract receipts that show a full name, phone number, address or bank details.** You can change this in Privacy." Buttons: **Yes, allow** / **No, I'll type it**.
+
+#### AI permission state text (S13, `hint.aiPermission`, added 4 Dec, CL-022)
+- **BM:** "Jika AI dibenarkan, gambar resit yang anda ambil dihantar kepada ILMU oleh YTL AI Labs untuk membaca pembekal, tarikh dan jumlah. Anda semak setiap butiran sebelum simpan. Jika tidak dibenarkan, tiada gambar dihantar dan anda isi resit sendiri. **Jangan guna AI untuk resit yang menunjukkan nama penuh, nombor telefon, alamat atau butiran bank.**"
+- **EN:** "When AI is allowed, the receipt photos you take are sent to ILMU by YTL AI Labs to read the supplier, date and total. You check every field before saving. When it is not allowed, no photo is sent and you type receipts yourself. **Do not use AI for receipts that show a full name, phone number, address or bank details.**"
+- This is not the notice; changing it does not raise `notice_version`. S14 keeps `msg.aiConsentPrompt`.
 
 #### Rules
 - The notice must not claim "only your account can see your records" until TEST-032 passes on the production project (it passed locally on 2 Dec).
@@ -1137,17 +1157,17 @@ TEST-001…048 = original TC-001…048 (same numbers). TEST-049+ are new. Run re
 | REQ | REQ-001 – REQ-058 | REQ-059 | 001–043 functional, 044–057 non-functional |
 | ISS | ISS-001 – ISS-045 | ISS-046 | Full list in `progress_log.md` |
 | MOD | MOD-001 – MOD-012 | MOD-013 | |
-| FEAT | FEAT-001 – FEAT-022 | FEAT-023 | |
+| FEAT | FEAT-001 – FEAT-023 | FEAT-024 | |
 | FUNC | FUNC-001 – FUNC-037 | FUNC-038 | |
-| TASK | TASK-001 – TASK-055 | TASK-056 | In `working_list.md` |
+| TASK | TASK-001 – TASK-056 | TASK-057 | In `working_list.md` |
 | TEST | TEST-001 – TEST-064 | TEST-065 | 001–048 = original TC-001–048 |
-| FQ | FQ-001 – FQ-080 | FQ-081 | Fix-queue items, in `progress_log.md` §4a |
-| CL | CL-001 – CL-021 | CL-022 | Change log, `progress_log.md` §9 |
+| FQ | FQ-001 – FQ-085 | FQ-086 | Fix-queue items, in `progress_log.md` §4a |
+| CL | CL-001 – CL-022 | CL-023 | Change log, `progress_log.md` §9 |
 | OBJ | OBJ-1 – OBJ-6 | OBJ-7 | |
 | GATE | GATE-A – GATE-C | GATE-D | |
 | DF | DF-1 – DF-7 | DF-8 | |
 
-Kept from the original (do not renumber): UC-001–015, BR-01–30, S01–S15, M1–M12, TC-001–048.
+Kept from the original (do not renumber): UC-001–015, BR-01–30, S01–S15, M1–M12, TC-001–048. S16 (Account) added 4 Dec, CL-022.
 
 **Rules:** IDs are never reused or renumbered. A dropped item keeps its ID with status "Dropped". New IDs are requested through `progress_log.md` (Change requests) and take the next free number above.
 
