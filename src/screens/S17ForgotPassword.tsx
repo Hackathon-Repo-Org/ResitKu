@@ -49,7 +49,7 @@ export function S17ForgotPassword() {
           // FEAT-029: the same message for every email on success
           <p className="hint" role="status">{t('msg.resetLinkSent')}</p>
         ) : (
-          <>
+          <div className="stack">
             <p className="hint">{t('hint.forgotPassword')}</p>
             <label htmlFor="forgot-email">{t('field.email')}</label>
             <input
@@ -63,7 +63,7 @@ export function S17ForgotPassword() {
             <Button variant="primary" onClick={() => void submit()} busy={busy}>
               {t('btn.sendResetLink')}
             </Button>
-          </>
+          </div>
         )}
       </Card>
       <Button variant="linklike" onClick={() => navigate('/login')}>

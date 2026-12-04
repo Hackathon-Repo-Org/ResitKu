@@ -62,6 +62,27 @@ beforeEach(() => {
   getSessionMock.mockReset();
 });
 
+describe('FQ-093: the login/signup cards use one .stack wrapper', () => {
+  it('S01: the Login button and the inputs share one .stack parent', async () => {
+    renderAt('/login');
+    const loginBtn = await screen.findByRole('button', { name: t('btn.login') });
+    const emailInput = screen.getByLabelText(t('field.email'));
+    // nearest common ancestor: a .stack div inside the card
+    const stack = loginBtn.closest('.stack');
+    expect(stack).toBeTruthy();
+    expect(stack!.contains(emailInput)).toBe(true);
+  });
+
+  it('S19: the signUp button and the inputs share one .stack parent', async () => {
+    renderAt('/signup');
+    const signUpBtn = await screen.findByRole('button', { name: t('btn.signUp') });
+    const emailInput = screen.getByLabelText(t('field.email'));
+    const stack = signUpBtn.closest('.stack');
+    expect(stack).toBeTruthy();
+    expect(stack!.contains(emailInput)).toBe(true);
+  });
+});
+
 describe('FQ-092: sign-up (S19)', () => {
   it('S01 shows btn.goSignUp; /signup renders the S19 form with confirm field', async () => {
     renderAt('/login');

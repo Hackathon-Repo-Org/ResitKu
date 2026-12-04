@@ -84,6 +84,9 @@ export function S01Login() {
       </div>
 
       <Card>
+      {/* FQ-093: one .stack wrapper so the Login button gets the standard
+          var(--space-3) gap below the password box (.card has no child gap). */}
+      <div className="stack">
       <div>
         <label htmlFor="email">{t('field.email')}</label>
         <input
@@ -110,6 +113,7 @@ export function S01Login() {
       </Button>
       {/* FQ-091 / FEAT-029: forgot-password entry point */}
       {forgotLink}
+      </div>
       </Card>
 
       {/* Cuba demo as an outline button below the card (§8.7) */}

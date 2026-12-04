@@ -80,6 +80,7 @@ export function S18NewPassword() {
           </span>
           <h1 className="screen-title" style={{ margin: 0 }}>{t('title.newPassword')}</h1>
         </div>
+        <div className="stack">
         <label htmlFor="new-password">{t('field.newPassword')}</label>
         <input
           id="new-password"
@@ -100,6 +101,7 @@ export function S18NewPassword() {
         <Button variant="primary" onClick={() => void submit()} busy={busy}>
           {t('btn.savePassword')}
         </Button>
+        </div>
       </Card>
     </div>
   );
