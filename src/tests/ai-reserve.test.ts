@@ -6,35 +6,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
+import { mintServiceRoleJwt } from './mint-service-jwt';
 
 const URL = 'http://127.0.0.1:54321';
 const ANON = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'; // local dev default key
-// Supabase's documented LOCAL dev JWT secret (not a secret in production; the
-// local stack always boots with it). A service_role JWT is minted from it.
-const LOCAL_JWT_SECRET = 'super-secret-jwt-token-with-at-least-32-characters-long';
-
-function mintServiceRoleJwt(): string {
-  const b64 = (d: string) => Buffer.from(d).toString('base64url');
-  const header = b64(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-  const payload = b64(
-    JSON.stringify({
-      role: 'service_role',
-      iss: 'supabase-demo',
-      iat: Math.floor(Date.now() / 1000),
-      exp: Math.floor(Date.now() / 1000) + 3600,
-    }),
-  );
-  const sig = Buffer.from(
-    `${header}.${payload}`,
-  ).toString();
-  const crypto = require('node:crypto');
-  const signed = crypto
-    .createHmac('sha256', LOCAL_JWT_SECRET)
-    .update(`${header}.${payload}`)
-    .digest('base64url');
-  void sig;
-  return `${header}.${payload}.${signed}`;
-}
+// FQ-076: the minting helper moved to a shared module (also used by
+// local-stack.test.ts cleanup).
 
 async function stackIsRunning(): Promise<boolean> {
   try {
@@ -59,27 +36,36 @@ maybeDescribe('FQ-049 / TEST-062: race-safe AI reservations (local DB)', () => {
     if (createErr || !created?.user) throw new Error('auth user create failed: ' + createErr?.message);
     const uid = created.user.id;
 
-    const results = await Promise.all(
-      Array.from({ length: 10 }, () =>
-        admin.rpc('ai_reserve_call', { p_user: uid, p_is_anon: true }),
-      ),
-    );
-    const granted = results.filter((r) => r.data).length;
-    const refused = results.filter((r) => r.data === null).length;
-    expect(granted).toBe(5);
-    expect(refused).toBe(5);
-    expect(results.every((r) => !r.error)).toBe(true);
+    // FQ-076: cleanup in try/finally — a failed assertion must not leak the user.
+    try {
+      const results = await Promise.all(
+        Array.from({ length: 10 }, () =>
+          admin.rpc('ai_reserve_call', { p_user: uid, p_is_anon: true }),
+        ),
+      );
+      const granted = results.filter((r) => r.data).length;
+      const refused = results.filter((r) => r.data === null).length;
+      expect(granted).toBe(5);
+      expect(refused).toBe(5);
+      expect(results.every((r) => !r.error)).toBe(true);
 
-    // real-user limit: same user, is_anon=false → daily window, far under 50
-    const { data: one, error: realErr } = await admin.rpc('ai_reserve_call', {
-      p_user: uid,
-      p_is_anon: false,
-    });
-    expect(realErr).toBeNull();
-    expect(one).not.toBeNull();
-
-    // cleanup: remove the reservation rows and the test user
-    await admin.from('ai_usage').delete().eq('user_id', uid);
-    await admin.auth.admin.deleteUser(uid);
+      // real-user limit: same user, is_anon=false → daily window, far under 50
+      const { data: one, error: realErr } = await admin.rpc('ai_reserve_call', {
+        p_user: uid,
+        p_is_anon: false,
+      });
+      expect(realErr).toBeNull();
+      expect(one).not.toBeNull();
+    } finally {
+      // cleanup: remove the reservation rows and the test user (best effort)
+      await admin.from('ai_usage').delete().eq('user_id', uid).then(
+        () => undefined,
+        () => undefined,
+      );
+      await admin.auth.admin.deleteUser(uid).then(
+        () => undefined,
+        () => undefined,
+      );
+    }
   });
 });
