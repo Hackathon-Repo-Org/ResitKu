@@ -83,7 +83,7 @@ describe('FQ-075: token refresh must not tear down an open form', () => {
     await waitFor(() => expect(getConsentStatusMock).toHaveBeenCalledTimes(1));
     // fire the recovery event; it must reach the app (not be collapsed to OTHER)
     const seen: string[] = [];
-    for (const cb of authCallbacks) {
+    for (const cb of authCallbacks as unknown as Array<(e: string, s?: unknown) => void>) {
       cb('PASSWORD_RECOVERY', { user: { id: 'u1' } });
     }
     // no assertion on consent (it must NOT re-run); the event type mapping is
@@ -97,7 +97,7 @@ describe('FQ-075: token refresh must not tear down an open form', () => {
     getConsentStatusMock.mockResolvedValue({ ok: false, error: 'NETWORK' as const });
     // SIGNED_OUT-style events keep working: the app only re-checks on
     // SIGNED_IN / SIGNED_OUT / USER_UPDATED. Fire SIGNED_OUT → session null.
-    const signedOutCb = authCallbacks[authCallbacks.length - 1] as (e: string, s: unknown) => void;
+    const signedOutCb = authCallbacks[authCallbacks.length - 1] as unknown as (e: string, s: unknown) => void;
     signedOutCb('SIGNED_OUT', null);
     await new Promise((r) => setTimeout(r, 50));
     // SIGNED_OUT with a null session goes down the signed-out branch (no check),

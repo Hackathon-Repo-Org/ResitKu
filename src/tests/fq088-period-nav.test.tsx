@@ -67,11 +67,11 @@ describe('FQ-088: S11 period navigation', () => {
         <S11Records />
       </MemoryRouter>,
     );
-    const next = await screen.findByRole('button', { name: t('btn.nextPeriod') });
-    expect(next).toHaveProperty('disabled', true);
+    const next = (await screen.findByRole('button', { name: t('btn.nextPeriod') })) as HTMLButtonElement;
+    expect(next.disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: t('btn.prevPeriod') }));
     await waitFor(() => expect(getRecordsSummaryMock).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole('button', { name: t('btn.nextPeriod') }).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: t('btn.nextPeriod') }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('a tab change resets to the current period', async () => {
@@ -91,6 +91,6 @@ describe('FQ-088: S11 period navigation', () => {
     const today = new Date().toISOString().slice(0, 10);
     expect(arg.end >= today).toBe(true);
     // and ▶ is disabled again
-    expect(screen.getByRole('button', { name: t('btn.nextPeriod') }).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: t('btn.nextPeriod') }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
