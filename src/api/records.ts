@@ -8,6 +8,7 @@ import { guard } from './errors';
 import { todayMYT, mytDayWindow, weekRangeMYT, monthRangeMYT } from '../lib/dates';
 import type { ReceiptRow } from './receipts';
 import type { SaleRow } from './sales';
+export type { ReceiptRow, SaleRow };
 
 export type RecordsSummary = {
   salesSen: number;

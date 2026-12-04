@@ -36,8 +36,10 @@ export function S07Find() {
 
   // FQ-090: parse the amount inputs (same money parsing as the app); invalid
   // text → err.money, no search. min > max → err.amountRange, no search.
-  const minSen = minText.trim() === '' ? undefined : parseMoney(minText).ok ? parseMoney(minText).sen : null;
-  const maxSen = maxText.trim() === '' ? undefined : parseMoney(maxText).ok ? parseMoney(maxText).sen : null;
+  const minParsed = minText.trim() === '' ? undefined : parseMoney(minText);
+  const maxParsed = maxText.trim() === '' ? undefined : parseMoney(maxText);
+  const minSen = minParsed === undefined ? undefined : minParsed.ok ? minParsed.sen : null;
+  const maxSen = maxParsed === undefined ? undefined : maxParsed.ok ? maxParsed.sen : null;
   const amountError =
     (minText.trim() !== '' && minSen === null) || (maxText.trim() !== '' && maxSen === null)
       ? t('err.money')
@@ -49,27 +51,6 @@ export function S07Find() {
     text || date || incompleteOnly ||
     category !== 'all' || minText || maxText || sort !== 'newest',
   );
-
-  const doSearch = useCallback(() => {
-    setRows(null);
-    setError(false);
-    if (amountError) return; // invalid filters → no search
-    void searchReceipts({
-      text: text || undefined,
-      date: date || undefined,
-      incompleteOnly: incompleteOnly || undefined,
-      category: category === 'all' ? undefined : category === 'none' ? null : category,
-      minSen: minText.trim() === '' ? undefined : minSen ?? undefined,
-      maxSen: maxText.trim() === '' ? undefined : maxSen ?? undefined,
-      sort: sort === 'newest' ? undefined : sort,
-      limit: hasQuery ? 50 : 20,
-    }).then((r) => {
-      if (r.ok) {
-        setRows(r.data);
-        setError(false);
-      } else setError(true);
-    });
-  }, [text, date, incompleteOnly, category, minText, maxText, sort, amountError, minSen, maxSen, hasQuery]);
 
   // Any active filter counts as a query; the search runs on state change.
   useEffect(() => {
@@ -94,6 +75,27 @@ export function S07Find() {
     return () => {
       cancelled = true;
     };
+  }, [text, date, incompleteOnly, category, minText, maxText, sort, amountError, minSen, maxSen, hasQuery]);
+
+  // FQ-090: retry after an error re-runs the same search (kept from the
+  // original ErrorState contract).
+  const load = useCallback(() => {
+    setRows(null);
+    setError(false);
+    if (amountError) return; // invalid filters → no search
+    void searchReceipts({
+      text: text || undefined,
+      date: date || undefined,
+      incompleteOnly: incompleteOnly || undefined,
+      category: category === 'all' ? undefined : category === 'none' ? null : category,
+      minSen: minText.trim() === '' ? undefined : minSen ?? undefined,
+      maxSen: maxText.trim() === '' ? undefined : maxSen ?? undefined,
+      sort: sort === 'newest' ? undefined : sort,
+      limit: hasQuery ? 50 : 20,
+    }).then((r) => {
+      if (r.ok) setRows(r.data);
+      else setError(true);
+    });
   }, [text, date, incompleteOnly, category, minText, maxText, sort, amountError, minSen, maxSen, hasQuery]);
 
   const noReceiptsAtAll = rows !== null && rows.length === 0 && !hasQuery && !error;
