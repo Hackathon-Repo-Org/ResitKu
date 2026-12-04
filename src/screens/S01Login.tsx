@@ -1,7 +1,7 @@
 // TASK-014 · S01 Login (FEAT-001, REQ-001, 002) · FUNC-001.
 // Wrong details → msg.loginWrong, no data. Try demo → FEAT-015 (FUNC-023).
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { signIn } from '../api/auth';
 import { loadDraftFields } from '../lib/draft';
 import { startDemo } from '../api/demo';
@@ -16,19 +16,11 @@ export function S01Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
-  // FQ-079: an expiry-marked draft (external SIGNED_OUT) → msg.sessionExpired
-  // on the login screen, so she knows to log in to get her form back (REQ-043).
-  const [sessionExpired, setSessionExpired] = useState(false);
-
-  useEffect(() => {
-    for (const key of ['receipt-new', 'sale-new']) {
-      const df = loadDraftFields(key);
-      if (df && df.reason === 'expiry') {
-        setSessionExpired(true);
-        return;
-      }
-    }
-  }, []);
+  // FQ-079 / FQ-080: the flag is DERIVED during render (localStorage reads are
+  // local and synchronous) — no setState inside an effect.
+  const sessionExpired = ['receipt-new', 'sale-new'].some(
+    (key) => loadDraftFields(key)?.reason === 'expiry',
+  );
 
   async function submit() {
     setError(null);

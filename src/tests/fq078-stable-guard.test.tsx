@@ -4,6 +4,7 @@
 // render count stays small (a handful of renders, not hundreds).
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useEffect } from 'react';
 import { render, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
@@ -60,16 +61,13 @@ vi.mock('../lib/photoStore', () => ({
   clearPendingPhoto: vi.fn(),
 }));
 
-// Render-count probe: a wrapper component that counts mounts/renders of the
-// wrapped element.
-import { useEffect, useRef } from 'react';
-function RenderProbe({ children, counter }: { children: React.ReactNode; counter: { n: number } }) {
-  const first = useRef(true);
+// FQ-080: the render counter is a module-level array pushed inside an effect
+// (no render-phase mutation, no refs needed).
+const renderCounts: number[] = [];
+function RenderProbe({ children }: { children: React.ReactNode }) {
   useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    counter.n += 1;
+    renderCounts.push(1);
   });
-  counter.n += 1;
   return <>{children}</>;
 }
 
@@ -78,14 +76,15 @@ import { S09QuickSale } from '../screens/S09QuickSale';
 import { S10Desserts } from '../screens/S10Desserts';
 import { SaleEdit } from '../screens/SaleEdit';
 
-function renderAt(path: string, counter: { n: number }) {
+function renderAt(path: string) {
+  renderCounts.length = 0;
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/receipt/new/details" element={<RenderProbe counter={counter}><S05ReceiptDetails /></RenderProbe>} />
-        <Route path="/sell" element={<RenderProbe counter={counter}><S09QuickSale /></RenderProbe>} />
-        <Route path="/desserts" element={<RenderProbe counter={counter}><S10Desserts /></RenderProbe>} />
-        <Route path="/sales/:id" element={<RenderProbe counter={counter}><SaleEdit /></RenderProbe>} />
+        <Route path="/receipt/new/details" element={<RenderProbe><S05ReceiptDetails /></RenderProbe>} />
+        <Route path="/sell" element={<RenderProbe><S09QuickSale /></RenderProbe>} />
+        <Route path="/desserts" element={<RenderProbe><S10Desserts /></RenderProbe>} />
+        <Route path="/sales/:id" element={<RenderProbe><SaleEdit /></RenderProbe>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -105,10 +104,9 @@ describe('FQ-078: form screens do not loop on setHeaderGuard', () => {
   ] as const) {
     it(`${label}: no "Maximum update depth" and a small render count`, async () => {
       const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      const counter = { n: 0 };
-      renderAt(path, counter);
+      renderAt(path);
       // let several effect cycles run — a loop would keep rendering
-      await waitFor(() => expect(counter.n).toBeGreaterThan(0));
+      await waitFor(() => expect(renderCounts.length).toBeGreaterThan(0));
       await new Promise((r) => setTimeout(r, 150));
       await new Promise((r) => setTimeout(r, 150));
 
@@ -116,7 +114,7 @@ describe('FQ-078: form screens do not loop on setHeaderGuard', () => {
         String(c[0] ?? '').includes('Maximum update depth'),
       );
       expect(loopMsgs).toEqual([]); // no re-render loop
-      expect(counter.n).toBeLessThan(5); // a handful, not hundreds
+      expect(renderCounts.length).toBeLessThan(5); // a handful, not hundreds
       errSpy.mockRestore();
     });
   }

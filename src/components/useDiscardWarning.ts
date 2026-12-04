@@ -7,14 +7,18 @@
 // re-render loop (PM check 4 Dec: continuous errors on /receipt/new/details).
 // dirty/onBack live in refs; the callback identity never changes.
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { t } from '../i18n';
 
 export function useDiscardWarning(dirty: boolean, onBack?: () => void) {
   const dirtyRef = useRef(dirty);
   const onBackRef = useRef(onBack);
-  dirtyRef.current = dirty;
-  onBackRef.current = onBack;
+  // FQ-080: refs are updated in a layout effect, not during render (the render
+  // body must stay pure). useLayoutEffect keeps the ref fresh before any paint.
+  useLayoutEffect(() => {
+    dirtyRef.current = dirty;
+    onBackRef.current = onBack;
+  });
 
   useEffect(() => {
     if (!dirty) return;
