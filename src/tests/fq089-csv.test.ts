@@ -8,7 +8,9 @@ import { recordsToCsv, csvFileName } from '../lib/csv';
 import type { RecordsSummary } from '../api/records';
 import { t } from '../i18n';
 
-function itemSale(name: string, opts: { qty?: number; unit?: number; disc?: number | null; total?: number } = {}) {
+type Item = RecordsSummary['items'][number];
+
+function itemSale(name: string, opts: { qty?: number; unit?: number; disc?: number | null; total?: number } = {}): Item {
   return {
     type: 'sale' as const,
     row: {
@@ -19,7 +21,7 @@ function itemSale(name: string, opts: { qty?: number; unit?: number; disc?: numb
     },
   };
 }
-function dailySale(total: number) {
+function dailySale(total: number): Item {
   return {
     type: 'sale' as const,
     row: {
@@ -29,21 +31,21 @@ function dailySale(total: number) {
     },
   };
 }
-function receipt(name: string | null, category: string | null, total: number | null) {
+function receipt(name: string | null, category: string | null, total: number | null): Item {
   return {
-    type: 'receipt' as const,
+    type: 'receipt',
     row: {
       id: 'receipt-1', user_id: 'u1', receipt_date: '2026-12-03', supplier_name: name,
       supplier_norm: '', category, total_sen: total, tax_sen: null,
       photo_path: 'u1/pic.jpg', thumb_path: 'u1/pic_thumb.jpg', version: 1, created_at: '2026-12-03T10:00:00Z',
     },
-  };
+  } as Item;
 }
-function summary(items: ReturnType<typeof itemSale>[]): RecordsSummary {
+function summary(items: RecordsSummary['items']): RecordsSummary {
   return {
     salesSen: 0, expenseSen: 0, receiptCount: 0, noTotalCount: 0, netSen: 0,
     topSellers: [], byCategory: [], items,
-  } as RecordsSummary;
+  };
 }
 
 describe('FQ-089: recordsToCsv', () => {

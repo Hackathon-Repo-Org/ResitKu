@@ -38,10 +38,11 @@ export function S07Find() {
   // text → err.money, no search. min > max → err.amountRange, no search.
   const minParsed = minText.trim() === '' ? undefined : parseMoney(minText);
   const maxParsed = maxText.trim() === '' ? undefined : parseMoney(maxText);
-  const minSen = minParsed === undefined ? undefined : minParsed.ok ? minParsed.sen : null;
-  const maxSen = maxParsed === undefined ? undefined : maxParsed.ok ? maxParsed.sen : null;
+  // FQ-090: valid → number; invalid text → undefined (err.money shows; no search)
+  const minSen = minParsed !== undefined && minParsed.ok ? minParsed.sen : undefined;
+  const maxSen = maxParsed !== undefined && maxParsed.ok ? maxParsed.sen : undefined;
   const amountError =
-    (minText.trim() !== '' && minSen === null) || (maxText.trim() !== '' && maxSen === null)
+    (minText.trim() !== '' && minSen === undefined) || (maxText.trim() !== '' && maxSen === undefined)
       ? t('err.money')
       : minSen !== undefined && maxSen !== undefined && minSen > maxSen
         ? t('err.amountRange')
@@ -61,8 +62,8 @@ export function S07Find() {
       date: date || undefined,
       incompleteOnly: incompleteOnly || undefined,
       category: category === 'all' ? undefined : category === 'none' ? null : category,
-      minSen: minText.trim() === '' ? undefined : minSen ?? undefined,
-      maxSen: maxText.trim() === '' ? undefined : maxSen ?? undefined,
+      minSen: minText.trim() === '' ? undefined : minSen,
+      maxSen: maxText.trim() === '' ? undefined : maxSen,
       sort: sort === 'newest' ? undefined : sort,
       limit: hasQuery ? 50 : 20,
     }).then((r) => {
@@ -88,8 +89,8 @@ export function S07Find() {
       date: date || undefined,
       incompleteOnly: incompleteOnly || undefined,
       category: category === 'all' ? undefined : category === 'none' ? null : category,
-      minSen: minText.trim() === '' ? undefined : minSen ?? undefined,
-      maxSen: maxText.trim() === '' ? undefined : maxSen ?? undefined,
+      minSen: minText.trim() === '' ? undefined : minSen,
+      maxSen: maxText.trim() === '' ? undefined : maxSen,
       sort: sort === 'newest' ? undefined : sort,
       limit: hasQuery ? 50 : 20,
     }).then((r) => {
