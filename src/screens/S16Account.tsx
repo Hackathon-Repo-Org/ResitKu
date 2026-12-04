@@ -1,0 +1,59 @@
+// FEAT-023 / FQ-084 · S16 Account (§8.7): signed-in-as card, business name
+// (BusinessNameField), BM/EN switch, Log out — moved from S13 (CL-022).
+
+import { useNavigate } from 'react-router-dom';
+import { signOut } from '../api/auth';
+import { t } from '../i18n';
+import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { Icon } from '../components/Icon';
+import { BusinessNameField } from '../components/BusinessNameField';
+import { LangSwitch } from '../components/LangSwitch';
+import { useApp } from '../AppContext';
+import { useToast } from '../components/useToast';
+
+export function S16Account() {
+  const { session, demo } = useApp();
+  const navigate = useNavigate();
+  const { ToastEl, showToast } = useToast();
+
+  const email = session?.user?.email ?? null;
+
+  async function doLogout() {
+    await signOut();
+    navigate('/login', { replace: true });
+  }
+
+  return (
+    <div className="stack">
+      {ToastEl}
+      <Card>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <span className="tile-icon" style={{ width: 40, height: 40, background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+            <Icon name="user" size={22} />
+          </span>
+          <h1 className="screen-title" style={{ margin: 0 }}>{t('title.account')}</h1>
+        </div>
+        {demo ? (
+          <p className="hint">{t('label.demoAccount')}</p>
+        ) : (
+          <p className="hint">{t('label.signedInAs', { email: email ?? '—' })}</p>
+        )}
+      </Card>
+
+      <Card>
+        <BusinessNameField />
+      </Card>
+
+      <LangSwitch />
+
+      <Button variant="danger" onClick={() => void doLogout()}>
+        {t('btn.logout')}
+      </Button>
+
+      <Button variant="linklike" onClick={() => navigate('/')}>
+        {t('btn.back')}
+      </Button>
+    </div>
+  );
+}

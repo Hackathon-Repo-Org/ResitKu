@@ -133,6 +133,7 @@ export function App() {
             <Route path="/desserts" element={<DessertsRoute />} />
             <Route path="/records" element={<RecordsRoute />} />
             <Route path="/privacy" element={<PrivacyRoute />} />
+            <Route path="/account" element={<AccountRoute />} />
             <Route path="/declined" element={<DeclinedRoute />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -215,14 +216,22 @@ function RequireConsent({ children }: { children: JSX.Element }) {
   return children;
 }
 
-function HomeRoute() {
+export function HomeRoute() {
   // FQ-079: after login she lands here; an expiry draft sends her straight to
   // its form instead of parking her data on Home (REQ-043).
   const dest = expiryDraftRoute();
   if (dest) return <Navigate to={dest} replace />;
   return (
-    <Shell title={t('title.login')}>
+    <Shell title={t('title.login')} showAccount>
       <RequireConsent>{<S03Slot />}</RequireConsent>
+    </Shell>
+  );
+}
+// FEAT-023 / FQ-084: S16 Account.
+export function AccountRoute() {
+  return (
+    <Shell title={t('title.account')} back="/">
+      <RequireConsent>{<AccountSlot />}</RequireConsent>
     </Shell>
   );
 }
@@ -261,7 +270,7 @@ function ReceiptViewRoute() {
     </Shell>
   );
 }
-function FindRoute() {
+export function FindRoute() {
   return (
     <Shell title={t('title.find')} back="/">
       <RequireConsent>{<S07Slot />}</RequireConsent>
@@ -303,7 +312,7 @@ function RecordsRoute() {
     </Shell>
   );
 }
-function PrivacyRoute() {
+export function PrivacyRoute() {
   return (
     <Shell title={t('title.privacy')} back="/">{<S13Slot />}</Shell>
   );
@@ -311,7 +320,7 @@ function PrivacyRoute() {
 
 // Shell: sticky AppHeader (brand on Home, back+title elsewhere — TASK-046 §8.7),
 // demo banner under the header. Every screen keeps its way back to Home.
-function Shell({ children, title, back }: { children: JSX.Element; title?: string; back?: string }) {
+function Shell({ children, title, back, showAccount }: { children: JSX.Element; title?: string; back?: string; showAccount?: boolean }) {
   const { demo, session, headerGuard } = useApp();
   return (
     <div className="app-shell">
@@ -320,6 +329,7 @@ function Shell({ children, title, back }: { children: JSX.Element; title?: strin
           title={title ?? t('title.login')}
           back={back}
           onBack={headerGuard ?? undefined}
+          showAccount={showAccount}
         />
       )}
       {demo && session && <DemoBanner />}
@@ -345,6 +355,7 @@ import { S13Privacy } from './screens/S13Privacy';
 import { S15Declined } from './screens/S15Declined';
 import { SaleEdit } from './screens/SaleEdit';
 import { S12ResitPreview } from './screens/S12ResitPreview';
+import { S16Account } from './screens/S16Account';
 
 const S01Slot = () => <S01Login />;
 const S02Slot = () => <S02Consent />;
@@ -362,3 +373,4 @@ const S13Slot = () => <S13Privacy />;
 const DeclinedSlot = () => <S15Declined />;
 const SaleEditSlot = () => <SaleEdit />;
 const ResitSlot = () => <S12ResitPreview />;
+const AccountSlot = () => <S16Account />;

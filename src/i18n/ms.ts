@@ -46,6 +46,15 @@ export const ms: Record<string, string> = {
   'btn.privacy': 'Privasi',
   'btn.login': 'Log masuk',
   'btn.logout': 'Log keluar',
+  // FQ-084 / FEAT-023 (§13.3)
+  'btn.account': 'Akaun',
+  'title.account': 'Akaun',
+  'label.signedInAs': 'Log masuk sebagai {email}',
+  'label.demoAccount': 'Akaun demo (data contoh)',
+  // FQ-082
+  'msg.businessNameSaved': 'Nama perniagaan disimpan',
+  // FQ-083 (§13.4 AI permission state text)
+  'hint.aiPermission': 'Jika AI dibenarkan, gambar resit yang anda ambil dihantar kepada ILMU oleh YTL AI Labs untuk membaca pembekal, tarikh dan jumlah. Anda semak setiap butiran sebelum simpan. Jika tidak dibenarkan, tiada gambar dihantar dan anda isi resit sendiri. Jangan guna AI untuk resit yang menunjukkan nama penuh, nombor telefon, alamat atau butiran bank.',
   'btn.tryDemo': 'Cuba demo',
   'btn.agree': 'Setuju',
   'btn.decline': 'Tidak setuju',
