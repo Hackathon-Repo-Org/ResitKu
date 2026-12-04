@@ -22,6 +22,26 @@ vi.mock('../api/resit', () => ({
 }));
 
 import { BusinessNameField } from '../components/BusinessNameField';
+import { useToast } from '../components/useToast';
+
+// capture the toasts shown via useToast (shared component state)
+let lastToast: string | null = null;
+vi.mock('../components/useToast', async (importOriginal) => {
+  const orig = await importOriginal<typeof import('../components/useToast')>();
+  return {
+    ...orig,
+    useToast: () => {
+      const real = orig.useToast();
+      return {
+        ...real,
+        showToast: (msg: string) => {
+          lastToast = msg;
+          real.showToast(msg);
+        },
+      };
+    },
+  };
+});
 import { t } from '../i18n';
 
 function renderField() {
@@ -35,6 +55,24 @@ function renderField() {
 beforeEach(() => {
   cleanup();
   saveBusinessName.mockReset();
+});
+
+describe('FQ-082: the business-name save toast', () => {
+  it('success → msg.businessNameSaved; failure → msg.notSaved', async () => {
+    getBusinessName.mockResolvedValue({ ok: true, data: null });
+    renderField();
+    const input = await screen.findByLabelText(t('field.businessName'));
+    fireEvent.change(input, { target: { value: 'Kedai Toast' } });
+
+    saveBusinessName.mockResolvedValue({ ok: true, data: null });
+    fireEvent.click(screen.getByRole('button', { name: t('btn.save') }));
+    await waitFor(() => expect(lastToast).toBe(t('msg.businessNameSaved')));
+
+    saveBusinessName.mockResolvedValue({ ok: false, error: 'NETWORK' as const });
+    fireEvent.click(screen.getByRole('button', { name: t('btn.save') }));
+    await waitFor(() => expect(lastToast).toBe(t('msg.notSaved')));
+    expect(lastToast).not.toBe(t('msg.resitSaved'));
+  });
 });
 
 describe('FQ-081: the business-name hint tracks the SAVED name', () => {

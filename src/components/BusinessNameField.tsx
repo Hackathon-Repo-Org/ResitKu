@@ -7,8 +7,10 @@ import { useEffect, useState } from 'react';
 import { getBusinessName, saveBusinessName } from '../api/resit';
 import { t } from '../i18n';
 import { Button } from './Button';
+import { useToast } from './useToast';
 
 export function BusinessNameField({ onSaved }: { onSaved?: (name: string | null) => void }) {
+  const { showToast, ToastEl } = useToast();
   const [businessName, setBusinessName] = useState('');
   // the last SAVED (loaded or successfully written) value — drives the hint
   const [savedName, setSavedName] = useState<string | null>(null);
@@ -35,12 +37,16 @@ export function BusinessNameField({ onSaved }: { onSaved?: (name: string | null)
       // FQ-082: business-name save has its own message (not msg.resitSaved).
       setSavedName(businessName.trim().length > 0 ? businessName.trim() : null);
       onSaved?.(businessName.trim().length > 0 ? businessName.trim() : null);
+      showToast(t('msg.businessNameSaved'));
+    } else {
+      showToast(t('msg.notSaved'));
     }
     return r;
   }
 
   return (
     <div>
+      {ToastEl}
       <label htmlFor="business-name">{t('field.businessName')}</label>
       <input
         id="business-name"
