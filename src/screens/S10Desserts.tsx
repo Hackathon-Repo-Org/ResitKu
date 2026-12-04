@@ -60,7 +60,6 @@ export function S10Desserts() {
     listDesserts().then((r) => {
       if (cancelled) return;
       if (r.ok) {
-      setNewDessertId(newId());
         setRows(r.data);
         setError(false);
       } else setError(true);
@@ -97,7 +96,11 @@ export function S10Desserts() {
   }
 
   function startAdd() {
+    // FQ-072(e) rework 2: the "new" form uses a sentinel editing row with an
+    // EMPTY id (truthy `editing`, falsy `editing.id`). A fresh client id is
+    // created here and reused across retries of THIS form.
     setEditing({ id: '', name: '', price_sen: 0 } as unknown as DessertRow);
+    setNewDessertId(newId());
     setName('');
     setPriceSen(null);
     setFieldError(null);
@@ -117,8 +120,11 @@ export function S10Desserts() {
     }
     setBusy(true);
     const r = await saveDessert({
+      // FQ-072(e) rework 2: clientId only when CREATING (editing.id is '' for a
+      // new dessert — truthy editing would otherwise send no clientId and the
+      // upsert would refuse with VALIDATION, shown as err.dessertExists).
       id: editing && editing.id ? editing.id : undefined,
-      clientId: editing ? undefined : newDessertId,
+      clientId: editing && editing.id ? undefined : newDessertId,
       name: name.trim(),
       priceSen,
     });
@@ -135,6 +141,8 @@ export function S10Desserts() {
       );
       return;
     }
+    // FQ-072(e) rework 2: a fresh client id for the NEXT new-dessert form.
+    setNewDessertId(newId());
     setEditing(null);
     clearDraft(DRAFT_KEY);
     void load();
