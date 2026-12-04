@@ -82,11 +82,26 @@ describe('FQ-081: the business-name hint tracks the SAVED name', () => {
     expect(screen.queryByText(t('label.noBusinessName'))).toBeNull();
   });
 
-  it('no saved name → the hint shows', async () => {
+  it('no saved name → the hint shows (after the load completes)', async () => {
     getBusinessName.mockResolvedValue({ ok: true, data: null });
     renderField();
     await waitFor(() => expect(screen.queryByLabelText(t('field.businessName'))).toBeTruthy());
     expect(screen.getByText(t('label.noBusinessName'))).toBeTruthy();
+  });
+
+  it('FQ-081 rework: while loading (and after a failed load) the hint does NOT show', async () => {
+    // loading: the promise never resolves
+    getBusinessName.mockImplementation(() => new Promise(() => undefined));
+    renderField();
+    await waitFor(() => expect(screen.queryByLabelText(t('field.businessName'))).toBeTruthy());
+    expect(screen.queryByText(t('label.noBusinessName'))).toBeNull();
+    cleanup();
+
+    // failed load: stays hidden (no name known, Save stays disabled)
+    getBusinessName.mockResolvedValue({ ok: false, error: 'NETWORK' as const });
+    renderField();
+    await waitFor(() => expect(screen.queryByLabelText(t('field.businessName'))).toBeTruthy());
+    expect(screen.queryByText(t('label.noBusinessName'))).toBeNull();
   });
 
   it('saving a non-empty name hides the hint; clearing it brings the hint back', async () => {

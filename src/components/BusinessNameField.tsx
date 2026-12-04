@@ -76,7 +76,7 @@ export function BusinessNameField({
               onChange={(e) => setBusinessName(e.target.value)}
               placeholder={t('field.businessName')}
             />
-            {savedName === null && <p className="hint">{t('label.noBusinessName')}</p>}
+            {nameLoaded && savedName === null && <p className="hint">{t('label.noBusinessName')}</p>}
             <Button
               variant="primary"
               onClick={() => void saveName().then((r) => {
@@ -104,8 +104,9 @@ export function BusinessNameField({
         onChange={(e) => setBusinessName(e.target.value)}
         placeholder={t('field.businessName')}
       />
-      {/* FQ-081: hint only when no name is SAVED */}
-      {savedName === null && <p className="hint">{t('label.noBusinessName')}</p>}
+      {/* FQ-081 rework: hint only when the name has LOADED and no name is
+          SAVED — it must not show while loading or after a failed load. */}
+      {nameLoaded && savedName === null && <p className="hint">{t('label.noBusinessName')}</p>}
       <Button variant="primary" onClick={() => void saveName()} busy={nameBusy} disabled={!nameLoaded}>
         {t('btn.save')}
       </Button>
