@@ -195,7 +195,27 @@ export async function searchReceipts(params: {
   sort?: 'newest' | 'totalHigh' | 'totalLow';
 }): Promise<Result<(ReceiptRow & { thumbUrl: string | null })[]>> {
   return guard(async () => {
-    let query = supabase.from('receipts').select('*').order('receipt_date', { ascending: false }).order('created_at', { ascending: false }).limit(params.limit ?? 50);
+    // FQ-090 rework: the sort happens IN THE QUERY, before .limit — sorting the
+    // newest 50 rows in the browser missed older big receipts. totalHigh /
+    // totalLow order by total_sen with nulls LAST (nullsFirst: false), then the
+    // newest first; 'newest' keeps the plain date/created_at order.
+    let query = supabase.from('receipts').select('*');
+    if (params.sort === 'totalHigh') {
+      query = query
+        .order('total_sen', { ascending: false, nullsFirst: false })
+        .order('receipt_date', { ascending: false })
+        .order('created_at', { ascending: false });
+    } else if (params.sort === 'totalLow') {
+      query = query
+        .order('total_sen', { ascending: true, nullsFirst: false })
+        .order('receipt_date', { ascending: false })
+        .order('created_at', { ascending: false });
+    } else {
+      query = query
+        .order('receipt_date', { ascending: false })
+        .order('created_at', { ascending: false });
+    }
+    query = query.limit(params.limit ?? 50);
     if (params.text && params.text.trim()) {
       query = query.ilike('supplier_norm', `%${escapeLike(normalizeSupplier(params.text))}%`);
     }
@@ -228,20 +248,7 @@ export async function searchReceipts(params: {
         if (p && s.signedUrl) urlByPath.set(p, s.signedUrl);
       }
     }
-    // FQ-090: sort. newest = the base order (date desc, created_at desc).
-    // totalHigh / totalLow sort by total_sen with nulls LAST, then newest.
-    const sort = params.sort ?? 'newest';
-    const baseNewest = (a: ReceiptRow, b: ReceiptRow) =>
-      a.receipt_date < b.receipt_date ? 1 : a.receipt_date > b.receipt_date ? -1
-        : a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0;
-    if (sort !== 'newest') {
-      rows.sort((a, b) => {
-        if (a.total_sen === null && b.total_sen === null) return baseNewest(a, b);
-        if (a.total_sen === null) return 1; // nulls last
-        if (b.total_sen === null) return -1;
-        return sort === 'totalHigh' ? b.total_sen - a.total_sen : a.total_sen - b.total_sen || baseNewest(a, b);
-      });
-    }
+    // FQ-090 rework: no client-side sort — the query orders before .limit.
     return rows.map((r) => ({ ...r, thumbUrl: r.thumb_path ? urlByPath.get(r.thumb_path) ?? null : null }));
   });
 }

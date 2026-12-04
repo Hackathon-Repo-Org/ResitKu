@@ -84,37 +84,44 @@ describe('FQ-090: searchReceipts filters (query builder)', () => {
   });
 });
 
-describe('FQ-090: searchReceipts sort (nulls last)', () => {
-  it('totalHigh sorts by total desc with nulls last, then newest', async () => {
-    nextRows = [
-      receipt({ id: 'a', total_sen: 100, receipt_date: '2026-12-01' }),
-      receipt({ id: 'b', total_sen: null, receipt_date: '2026-12-04' }),
-      receipt({ id: 'c', total_sen: 500, receipt_date: '2026-12-02' }),
-    ];
-    const r = await searchReceipts({ sort: 'totalHigh' });
-    expect(r.ok).toBe(true);
-    if (r.ok) expect(r.data.map((x) => x.id)).toEqual(['c', 'a', 'b']);
+describe('FQ-090 rework: the sort happens in the query', () => {
+  it('totalHigh orders total_sen desc with nullsFirst false, then date/created_at desc', async () => {
+    nextRows = [];
+    await searchReceipts({ sort: 'totalHigh' });
+    // the .order calls are made BEFORE .limit
+    const orders = calls.filter((c) => c.fn === 'order').map((c) => c.args[0]);
+    expect(orders).toEqual(['total_sen', 'receipt_date', 'created_at']);
+    expect(hadCall('order', (a) => a[0] === 'total_sen' && (a[1] as { ascending: boolean }).ascending === false && (a[1] as { nullsFirst: boolean }).nullsFirst === false)).toBe(true);
+    expect(hadCall('order', (a) => a[0] === 'receipt_date' && (a[1] as { ascending: boolean }).ascending === false)).toBe(true);
+    // .limit comes after the .order calls
+    const orderIdx = calls.findIndex((c) => c.fn === 'order');
+    const limitIdx = calls.findIndex((c) => c.fn === 'limit');
+    expect(limitIdx).toBeGreaterThan(orderIdx);
   });
 
-  it('totalLow sorts by total asc with nulls last', async () => {
-    nextRows = [
-      receipt({ id: 'b', total_sen: null, receipt_date: '2026-12-04' }),
-      receipt({ id: 'a', total_sen: 100, receipt_date: '2026-12-01' }),
-      receipt({ id: 'c', total_sen: 500, receipt_date: '2026-12-02' }),
-    ];
-    const r = await searchReceipts({ sort: 'totalLow' });
-    expect(r.ok).toBe(true);
-    if (r.ok) expect(r.data.map((x) => x.id)).toEqual(['a', 'c', 'b']);
+  it('totalLow orders total_sen asc with nullsFirst false', async () => {
+    nextRows = [];
+    await searchReceipts({ sort: 'totalLow' });
+    expect(hadCall('order', (a) => a[0] === 'total_sen' && (a[1] as { ascending: boolean }).ascending === true && (a[1] as { nullsFirst: boolean }).nullsFirst === false)).toBe(true);
   });
 
-  it('newest (default) applies no client-side re-sort (the DB orders by date)', async () => {
-    nextRows = [
-      receipt({ id: 'a', receipt_date: '2026-12-01' }),
-      receipt({ id: 'b', receipt_date: '2026-12-04' }),
-    ];
-    const r = await searchReceipts({});
-    expect(r.ok).toBe(true);
-    // no sort param → rows pass through in the DB's order (mock returns as-is)
-    if (r.ok) expect(r.data.map((x) => x.id)).toEqual(['a', 'b']);
+  it('newest (default) keeps the plain date order without a total_sen order', async () => {
+    nextRows = [];
+    await searchReceipts({});
+    const orders = calls.filter((c) => c.fn === 'order').map((c) => c.args[0]);
+    expect(orders).toEqual(['receipt_date', 'created_at']);
+    expect(orders).not.toContain('total_sen');
+  });
+
+  it('the sort orders come before .limit (the DB sorts, then trims)', async () => {
+    // FQ-090 rework evidence: the .order('total_sen') call must precede .limit,
+    // otherwise the newest 50 are trimmed first and older big receipts are missed.
+    nextRows = [];
+    await searchReceipts({ sort: 'totalHigh', minSen: 1 });
+    const fnOrder = calls.map((c) => c.fn);
+    const firstOrder = fnOrder.indexOf('order');
+    const limitIdx = fnOrder.indexOf('limit');
+    expect(firstOrder).toBeGreaterThanOrEqual(0);
+    expect(limitIdx).toBeGreaterThan(firstOrder);
   });
 });
