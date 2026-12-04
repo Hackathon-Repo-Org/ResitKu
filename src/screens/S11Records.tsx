@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getRecordsSummary, rangeFor } from '../api/records';
-import { formatDate, formatWeekRange, monthRangeMYT } from '../lib/dates';
+import { formatDate, formatWeekRange } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
@@ -24,17 +24,26 @@ export function S11Records() {
   const navigate = useNavigate();
 
   // FQ-077: the tab buttons clear the summary via pickTab() (no setState
-  // inside an effect); the effect only FETCHES.
+  // inside an effect); the effect only FETCHES. FQ-088: changing tab resets
+  // the offset to 0 (back to the current period).
+  const [offset, setOffset] = useState(0);
   const pickTab = (t: Tab) => {
     setSummary(null); // FQ-068: clear the previous tab's totals immediately
+    setOffset(0); // FQ-088: back to the current period
     setTab(t);
+  };
+  // FQ-088: changing the offset clears the old totals first (no setState
+  // inside an effect — same FQ-068/077 pattern).
+  const shift = (delta: number) => {
+    setSummary(null);
+    setOffset((o) => o + delta);
   };
 
   // External data fetch: results land in state from the async callback
   // (no synchronous setState inside the effect body).
   useEffect(() => {
     let cancelled = false;
-    getRecordsSummary(rangeFor(tab)).then((r) => {
+    getRecordsSummary(rangeFor(tab, offset)).then((r) => {
       if (cancelled) return;
       if (r.ok) {
         setSummary(r.data);
@@ -47,18 +56,18 @@ export function S11Records() {
     return () => {
       cancelled = true;
     };
-  }, [tab]);
+  }, [tab, offset]);
 
   const load = useCallback(() => {
     setSummary(null);
     setError(false);
-    void getRecordsSummary(rangeFor(tab)).then((r) => {
+    void getRecordsSummary(rangeFor(tab, offset)).then((r) => {
       if (r.ok) setSummary(r.data);
       else setError(true);
     });
-  }, [tab]);
+  }, [tab, offset]);
 
-  const range = rangeFor(tab);
+  const range = rangeFor(tab, offset);
 
   return (
     <div className="stack">
@@ -78,12 +87,33 @@ export function S11Records() {
           {t('tab.thisMonth')}
         </button>
       </div>
-      {tab === 'week' && <p className="hint">{formatWeekRange(range)}</p>}
-      {tab === 'month' && (
-        <p className="hint">
-          {formatDate(monthRangeMYT().start)} – {formatDate(monthRangeMYT().end)}
-        </p>
-      )}
+      {/* FQ-088: ◀ / ▶ around the period label; ▶ disabled at offset 0.
+          The label is always shown: day → date, week → Mon–Sun, month → first–last. */}
+      <div className="row" style={{ alignItems: 'center', justifyContent: 'center' }}>
+        <Button
+          onClick={() => shift(-1)}
+          aria-label={t('btn.prevPeriod')}
+          disabled={false}
+          style={{ width: 44, height: 44, padding: 0, justifyContent: 'center' }}
+        >
+          <Icon name="back" size={18} />
+        </Button>
+        <span className="hint" style={{ flex: 1, textAlign: 'center' }}>
+          {tab === 'today' && formatDate(range.start)}
+          {tab === 'week' && formatWeekRange(range)}
+          {tab === 'month' && `${formatDate(range.start)} – ${formatDate(range.end)}`}
+        </span>
+        <Button
+          onClick={() => shift(1)}
+          aria-label={t('btn.nextPeriod')}
+          disabled={offset === 0}
+          style={{ width: 44, height: 44, padding: 0, justifyContent: 'center' }}
+        >
+          <Icon name="back" size={18} />
+        </Button>
+      </div>
+
+
 
       {error && <ErrorState onRetry={load} />}
       {summary === null && !error && <p className="hint">…</p>}

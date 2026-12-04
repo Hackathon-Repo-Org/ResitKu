@@ -46,6 +46,9 @@ export const ms: Record<string, string> = {
   'btn.privacy': 'Privasi',
   'btn.login': 'Log masuk',
   'btn.logout': 'Log keluar',
+  // Enhancement round 2 (FQ-088, §13.3)
+  'btn.prevPeriod': 'Tempoh sebelum',
+  'btn.nextPeriod': 'Tempoh seterusnya',
   // FQ-084 / FEAT-023 (§13.3)
   'btn.account': 'Akaun',
   'title.account': 'Akaun',

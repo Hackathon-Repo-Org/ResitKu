@@ -45,6 +45,9 @@ export const en: Record<string, string> = {
   'btn.privacy': 'Privacy',
   'btn.login': 'Log in',
   'btn.logout': 'Log out',
+  // Enhancement round 2 (FQ-088, §13.3)
+  'btn.prevPeriod': 'Previous period',
+  'btn.nextPeriod': 'Next period',
   // FQ-084 / FEAT-023 (§13.3)
   'btn.account': 'Account',
   'title.account': 'Account',

@@ -23,13 +23,37 @@ export type RecordsSummary = {
 
 export type DateRange = { start: string; end: string };
 
-export function rangeFor(kind: 'today' | 'week' | 'month'): DateRange {
+// FQ-088: `offset` shifts the period back (0 = current, -1 = the one before, …).
+// Pure date math on MYT; `now` is injectable for tests.
+export function rangeFor(
+  kind: 'today' | 'week' | 'month',
+  offset = 0,
+  now: Date = new Date(),
+): DateRange {
+  const shifted = new Date(now);
   if (kind === 'today') {
-    const d = todayMYT();
+    shifted.setUTCDate(shifted.getUTCDate() + offset);
+    const d = todayMYT(shifted);
     return { start: d, end: d };
   }
-  if (kind === 'week') return weekRangeMYT();
-  return monthRangeMYT();
+  if (kind === 'week') {
+    shifted.setUTCDate(shifted.getUTCDate() + offset * 7);
+    return weekRangeMYT(shifted);
+  }
+  // FQ-088: calendar month arithmetic must CLAMP the day of month — moving
+  // 31 March back one month with a raw setUTCMonth overflows into March again
+  // (31 Feb does not exist). Clamp to the target month's last day, then
+  // monthRangeMYT(shifted) gives the right month (28/29 Feb, Dec of the year
+  // before from January, and so on).
+  const d = new Date(Date.UTC(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth() + offset,
+    1,
+  ));
+  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  const day = Math.min(shifted.getUTCDate(), lastDay);
+  d.setUTCDate(day);
+  return monthRangeMYT(d);
 }
 
 // FUNC-021: getRecordsSummary ---------------------------------------------------
