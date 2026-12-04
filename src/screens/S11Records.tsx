@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getRecordsSummary, rangeFor } from '../api/records';
+import { recordsToCsv, csvFileName } from '../lib/csv';
 import { formatDate, formatWeekRange } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import { t } from '../i18n';
@@ -57,6 +58,19 @@ export function S11Records() {
       cancelled = true;
     };
   }, [tab, offset]);
+
+  // FQ-089: CSV export (month tab only). Downloads the month shown (including
+  // past months via FQ-088) as resitku-YYYY-MM.csv with a temporary link.
+  const exportCsv = useCallback(() => {
+    if (!summary) return;
+    const blob = new Blob([recordsToCsv(summary)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = csvFileName(rangeFor(tab, offset));
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }, [summary, tab, offset]);
 
   const load = useCallback(() => {
     setSummary(null);
@@ -114,6 +128,14 @@ export function S11Records() {
       </div>
 
 
+
+      {/* FQ-089: export only on the month tab, only after a successful load,
+          disabled when the period has no records. */}
+      {tab === 'month' && summary && !error && (
+        <Button onClick={exportCsv} disabled={summary.items.length === 0}>
+          {t('btn.exportCsv')}
+        </Button>
+      )}
 
       {error && <ErrorState onRetry={load} />}
       {/* FQ-086: best sellers — hidden on error (REQ-026) or with no item sales;
