@@ -68,12 +68,11 @@ bump the version in a new migration.
    round-trip. (If the team later prefers confirmations on, create the account
    first and confirm it from the dashboard.)
 3. **Anonymous sign-ins: enabled.** Required for the judge demo ("Cuba demo").
-4. **ISS-028 check to record in `progress_log.md`:** after step 3, try turning
-   "Allow new users to sign up" **off**, then run the demo from the deployed app.
-   - If anonymous sign-in still works with sign-ups off → keep sign-ups off
-     (best: no public sign-up, invite-only accounts).
-   - If anonymous sign-in breaks → turn sign-ups back on and note in the log
-     that public sign-up exists but is not exposed in the UI.
+4. **"Allow new users to sign up": ON.** The app now has a public sign-up
+   screen (FEAT-030, FQ-092), so sign-ups must stay **on** — this replaces the
+   earlier ISS-028 advice to keep them off. Anonymous sign-ins (step 3, the
+   judge demo) are unaffected. See §8 "Sign up" for the related redirect URL
+   and the confirm-email recommendation.
 
 ## 4. Create the real user's account (only after GATE-B passes)
 
@@ -114,7 +113,46 @@ In the Amplify app settings → Environment variables:
 5. Run the GATE-B list (TEST-003/004/005/012/013/019/020/028/029/032/049) and
    record each result in `progress_log.md` §6.
 
-## 8. Keep it alive
+## 8. Forgot password (FEAT-029, FQ-091)
+
+Password reset emails reach real users only after these Supabase Auth steps.
+Until then, the app's "Lupa kata laluan?" link will not deliver email and the
+team resets passwords by hand in the Supabase dashboard.
+
+1. **Auth → URL Configuration**: set Site URL to the Amplify URL
+   (`https://<amplify-app>.amplifyapp.com`); in Redirect URLs add
+   `https://<amplify-app>.amplifyapp.com/reset-password`.
+2. **Auth → SMTP**: set up a custom SMTP sender (provider, sender address,
+   SMTP credentials in the Supabase secret store). Supabase's built-in email
+   only sends to project team members and only a few per hour — real users
+   will not get the reset email without this.
+3. **Auth → Rate limits**: raise the emails-per-hour limit to a value suitable
+   for the team (e.g. a few dozen per hour).
+4. **Auth → Email templates → "Reset password"**: optionally replace the
+   subject/body with BM text; keep `{{ .ConfirmationURL }}` in the body.
+5. **Test** with a throwaway account: request a reset from the app, open the
+   email, set a new password, log in with it.
+
+### Sign up (FEAT-030, FQ-092)
+
+1. **Auth → Settings**: "Allow new users to sign up" must be **on** — this
+   replaces the earlier ISS-028 advice to keep sign-ups off (the app now has a
+   public sign-up screen, FEAT-030).
+2. **Auth → Settings**: "Confirm email" recommended **on** once SMTP works, so
+   nobody can sign up with someone else's email address.
+3. **Auth → URL Configuration**: add `https://<amplify-app>.amplifyapp.com/login`
+   to Redirect URLs (the sign-up confirmation link returns to the login screen).
+4. Note: every new account gets its own AI allowance — watch AI usage and rate
+   limits once sign-up is public.
+5. **Test** with a throwaway email: sign up from the app, confirm via the email
+   link (if confirmation is on), log in, agree to the notice.
+
+Placeholders only — never real emails, URLs with keys or secrets.
+
+Placeholders only — never put real emails, URLs with keys or secrets in this
+file or the repo.
+
+## 9. Keep it alive
 
 Supabase free projects pause after ~1 week of inactivity. Open the app daily
 through 14 Dec (TASK-044) so the link stays live for the competition.

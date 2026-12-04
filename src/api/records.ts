@@ -8,6 +8,7 @@ import { guard } from './errors';
 import { todayMYT, mytDayWindow, weekRangeMYT, monthRangeMYT } from '../lib/dates';
 import type { ReceiptRow } from './receipts';
 import type { SaleRow } from './sales';
+export type { ReceiptRow, SaleRow };
 
 export type RecordsSummary = {
   salesSen: number;
@@ -15,6 +16,8 @@ export type RecordsSummary = {
   receiptCount: number;
   noTotalCount: number;
   netSen: number;
+  topSellers: TopSeller[];
+  byCategory: CategorySpend[];
   items: Array<
     | { type: 'receipt'; row: ReceiptRow }
     | { type: 'sale'; row: SaleRow }
@@ -23,13 +26,35 @@ export type RecordsSummary = {
 
 export type DateRange = { start: string; end: string };
 
-export function rangeFor(kind: 'today' | 'week' | 'month'): DateRange {
+// FQ-088: `offset` shifts the period back (0 = current, -1 = the one before, …).
+// Pure date math on MYT; `now` is injectable for tests.
+export function rangeFor(
+  kind: 'today' | 'week' | 'month',
+  offset = 0,
+  now: Date = new Date(),
+): DateRange {
+  const shifted = new Date(now);
   if (kind === 'today') {
-    const d = todayMYT();
+    shifted.setUTCDate(shifted.getUTCDate() + offset);
+    const d = todayMYT(shifted);
     return { start: d, end: d };
   }
-  if (kind === 'week') return weekRangeMYT();
-  return monthRangeMYT();
+  if (kind === 'week') {
+    shifted.setUTCDate(shifted.getUTCDate() + offset * 7);
+    return weekRangeMYT(shifted);
+  }
+  // FQ-088 rework: take year/month from the MYT CALENDAR date (todayMYT), not
+  // from the instant — between 00:00 and 08:00 MYT on the 1st, the raw instant
+  // is still the last day of the PREVIOUS month, so getUTCMonth() showed the
+  // wrong month (reproduced: 2027-01-31T18:00Z → January instead of February).
+  // The offset moves whole months on the calendar date; the day is CLAMPED to
+  // the target month's last day (31 Mar − 1 month = 28/29 Feb).
+  const cal = todayMYT(shifted); // "YYYY-MM-DD" in MYT
+  const [y, m, dayOfMonth] = cal.split('-').map(Number);
+  const target = new Date(Date.UTC(y, m - 1 + offset, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(dayOfMonth, lastDay));
+  return monthRangeMYT(target);
 }
 
 // FUNC-021: getRecordsSummary ---------------------------------------------------
@@ -88,9 +113,60 @@ export async function getRecordsSummary(range: DateRange): Promise<Result<Record
       receiptCount: receipts.length,
       noTotalCount: receipts.length - withTotal.length,
       netSen: salesSen - expenseSen,
+      topSellers: topSellers(sales),
+      byCategory: spendingByCategory(receipts),
       items,
     };
   });
+}
+
+// FQ-086 / FEAT-024: best sellers — the period's ITEM sales grouped by the
+// stored item_name (REQ-018 copy, no normalising), quantity and total_sen
+// summed; sorted by quantity desc, then total desc, then name; top 5.
+// Daily-total sales are not counted.
+export type TopSeller = { name: string; qty: number; totalSen: number };
+
+export function topSellers(sales: SaleRow[]): TopSeller[] {
+  const byName = new Map<string, { qty: number; totalSen: number }>();
+  for (const s of sales) {
+    if (s.kind !== 'item' || !s.item_name) continue;
+    const cur = byName.get(s.item_name) ?? { qty: 0, totalSen: 0 };
+    cur.qty += s.quantity ?? 0;
+    cur.totalSen += s.total_sen;
+    byName.set(s.item_name, cur);
+  }
+  return Array.from(byName.entries())
+    .map(([name, v]) => ({ name, ...v }))
+    .sort((a, b) => b.qty - a.qty || b.totalSen - a.totalSen || a.name.localeCompare(b.name))
+    .slice(0, 5);
+}
+
+// FQ-087 / FEAT-025: spending by category — receipts WITH a total only (the
+// same rule as expenseSen, REQ-007), grouped by category. Order: the three
+// fixed categories then "no category" last; empty groups skipped. The group
+// sums add up exactly to expenseSen (integer sen).
+export const CATEGORY_KEYS = ['bahan_mentah', 'pembungkusan', 'lain_lain'] as const;
+
+export type CategorySpend = { category: string | null; totalSen: number; count: number };
+
+export function spendingByCategory(receipts: ReceiptRow[]): CategorySpend[] {
+  const sums = new Map<string, { totalSen: number; count: number }>();
+  for (const r of receipts) {
+    if (r.total_sen === null) continue; // receipts without a total are excluded
+    const key = r.category ?? '__none__';
+    const cur = sums.get(key) ?? { totalSen: 0, count: 0 };
+    cur.totalSen += r.total_sen;
+    cur.count += 1;
+    sums.set(key, cur);
+  }
+  const out: CategorySpend[] = [];
+  for (const cat of CATEGORY_KEYS) {
+    const v = sums.get(cat);
+    if (v) out.push({ category: cat, ...v });
+  }
+  const none = sums.get('__none__');
+  if (none) out.push({ category: null, ...none });
+  return out;
 }
 
 // FUNC-022: getTodayCounts — by created_at within today MYT (REQ-041, TEST-054).

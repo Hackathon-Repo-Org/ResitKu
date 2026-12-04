@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getRecordsSummary, rangeFor } from '../api/records';
-import { formatDate, formatWeekRange, monthRangeMYT } from '../lib/dates';
+import { recordsToCsv, csvFileName } from '../lib/csv';
+import { formatDate, formatWeekRange } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
@@ -24,17 +25,26 @@ export function S11Records() {
   const navigate = useNavigate();
 
   // FQ-077: the tab buttons clear the summary via pickTab() (no setState
-  // inside an effect); the effect only FETCHES.
+  // inside an effect); the effect only FETCHES. FQ-088: changing tab resets
+  // the offset to 0 (back to the current period).
+  const [offset, setOffset] = useState(0);
   const pickTab = (t: Tab) => {
     setSummary(null); // FQ-068: clear the previous tab's totals immediately
+    setOffset(0); // FQ-088: back to the current period
     setTab(t);
+  };
+  // FQ-088: changing the offset clears the old totals first (no setState
+  // inside an effect — same FQ-068/077 pattern).
+  const shift = (delta: number) => {
+    setSummary(null);
+    setOffset((o) => o + delta);
   };
 
   // External data fetch: results land in state from the async callback
   // (no synchronous setState inside the effect body).
   useEffect(() => {
     let cancelled = false;
-    getRecordsSummary(rangeFor(tab)).then((r) => {
+    getRecordsSummary(rangeFor(tab, offset)).then((r) => {
       if (cancelled) return;
       if (r.ok) {
         setSummary(r.data);
@@ -47,18 +57,31 @@ export function S11Records() {
     return () => {
       cancelled = true;
     };
-  }, [tab]);
+  }, [tab, offset]);
+
+  // FQ-089: CSV export (month tab only). Downloads the month shown (including
+  // past months via FQ-088) as resitku-YYYY-MM.csv with a temporary link.
+  const exportCsv = useCallback(() => {
+    if (!summary) return;
+    const blob = new Blob([recordsToCsv(summary)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = csvFileName(rangeFor(tab, offset));
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }, [summary, tab, offset]);
 
   const load = useCallback(() => {
     setSummary(null);
     setError(false);
-    void getRecordsSummary(rangeFor(tab)).then((r) => {
+    void getRecordsSummary(rangeFor(tab, offset)).then((r) => {
       if (r.ok) setSummary(r.data);
       else setError(true);
     });
-  }, [tab]);
+  }, [tab, offset]);
 
-  const range = rangeFor(tab);
+  const range = rangeFor(tab, offset);
 
   return (
     <div className="stack">
@@ -78,14 +101,85 @@ export function S11Records() {
           {t('tab.thisMonth')}
         </button>
       </div>
-      {tab === 'week' && <p className="hint">{formatWeekRange(range)}</p>}
-      {tab === 'month' && (
-        <p className="hint">
-          {formatDate(monthRangeMYT().start)} – {formatDate(monthRangeMYT().end)}
-        </p>
+      {/* FQ-088: ◀ / ▶ around the period label; ▶ disabled at offset 0.
+          The label is always shown: day → date, week → Mon–Sun, month → first–last. */}
+      <div className="row" style={{ alignItems: 'center', justifyContent: 'center' }}>
+        <Button
+          onClick={() => shift(-1)}
+          aria-label={t('btn.prevPeriod')}
+          disabled={false}
+          style={{ width: 44, height: 44, padding: 0, justifyContent: 'center' }}
+        >
+          <Icon name="back" size={18} />
+        </Button>
+        <span className="hint" style={{ flex: 1, textAlign: 'center' }}>
+          {tab === 'today' && formatDate(range.start)}
+          {tab === 'week' && formatWeekRange(range)}
+          {tab === 'month' && `${formatDate(range.start)} – ${formatDate(range.end)}`}
+        </span>
+        <Button
+          onClick={() => shift(1)}
+          aria-label={t('btn.nextPeriod')}
+          disabled={offset === 0}
+          style={{ width: 44, height: 44, padding: 0, justifyContent: 'center' }}
+        >
+          {/* FQ-088 rework: the back icon mirrored so ▶ points right */}
+          <span style={{ display: 'inline-flex', transform: 'scaleX(-1)' }}>
+            <Icon name="back" size={18} />
+          </span>
+        </Button>
+      </div>
+
+
+
+      {/* FQ-089: export only on the month tab, only after a successful load,
+          disabled when the period has no records. */}
+      {tab === 'month' && summary && !error && (
+        <Button onClick={exportCsv} disabled={summary.items.length === 0}>
+          {t('btn.exportCsv')}
+        </Button>
       )}
 
       {error && <ErrorState onRetry={load} />}
+      {/* FQ-086: best sellers — hidden on error (REQ-026) or with no item sales;
+          a daily-total sale in the period shows the hint. */}
+      {summary && !error && summary.topSellers.length > 0 && (
+        <div>
+          <h2 style={{ fontSize: '1rem', margin: '14px 0 4px' }}>{t('label.topSellers')}</h2>
+          <div className="stack">
+            {summary.topSellers.map((ts) => (
+              <div key={ts.name} className="list-item">
+                <div style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {ts.name}
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  {t('label.soldQty', { n: ts.qty })}
+                  <div>{formatMoney(ts.totalSen)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          {summary.items.some((it) => it.type === 'sale' && it.row.kind === 'daily_total') && (
+            <p className="hint">{t('hint.dailyTotalNotInTopSellers')}</p>
+          )}
+        </div>
+      )}
+      {/* FQ-087: spending by category — hidden when nothing has a total. */}
+      {summary && !error && summary.byCategory.length > 0 && (
+        <div>
+          <h2 style={{ fontSize: '1rem', margin: '14px 0 4px' }}>{t('label.spendingByCategory')}</h2>
+          <div className="stack">
+            {summary.byCategory.map((c) => (
+              <div key={c.category ?? 'none'} className="list-item">
+                <div style={{ flex: 1 }}>
+                  {c.category ? t(`cat.${c.category}`) : t('label.noCategory')}
+                </div>
+                <div>{formatMoney(c.totalSen)}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {summary === null && !error && <p className="hint">…</p>}
 
       {summary && (

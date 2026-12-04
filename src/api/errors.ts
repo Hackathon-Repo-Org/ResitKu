@@ -18,6 +18,7 @@ const THROWN_CODES: ErrorCode[] = [
   'MIXED_SALES_METHOD',
   'NO_CONSENT',
   'NO_AI_CONSENT',
+  'TOO_MANY_REQUESTS',
   'LIMIT',
 ];
 

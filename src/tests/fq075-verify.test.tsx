@@ -78,13 +78,17 @@ describe('FQ-075: token refresh must not tear down an open form', () => {
     expect(screen.queryByText('Tidak dapat dimuatkan')).toBeNull();
   });
 
+  // FQ-091 rework (c): the PASSWORD_RECOVERY mapping is unit-tested in
+  // fq091-forgot-password.test.tsx (onAuthChange passes the event + session
+  // through; TOKEN_REFRESHED collapses to OTHER).
+
   it('FIXED — a real SIGNED_IN event still re-runs the consent check', async () => {
     render(<App />);
     await waitFor(() => expect(getConsentStatusMock).toHaveBeenCalledTimes(1));
     getConsentStatusMock.mockResolvedValue({ ok: false, error: 'NETWORK' as const });
     // SIGNED_OUT-style events keep working: the app only re-checks on
     // SIGNED_IN / SIGNED_OUT / USER_UPDATED. Fire SIGNED_OUT → session null.
-    const signedOutCb = authCallbacks[authCallbacks.length - 1] as (e: string, s: unknown) => void;
+    const signedOutCb = authCallbacks[authCallbacks.length - 1] as unknown as (e: string, s: unknown) => void;
     signedOutCb('SIGNED_OUT', null);
     await new Promise((r) => setTimeout(r, 50));
     // SIGNED_OUT with a null session goes down the signed-out branch (no check),

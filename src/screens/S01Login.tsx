@@ -2,6 +2,7 @@
 // Wrong details → msg.loginWrong, no data. Try demo → FEAT-015 (FUNC-023).
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { signIn } from '../api/auth';
 import { loadDraftFields } from '../lib/draft';
 import { startDemo } from '../api/demo';
@@ -11,6 +12,7 @@ import { Card } from '../components/Card';
 import { Icon } from '../components/Icon';
 
 export function S01Login() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +40,13 @@ export function S01Login() {
     if (!r.ok) setError(t(r.error === 'VALIDATION' ? 'msg.loginWrong' : 'msg.couldNotLoad'));
     // Success: the auth listener in AppShell reroutes automatically.
   }
+
+  // FQ-091 / FEAT-029: forgot-password entry point
+  const forgotLink = (
+    <Button variant="linklike" onClick={() => navigate('/forgot')}>
+      {t('btn.forgotPassword')}
+    </Button>
+  );
 
   async function tryDemo() {
     setDemoBusy(true);
@@ -75,6 +84,9 @@ export function S01Login() {
       </div>
 
       <Card>
+      {/* FQ-093: one .stack wrapper so the Login button gets the standard
+          var(--space-3) gap below the password box (.card has no child gap). */}
+      <div className="stack">
       <div>
         <label htmlFor="email">{t('field.email')}</label>
         <input
@@ -99,11 +111,19 @@ export function S01Login() {
       <Button variant="primary" onClick={submit} busy={busy}>
         {t('btn.login')}
       </Button>
+      {/* FQ-091 / FEAT-029: forgot-password entry point */}
+      {forgotLink}
+      </div>
       </Card>
 
       {/* Cuba demo as an outline button below the card (§8.7) */}
       <Button variant="outline" onClick={tryDemo} busy={demoBusy}>
         {t('btn.tryDemo')}
+      </Button>
+
+      {/* FQ-092 / FEAT-030: sign-up entry point */}
+      <Button variant="linklike" onClick={() => navigate('/signup')}>
+        {t('btn.goSignUp')}
       </Button>
     </div>
   );

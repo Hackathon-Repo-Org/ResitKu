@@ -31,7 +31,7 @@ ResitKu ("Resit & catatan perniagaan kecil anda", name not final, ISS-027) is a 
 
 It also gives competition judges a safe demo with made-up data.
 
-Out of v1: e-Invoice/MyInvois, WhatsApp, bank links, push reminders, offline saving, buyer details, CSV export, app-made PDF. AI receipt reading (§8.8) and sales resit (FEAT-017) **are in v1** (decided 2 Dec: ISS-006, ISS-008; CL-015, CL-017).
+Out of v1: e-Invoice/MyInvois, WhatsApp, bank links, push reminders, offline saving, buyer details, app-made PDF. CSV export of a month's records was added on 4 Dec (FEAT-027, CL-023). AI receipt reading (§8.8) and sales resit (FEAT-017) **are in v1** (decided 2 Dec: ISS-006, ISS-008; CL-015, CL-017).
 
 ## 2. Project objectives
 
@@ -131,6 +131,11 @@ Priority: **P1** must have for v1 · **P2** next if time · **P3** conditional o
 | REQ-041 | Home shows today's counts as "{r} resit · {s} jualan", or "Belum rekod hari ini" (ISS-015) | S03 | P1 |
 | REQ-042 | A form with entered data warns before being discarded (back button, navigation, closing tab) | §5.5 | P1 |
 | REQ-043 | If the session expires mid-entry, the draft (fields and photo) is kept and restored after logging in again | UC-002 E4 | P2 |
+| REQ-059 | Records can show earlier days, weeks and months, plus best sellers and spending by category for the period shown (added 4 Dec, CL-023) | new | P2 |
+| REQ-060 | She can download one month of records as a CSV file; no ids, photo paths or account details in it (added 4 Dec, CL-023) | new | P2 |
+| REQ-061 | Find can filter receipts by category and total range and sort by total (added 4 Dec, CL-023) | new | P2 |
+| REQ-062 | She can reset a forgotten password by email without revealing which emails have accounts; on the hosted project this needs SMTP set up (added 4 Dec, CL-023) | new | P2 |
+| REQ-063 | Anyone can create an account with email and password; the privacy notice is still agreed before any record (added 4 Dec, CL-024) | new | P2 |
 
 ## 7. Non-functional requirements
 
@@ -742,6 +747,32 @@ Wording keys (e.g. `msg.notSaved`) refer to §13.3. Every Save button: disabled 
 - Business name: the hint `label.noBusinessName` shows only when no name is saved; Save shows `msg.businessNameSaved` or `msg.notSaved`.
 - Log out: same as before (signOut clears her drafts, FQ-064) → S01.
 
+
+### FEAT-024 Records: best sellers (S11) · MOD-007 · REQ-059 (added 4 Dec, CL-023)
+- Section `label.topSellers` under the stat cards: the period's item sales grouped by stored `item_name`, top 5 by quantity (then total, then name). Each row: name, `label.soldQty`, total.
+- Daily-total sales are not counted; if the period has one, show `hint.dailyTotalNotInTopSellers`. Hidden when there are no item sales or the load failed. Detail: FQ-086.
+
+### FEAT-025 Records: spending by category (S11) · MOD-007 · REQ-007, 059 (added 4 Dec, CL-023)
+- Section `label.spendingByCategory`: receipts with a total grouped by category (Bahan mentah, Pembungkusan, Lain-lain, then `label.noCategory`). The rows add up exactly to the expense total. Detail: FQ-087.
+
+### FEAT-026 Records: earlier periods (S11) · MOD-007 · REQ-023, 037, 059 (added 4 Dec, CL-023)
+- ◀ / ▶ buttons (`btn.prevPeriod`, `btn.nextPeriod`) move the shown day, week (Mon–Sun) or month back and forward, MYT. ▶ is disabled on the current period. The period's dates are always shown. Changing tab goes back to the current period. Detail: FQ-088.
+
+### FEAT-027 Records: CSV export (S11, month tab) · MOD-007 · REQ-060 (added 4 Dec, CL-023)
+- `btn.exportCsv` on the month tab, after the summary loads, downloads `resitku-YYYY-MM.csv` for the month shown: one row per sale or receipt, headers in the current language, money as `12.50`, UTF-8 with BOM, RFC 4180 quoting, a formula guard on text cells. No ids, photo paths, user id or email. Built in the browser, no new library. Detail: FQ-089.
+
+### FEAT-028 Find: filters and sort (S07) · MOD-004 · REQ-012, 061 (added 4 Dec, CL-023)
+- Category chips (`chip.allCategories`, the three categories, `label.noCategory`), total range (`field.minAmount`, `field.maxAmount`; `err.amountRange` when from > to), sort `field.sort` (`sort.newest`, `sort.totalHigh`, `sort.totalLow`; receipts without a total last). A total filter leaves out receipts with no total. Detail: FQ-090.
+
+### FEAT-029 Forgot password (S17, S18) · MOD-001 · REQ-062 (added 4 Dec, CL-023)
+- S01 link `btn.forgotPassword` → S17 `/forgot`: email → reset link sent by Supabase Auth to `<site>/reset-password`. The same message `msg.resetLinkSent` for every email (never reveals which emails have accounts); `msg.tooManyRequests` on rate limit.
+- S18 `/reset-password`: new password twice (min 8, must match) → `msg.passwordUpdated` → Home. Expired or used link → `msg.resetLinkInvalid` with a way back to S17.
+- **Hosted project:** works for real users only after the team sets Site URL, the `/reset-password` redirect URL and a custom SMTP sender in Supabase Auth (steps in `docs/production-setup.md`, "Forgot password"). Until then the team resets passwords by hand. Detail: FQ-091.
+
+### FEAT-030 Sign up (S19) · MOD-001 · REQ-001, 003, 022, 063 (added 4 Dec, CL-024)
+- S01 link `btn.goSignUp` → S19 `/signup`: email, password, confirm password (min 8, must match), `btn.signUp`; `btn.goLogin` back to S01. No other fields (REQ-022).
+- With a session after sign-up she goes to the privacy notice (S02) as usual. If email confirmation is on (hosted), `msg.checkEmailToConfirm`. Any refusal shows the generic `msg.signUpFailed` (never reveals existing accounts); rate limit → `msg.tooManyRequests`.
+- **Hosted project:** "Allow new users to sign up" on (replaces the ISS-028 invite-only advice), "Confirm email" recommended on once SMTP works, `<site>/login` in Redirect URLs. Steps in `docs/production-setup.md`. Detail: FQ-092; S01 spacing: FQ-093.
 ---
 
 ## 11. Function specifications
@@ -862,6 +893,41 @@ All `api/*` functions return `{ ok: true, data }` or `{ ok: false, error: ErrorC
 | label.demoAccount | Akaun demo (data contoh) | Demo account (sample data) |
 | msg.businessNameSaved | Nama perniagaan disimpan | Business name saved |
 | hint.aiPermission | see §13.4 "AI permission state text" | see §13.4 |
+| *Enhancement round 2 (4 Dec, CL-023):* | | |
+| label.topSellers | Paling laris | Best sellers |
+| label.soldQty | {n} unit | {n} pcs |
+| hint.dailyTotalNotInTopSellers | Jualan jumlah harian tidak dikira dalam senarai ini. | Daily-total sales are not counted in this list. |
+| label.spendingByCategory | Perbelanjaan ikut kategori | Spending by category |
+| label.noCategory | Tiada kategori | No category |
+| btn.prevPeriod / btn.nextPeriod | Tempoh sebelum / Tempoh seterusnya | Previous period / Next period |
+| btn.exportCsv | Muat turun CSV | Download CSV |
+| csv.type / csv.date / csv.name / csv.category | Jenis / Tarikh / Nama / Kategori | Type / Date / Name / Category |
+| csv.quantity / csv.unitPrice / csv.discount / csv.total | Kuantiti / Harga seunit (RM) / Diskaun (RM) / Jumlah (RM) | Quantity / Unit price (RM) / Discount (RM) / Total (RM) |
+| csv.sale / csv.expense | Jualan / Perbelanjaan | Sale / Expense |
+| chip.allCategories | Semua | All |
+| field.minAmount / field.maxAmount | Jumlah dari (RM) / Hingga (RM) | Total from (RM) / To (RM) |
+| err.amountRange | Jumlah "dari" mesti tidak lebih daripada "hingga" | "From" must not be more than "to" |
+| field.sort | Susun | Sort |
+| sort.newest / sort.totalHigh / sort.totalLow | Terbaru / Jumlah tertinggi / Jumlah terendah | Newest / Highest total / Lowest total |
+| btn.forgotPassword | Lupa kata laluan? | Forgot password? |
+| title.forgotPassword | Lupa kata laluan | Forgot password |
+| hint.forgotPassword | Masukkan e-mel akaun anda. Kami akan hantar pautan untuk menetapkan kata laluan baharu. | Enter your account email. We will send a link to set a new password. |
+| btn.sendResetLink | Hantar pautan | Send link |
+| msg.resetLinkSent | Jika e-mel ini ada akaun ResitKu, pautan telah dihantar. Semak peti masuk dan folder spam. | If this email has a ResitKu account, a link has been sent. Check your inbox and spam folder. |
+| msg.tooManyRequests | Terlalu banyak cubaan. Cuba lagi sebentar lagi. | Too many tries. Try again later. |
+| title.newPassword / field.newPassword | Kata laluan baharu | New password |
+| field.confirmPassword | Taip semula kata laluan | Type the password again |
+| err.passwordShort | Sekurang-kurangnya 8 aksara | At least 8 characters |
+| err.passwordMismatch | Kata laluan tidak sama | Passwords do not match |
+| btn.savePassword | Simpan kata laluan | Save password |
+| msg.passwordUpdated | Kata laluan ditukar | Password changed |
+| *Sign up (4 Dec, CL-024):* | | |
+| btn.goSignUp | Belum ada akaun? Daftar | No account yet? Sign up |
+| title.signUp / btn.signUp | Daftar akaun | Create account |
+| btn.goLogin | Sudah ada akaun? Log masuk | Already have an account? Log in |
+| msg.checkEmailToConfirm | Semak e-mel anda dan tekan pautan untuk mengesahkan akaun, kemudian log masuk. | Check your email and tap the link to confirm your account, then log in. |
+| msg.signUpFailed | Akaun tidak dapat dibuat. Jika anda sudah ada akaun, log masuk atau guna Lupa kata laluan. | Could not create the account. If you already have one, log in or use Forgot password. |
+| msg.resetLinkInvalid | Pautan ini sudah tamat tempoh atau sudah digunakan. Minta pautan baharu. | This link has expired or was already used. Ask for a new link. |
 | btn.tryDemo | Cuba demo | Try demo |
 | btn.agree / btn.decline | Setuju / Tidak setuju | Agree / Don't agree |
 | btn.save / btn.back / btn.edit / btn.delete / btn.add / btn.cancel | Simpan / Kembali / Edit / Padam / Tambah / Batal | Save / Back / Edit / Delete / Add / Cancel |
@@ -1154,20 +1220,20 @@ TEST-001…048 = original TC-001…048 (same numbers). TEST-049+ are new. Run re
 
 | Prefix | Range used | Next free | Notes |
 |---|---|---|---|
-| REQ | REQ-001 – REQ-058 | REQ-059 | 001–043 functional, 044–057 non-functional |
+| REQ | REQ-001 – REQ-063 | REQ-064 | 001–043 functional, 044–057 non-functional |
 | ISS | ISS-001 – ISS-045 | ISS-046 | Full list in `progress_log.md` |
 | MOD | MOD-001 – MOD-012 | MOD-013 | |
-| FEAT | FEAT-001 – FEAT-023 | FEAT-024 | |
+| FEAT | FEAT-001 – FEAT-030 | FEAT-031 | |
 | FUNC | FUNC-001 – FUNC-037 | FUNC-038 | |
-| TASK | TASK-001 – TASK-056 | TASK-057 | In `working_list.md` |
+| TASK | TASK-001 – TASK-057 | TASK-058 | In `working_list.md` |
 | TEST | TEST-001 – TEST-064 | TEST-065 | 001–048 = original TC-001–048 |
-| FQ | FQ-001 – FQ-085 | FQ-086 | Fix-queue items, in `progress_log.md` §4a |
-| CL | CL-001 – CL-022 | CL-023 | Change log, `progress_log.md` §9 |
+| FQ | FQ-001 – FQ-094 | FQ-095 | Fix-queue items, in `progress_log.md` §4a |
+| CL | CL-001 – CL-024 | CL-025 | Change log, `progress_log.md` §9 |
 | OBJ | OBJ-1 – OBJ-6 | OBJ-7 | |
 | GATE | GATE-A – GATE-C | GATE-D | |
 | DF | DF-1 – DF-7 | DF-8 | |
 
-Kept from the original (do not renumber): UC-001–015, BR-01–30, S01–S15, M1–M12, TC-001–048. S16 (Account) added 4 Dec, CL-022.
+Kept from the original (do not renumber): UC-001–015, BR-01–30, S01–S15, M1–M12, TC-001–048. S16 (Account) added 4 Dec, CL-022. S17 (Forgot password) and S18 (New password) added 4 Dec, CL-023. S19 (Sign up) added 4 Dec, CL-024.
 
 **Rules:** IDs are never reused or renumbered. A dropped item keeps its ID with status "Dropped". New IDs are requested through `progress_log.md` (Change requests) and take the next free number above.
 

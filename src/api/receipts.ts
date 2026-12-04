@@ -185,9 +185,37 @@ export async function searchReceipts(params: {
   date?: string;
   incompleteOnly?: boolean;
   limit?: number;
+  // FQ-090 / FEAT-028: category filter (null = receipts with no category,
+  // undefined = all), total range (an amount filter leaves out receipts with
+  // no total) and sort (newest = the default order; totalHigh/totalLow sort by
+  // total_sen with nulls last, then newest).
+  category?: 'bahan_mentah' | 'pembungkusan' | 'lain_lain' | null;
+  minSen?: number;
+  maxSen?: number;
+  sort?: 'newest' | 'totalHigh' | 'totalLow';
 }): Promise<Result<(ReceiptRow & { thumbUrl: string | null })[]>> {
   return guard(async () => {
-    let query = supabase.from('receipts').select('*').order('receipt_date', { ascending: false }).order('created_at', { ascending: false }).limit(params.limit ?? 50);
+    // FQ-090 rework: the sort happens IN THE QUERY, before .limit — sorting the
+    // newest 50 rows in the browser missed older big receipts. totalHigh /
+    // totalLow order by total_sen with nulls LAST (nullsFirst: false), then the
+    // newest first; 'newest' keeps the plain date/created_at order.
+    let query = supabase.from('receipts').select('*');
+    if (params.sort === 'totalHigh') {
+      query = query
+        .order('total_sen', { ascending: false, nullsFirst: false })
+        .order('receipt_date', { ascending: false })
+        .order('created_at', { ascending: false });
+    } else if (params.sort === 'totalLow') {
+      query = query
+        .order('total_sen', { ascending: true, nullsFirst: false })
+        .order('receipt_date', { ascending: false })
+        .order('created_at', { ascending: false });
+    } else {
+      query = query
+        .order('receipt_date', { ascending: false })
+        .order('created_at', { ascending: false });
+    }
+    query = query.limit(params.limit ?? 50);
     if (params.text && params.text.trim()) {
       query = query.ilike('supplier_norm', `%${escapeLike(normalizeSupplier(params.text))}%`);
     }
@@ -195,6 +223,15 @@ export async function searchReceipts(params: {
     if (params.incompleteOnly) {
       query = query.or('supplier_name.is.null,total_sen.is.null');
     }
+    // FQ-090: category — a specific key eq, null = category IS NULL
+    if (params.category === null) {
+      query = query.is('category', null);
+    } else if (params.category) {
+      query = query.eq('category', params.category);
+    }
+    // FQ-090: total range — any amount filter leaves out no-total receipts
+    if (params.minSen !== undefined) query = query.gte('total_sen', params.minSen);
+    if (params.maxSen !== undefined) query = query.lte('total_sen', params.maxSen);
     const { data, error } = await query;
     if (error) throw new Error(error.message);
     const rows = (data ?? []) as ReceiptRow[];
@@ -211,6 +248,7 @@ export async function searchReceipts(params: {
         if (p && s.signedUrl) urlByPath.set(p, s.signedUrl);
       }
     }
+    // FQ-090 rework: no client-side sort — the query orders before .limit.
     return rows.map((r) => ({ ...r, thumbUrl: r.thumb_path ? urlByPath.get(r.thumb_path) ?? null : null }));
   });
 }

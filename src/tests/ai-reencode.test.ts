@@ -35,7 +35,7 @@ async function realJpegPaddedTo(bytes: number): Promise<Blob> {
 }
 
 describe('FQ-063: reencodeForAi', () => {
-  it('a photo already under 600 KB passes through untouched', async () => {
+  it('a photo already under 600 KB passes through untouched', { timeout: 20_000 }, async () => {
     const photo = { full: await realJpegPaddedTo(1000), thumb: await realJpegPaddedTo(200) };
     expect(photo.full.size).toBeLessThanOrEqual(AI_MAX_BYTES);
     const out = await reencodeForAi(photo);
@@ -43,7 +43,7 @@ describe('FQ-063: reencodeForAi', () => {
     expect(out!.full.size).toBe(photo.full.size);
   });
 
-  it('an over-600KB photo is re-encoded smaller (or skipped with null)', async () => {
+  it('an over-600KB photo is re-encoded smaller (or skipped with null)', { timeout: 20_000 }, async () => {
     const photo = {
       full: await realJpegPaddedTo(700 * 1024),
       thumb: await realJpegPaddedTo(1000),

@@ -154,6 +154,11 @@ and `git status` clean. Review re-runs the browser walk after each push.
 
 ## 10. Cloud and phone testing (Ming Yau)
 
+**Forgot password (FEAT-029)**: password-reset emails need Supabase Auth
+setup on the hosted project (Site URL, the `/reset-password` redirect, a
+custom SMTP sender, rate limits) — steps in `docs/production-setup.md`
+"Forgot password". Until then the team resets passwords by hand.
+
 - **Hosted Supabase:** step-by-step in `docs/production-setup.md` — create the
   project in ap-southeast-1, apply migrations 0001–0007 in order, auth
   settings (email+password, confirmations off, anonymous on), the ISS-028
