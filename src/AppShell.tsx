@@ -162,10 +162,22 @@ function ConsentErrorCard() {
   );
 }
 
+// FQ-079: after login, an expiry draft sends her straight back to its form
+// (REQ-043) instead of dropping her on Home with her data parked in a draft.
+function expiryDraftRoute(): string | null {
+  if (loadDraftFields('receipt-new')?.reason === 'expiry') return '/receipt/new/details';
+  if (loadDraftFields('sale-new')?.reason === 'expiry') return '/sell';
+  return null;
+}
+
 function LoginRoute() {
   const { session, consent } = useApp();
   if (session) {
     if (consent === 'unknown') return <ConsentErrorCard />;
+    if (consent === 'agreed') {
+      const dest = expiryDraftRoute();
+      if (dest) return <Navigate to={dest} replace />;
+    }
     return <Navigate to={consent === 'agreed' ? '/' : '/consent'} replace />;
   }
   return <Shell title={t('title.login')}>{<S01Slot />}</Shell>;
@@ -204,6 +216,10 @@ function RequireConsent({ children }: { children: JSX.Element }) {
 }
 
 function HomeRoute() {
+  // FQ-079: after login she lands here; an expiry draft sends her straight to
+  // its form instead of parking her data on Home (REQ-043).
+  const dest = expiryDraftRoute();
+  if (dest) return <Navigate to={dest} replace />;
   return (
     <Shell title={t('title.login')}>
       <RequireConsent>{<S03Slot />}</RequireConsent>

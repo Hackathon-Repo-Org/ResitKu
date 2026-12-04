@@ -64,9 +64,11 @@ vi.mock('../lib/photoStore', () => ({
 }));
 // draft.ts must be REAL (the test asserts what lands in localStorage), with
 // IndexedDB-safe photo fns patched via the real module's behaviour.
+const idbSet = vi.hoisted(() => vi.fn(async () => undefined));
+const idbGet = vi.hoisted(() => vi.fn(async () => null));
 vi.mock('idb-keyval', () => ({
-  get: vi.fn(async () => null),
-  set: vi.fn(async () => undefined),
+  get: idbGet,
+  set: idbSet,
   del: vi.fn(async () => undefined),
 }));
 
@@ -86,6 +88,42 @@ beforeEach(() => {
   localStorage.clear();
   authCallbacks.length = 0;
   getSessionMock.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+});
+
+describe('FQ-079 rework: photo kept + login redirects to the draft form', () => {
+  it('S05 with a photo: external SIGNED_OUT → the photo is in the draft slot', async () => {
+    // she reached S05 WITH a photo (cameWithPhoto) and it is on screen
+    vi.mocked(await import('../lib/photoStore')).getPendingPhoto = vi.fn(() => ({
+      full: new Blob(['photo-bytes']),
+      thumb: new Blob(['thumb-bytes']),
+      objectUrl: 'blob:x',
+    }));
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/receipt/new/details', state: { photo: true } }]}>
+        <S05ReceiptDetails />
+      </MemoryRouter>,
+    );
+    // S05's new photo effect calls saveDraftPhoto → idb set with the draft key
+    await waitFor(() => expect(idbSet).toHaveBeenCalled());
+    const call = idbSet.mock.calls[0];
+    expect(String(call[0])).toContain('draftphoto:receipt-new');
+    expect((call[1] as { full: Blob }).full.size).toBeGreaterThan(0);
+    cleanup();
+  });
+
+  it('after login an expiry draft sends her straight to its form', async () => {
+    // an expiry-marked sale draft exists (session expired while selling)
+    saveDraftFields('sale-new', { mode: 'daily', dailySen: 7500, dailyId: 'd1', reason: 'expiry' });
+    render(<App />);
+    // LoginRoute/HomeRoute: the expiry draft redirects to /sell (S09 mounts —
+    // its "tap a dessert" hint is unique to that screen)
+    await waitFor(() => {
+      // S09 mounts: its "Jual" title + Item/Jumlah harian tabs are unique to /sell
+      expect(document.body.textContent).toContain(t('btn.sell'));
+      expect(document.body.textContent).toContain(t('tab.item'));
+    }, { timeout: 5000 });
+    cleanup();
+  }, 15000);
 });
 
 describe('FQ-079: external SIGNED_OUT saves the open draft as expiry', () => {
