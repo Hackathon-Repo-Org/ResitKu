@@ -116,6 +116,11 @@ export function S01Login() {
       <Button variant="outline" onClick={tryDemo} busy={demoBusy}>
         {t('btn.tryDemo')}
       </Button>
+
+      {/* FQ-092 / FEAT-030: sign-up entry point */}
+      <Button variant="linklike" onClick={() => navigate('/signup')}>
+        {t('btn.goSignUp')}
+      </Button>
     </div>
   );
 }

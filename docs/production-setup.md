@@ -134,6 +134,22 @@ team resets passwords by hand in the Supabase dashboard.
 5. **Test** with a throwaway account: request a reset from the app, open the
    email, set a new password, log in with it.
 
+### Sign up (FEAT-030, FQ-092)
+
+1. **Auth → Settings**: "Allow new users to sign up" must be **on** — this
+   replaces the earlier ISS-028 advice to keep sign-ups off (the app now has a
+   public sign-up screen, FEAT-030).
+2. **Auth → Settings**: "Confirm email" recommended **on** once SMTP works, so
+   nobody can sign up with someone else's email address.
+3. **Auth → URL Configuration**: add `https://<amplify-app>.amplifyapp.com/login`
+   to Redirect URLs (the sign-up confirmation link returns to the login screen).
+4. Note: every new account gets its own AI allowance — watch AI usage and rate
+   limits once sign-up is public.
+5. **Test** with a throwaway email: sign up from the app, confirm via the email
+   link (if confirmation is on), log in, agree to the notice.
+
+Placeholders only — never real emails, URLs with keys or secrets.
+
 Placeholders only — never put real emails, URLs with keys or secrets in this
 file or the repo.
 

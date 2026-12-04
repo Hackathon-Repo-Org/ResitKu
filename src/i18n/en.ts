@@ -86,6 +86,12 @@ export const en: Record<string, string> = {
   'btn.savePassword': 'Save password',
   'msg.passwordUpdated': 'Password changed',
   'msg.resetLinkInvalid': 'This link has expired or was already used. Ask for a new link.',
+  'btn.goSignUp': 'No account yet? Sign up',
+  'title.signUp': 'Create account',
+  'btn.signUp': 'Create account',
+  'btn.goLogin': 'Already have an account? Log in',
+  'msg.checkEmailToConfirm': 'Check your email and tap the link to confirm your account, then log in.',
+  'msg.signUpFailed': 'Could not create the account. If you already have one, log in or use Forgot password.',
   'btn.nextPeriod': 'Next period',
   // FQ-084 / FEAT-023 (§13.3)
   'btn.account': 'Account',

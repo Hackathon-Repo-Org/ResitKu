@@ -136,6 +136,7 @@ export function App() {
             <Route path="/account" element={<AccountRoute />} />
             <Route path="/forgot" element={<ForgotRoute />} />
             <Route path="/reset-password" element={<NewPasswordRoute />} />
+            <Route path="/signup" element={<SignUpRoute />} />
             <Route path="/declined" element={<DeclinedRoute />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -237,6 +238,17 @@ function ForgotRoute() {
 // FEAT-029 / FQ-091: S18 new password (outside Guarded; recovery session).
 function NewPasswordRoute() {
   return <Shell title={t('title.newPassword')}>{<NewPasswordSlot />}</Shell>;
+}
+
+// FEAT-030 / FQ-092: S19 sign up (outside Guarded; with a session it redirects
+// exactly like LoginRoute — consent must still be agreed, REQ-003).
+function SignUpRoute() {
+  const { session, consent } = useApp();
+  if (session) {
+    if (consent === 'unknown') return <ConsentErrorCard />;
+    return <Navigate to={consent === 'agreed' ? '/' : '/consent'} replace />;
+  }
+  return <Shell title={t('title.signUp')} back="/login">{<SignUpSlot />}</Shell>;
 }
 
 // FEAT-023 / FQ-084: S16 Account.
@@ -370,6 +382,7 @@ import { S12ResitPreview } from './screens/S12ResitPreview';
 import { S16Account } from './screens/S16Account';
 import { S17ForgotPassword } from './screens/S17ForgotPassword';
 import { S18NewPassword } from './screens/S18NewPassword';
+import { S19SignUp } from './screens/S19SignUp';
 
 const S01Slot = () => <S01Login />;
 const S02Slot = () => <S02Consent />;
@@ -390,3 +403,4 @@ const ResitSlot = () => <S12ResitPreview />;
 const AccountSlot = () => <S16Account />;
 const ForgotSlot = () => <S17ForgotPassword />;
 const NewPasswordSlot = () => <S18NewPassword />;
+const SignUpSlot = () => <S19SignUp />;

@@ -86,6 +86,12 @@ export const ms: Record<string, string> = {
   'btn.savePassword': 'Simpan kata laluan',
   'msg.passwordUpdated': 'Kata laluan ditukar',
   'msg.resetLinkInvalid': 'Pautan ini sudah tamat tempoh atau sudah digunakan. Minta pautan baharu.',
+  'btn.goSignUp': 'Belum ada akaun? Daftar',
+  'title.signUp': 'Daftar akaun',
+  'btn.signUp': 'Daftar akaun',
+  'btn.goLogin': 'Sudah ada akaun? Log masuk',
+  'msg.checkEmailToConfirm': 'Semak e-mel anda dan tekan pautan untuk mengesahkan akaun, kemudian log masuk.',
+  'msg.signUpFailed': 'Akaun tidak dapat dibuat. Jika anda sudah ada akaun, log masuk atau guna Lupa kata laluan.',
   'btn.prevPeriod': 'Tempoh sebelum',
   'btn.nextPeriod': 'Tempoh seterusnya',
   // FQ-084 / FEAT-023 (§13.3)

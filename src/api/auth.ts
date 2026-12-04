@@ -48,6 +48,28 @@ export async function signOut(): Promise<Result<null>> {
   });
 }
 
+// FQ-092 / FEAT-030: sign-up (S19). emailRedirectTo points back to /login so a
+// hosted confirmation link lands on the login screen. The result distinguishes
+// a session (email confirmation off) from no session (confirmation on).
+export async function signUp(email: string, password: string): Promise<Result<'session' | 'confirmEmail'>> {
+  return guard(async () => {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: window.location.origin + '/login' },
+    });
+    if (error) {
+      // FEAT-030: any auth refusal → the ONE generic message (never reveal
+      // whether the email has an account). Rate limit keeps its own message.
+      if (error.status === 429 || /rate limit/i.test(error.message)) {
+        throw new Error('TOO_MANY_REQUESTS: rate limit');
+      }
+      throw new Error('VALIDATION: signUpFailed');
+    }
+    return data.session ? 'session' : 'confirmEmail';
+  });
+}
+
 // FQ-091 / FEAT-029: forgot password. The reset link redirects to
 // <origin>/reset-password (S18). resetPasswordForEmail never reveals whether
 // the email has an account — the UI always shows msg.resetLinkSent on success.
