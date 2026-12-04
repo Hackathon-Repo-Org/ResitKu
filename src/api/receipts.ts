@@ -185,6 +185,14 @@ export async function searchReceipts(params: {
   date?: string;
   incompleteOnly?: boolean;
   limit?: number;
+  // FQ-090 / FEAT-028: category filter (null = receipts with no category,
+  // undefined = all), total range (an amount filter leaves out receipts with
+  // no total) and sort (newest = the default order; totalHigh/totalLow sort by
+  // total_sen with nulls last, then newest).
+  category?: 'bahan_mentah' | 'pembungkusan' | 'lain_lain' | null;
+  minSen?: number;
+  maxSen?: number;
+  sort?: 'newest' | 'totalHigh' | 'totalLow';
 }): Promise<Result<(ReceiptRow & { thumbUrl: string | null })[]>> {
   return guard(async () => {
     let query = supabase.from('receipts').select('*').order('receipt_date', { ascending: false }).order('created_at', { ascending: false }).limit(params.limit ?? 50);
@@ -195,6 +203,15 @@ export async function searchReceipts(params: {
     if (params.incompleteOnly) {
       query = query.or('supplier_name.is.null,total_sen.is.null');
     }
+    // FQ-090: category — a specific key eq, null = category IS NULL
+    if (params.category === null) {
+      query = query.is('category', null);
+    } else if (params.category) {
+      query = query.eq('category', params.category);
+    }
+    // FQ-090: total range — any amount filter leaves out no-total receipts
+    if (params.minSen !== undefined) query = query.gte('total_sen', params.minSen);
+    if (params.maxSen !== undefined) query = query.lte('total_sen', params.maxSen);
     const { data, error } = await query;
     if (error) throw new Error(error.message);
     const rows = (data ?? []) as ReceiptRow[];
@@ -210,6 +227,20 @@ export async function searchReceipts(params: {
         const p = s.path ?? s.error?.split('/').slice(0, 2).join('/');
         if (p && s.signedUrl) urlByPath.set(p, s.signedUrl);
       }
+    }
+    // FQ-090: sort. newest = the base order (date desc, created_at desc).
+    // totalHigh / totalLow sort by total_sen with nulls LAST, then newest.
+    const sort = params.sort ?? 'newest';
+    const baseNewest = (a: ReceiptRow, b: ReceiptRow) =>
+      a.receipt_date < b.receipt_date ? 1 : a.receipt_date > b.receipt_date ? -1
+        : a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0;
+    if (sort !== 'newest') {
+      rows.sort((a, b) => {
+        if (a.total_sen === null && b.total_sen === null) return baseNewest(a, b);
+        if (a.total_sen === null) return 1; // nulls last
+        if (b.total_sen === null) return -1;
+        return sort === 'totalHigh' ? b.total_sen - a.total_sen : a.total_sen - b.total_sen || baseNewest(a, b);
+      });
     }
     return rows.map((r) => ({ ...r, thumbUrl: r.thumb_path ? urlByPath.get(r.thumb_path) ?? null : null }));
   });

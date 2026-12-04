@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { searchReceipts } from '../api/receipts';
 import { formatDate } from '../lib/dates';
-import { formatMoney } from '../lib/money';
+import { formatMoney, parseMoney } from '../lib/money';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { EmptyState, ErrorState } from '../components/states';
@@ -25,35 +25,65 @@ export function S07Find() {
   const [text, setText] = useState('');
   const [date, setDate] = useState('');
   const [incompleteOnly, setIncompleteOnly] = useState(false);
+  // FQ-090: category chips, total range and sort
+  const [category, setCategory] = useState<'all' | 'bahan_mentah' | 'pembungkusan' | 'lain_lain' | 'none'>('all');
+  const [minText, setMinText] = useState('');
+  const [maxText, setMaxText] = useState('');
+  const [sort, setSort] = useState<'newest' | 'totalHigh' | 'totalLow'>('newest');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState(false);
   const navigate = useNavigate();
 
-  const load = useCallback(() => {
+  // FQ-090: parse the amount inputs (same money parsing as the app); invalid
+  // text → err.money, no search. min > max → err.amountRange, no search.
+  const minSen = minText.trim() === '' ? undefined : parseMoney(minText).ok ? parseMoney(minText).sen : null;
+  const maxSen = maxText.trim() === '' ? undefined : parseMoney(maxText).ok ? parseMoney(maxText).sen : null;
+  const amountError =
+    (minText.trim() !== '' && minSen === null) || (maxText.trim() !== '' && maxSen === null)
+      ? t('err.money')
+      : minSen !== undefined && maxSen !== undefined && minSen > maxSen
+        ? t('err.amountRange')
+        : null;
+
+  const hasQuery = Boolean(
+    text || date || incompleteOnly ||
+    category !== 'all' || minText || maxText || sort !== 'newest',
+  );
+
+  const doSearch = useCallback(() => {
     setRows(null);
     setError(false);
+    if (amountError) return; // invalid filters → no search
     void searchReceipts({
       text: text || undefined,
       date: date || undefined,
       incompleteOnly: incompleteOnly || undefined,
-      limit: text || date || incompleteOnly ? 50 : 20,
+      category: category === 'all' ? undefined : category === 'none' ? null : category,
+      minSen: minText.trim() === '' ? undefined : minSen ?? undefined,
+      maxSen: maxText.trim() === '' ? undefined : maxSen ?? undefined,
+      sort: sort === 'newest' ? undefined : sort,
+      limit: hasQuery ? 50 : 20,
     }).then((r) => {
       if (r.ok) {
         setRows(r.data);
         setError(false);
       } else setError(true);
     });
-  }, [text, date, incompleteOnly]);
+  }, [text, date, incompleteOnly, category, minText, maxText, sort, amountError, minSen, maxSen, hasQuery]);
 
-  // External data fetch: results land in state from the async callback
-  // (no synchronous setState inside the effect body).
+  // Any active filter counts as a query; the search runs on state change.
   useEffect(() => {
     let cancelled = false;
+    if (amountError) return; // invalid filters → no search
     searchReceipts({
       text: text || undefined,
       date: date || undefined,
       incompleteOnly: incompleteOnly || undefined,
-      limit: text || date || incompleteOnly ? 50 : 20,
+      category: category === 'all' ? undefined : category === 'none' ? null : category,
+      minSen: minText.trim() === '' ? undefined : minSen ?? undefined,
+      maxSen: maxText.trim() === '' ? undefined : maxSen ?? undefined,
+      sort: sort === 'newest' ? undefined : sort,
+      limit: hasQuery ? 50 : 20,
     }).then((r) => {
       if (cancelled) return;
       if (r.ok) {
@@ -64,9 +94,13 @@ export function S07Find() {
     return () => {
       cancelled = true;
     };
-  }, [text, date, incompleteOnly]);
+  }, [text, date, incompleteOnly, category, minText, maxText, sort, amountError, minSen, maxSen, hasQuery]);
 
-  const noReceiptsAtAll = rows !== null && rows.length === 0 && !text && !date && !incompleteOnly && !error;
+  const noReceiptsAtAll = rows !== null && rows.length === 0 && !hasQuery && !error;
+
+  // FQ-090: "no match" (a filter was active) vs "no receipts yet" (empty account)
+  const noMatchShown = rows !== null && rows.length === 0 && hasQuery && !error;
+  void noMatchShown;
 
   return (
     <div className="stack">
@@ -93,6 +127,46 @@ export function S07Find() {
           {t('chip.incomplete')}
         </button>
       </div>
+
+      {/* FQ-090: category chips (one active at a time), total range and sort */}
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {([['all', t('chip.allCategories')],
+           ['bahan_mentah', t('cat.bahan_mentah')],
+           ['pembungkusan', t('cat.pembungkusan')],
+           ['lain_lain', t('cat.lain_lain')],
+           ['none', t('label.noCategory')]] as const).map(([key, label]) => (
+          <button
+            key={key}
+            className={`chip ${category === key ? 'active' : ''}`}
+            onClick={() => setCategory(key as typeof category)}
+            aria-pressed={category === key}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="row">
+        <input
+          inputMode="decimal"
+          value={minText}
+          onChange={(e) => setMinText(e.target.value)}
+          placeholder={t('field.minAmount')}
+          aria-label={t('field.minAmount')}
+        />
+        <input
+          inputMode="decimal"
+          value={maxText}
+          onChange={(e) => setMaxText(e.target.value)}
+          placeholder={t('field.maxAmount')}
+          aria-label={t('field.maxAmount')}
+        />
+        <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label={t('field.sort')}>
+          <option value="newest">{t('sort.newest')}</option>
+          <option value="totalHigh">{t('sort.totalHigh')}</option>
+          <option value="totalLow">{t('sort.totalLow')}</option>
+        </select>
+      </div>
+      {amountError && <p className="error-text">{amountError}</p>}
 
       {error && <ErrorState onRetry={() => void load()} />}
 
