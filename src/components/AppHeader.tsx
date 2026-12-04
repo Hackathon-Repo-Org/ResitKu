@@ -54,7 +54,9 @@ function AccountButton() {
       className="header-back"
       aria-label={t('btn.account')}
       onClick={() => navigate('/account')}
-      style={{ width: 44, height: 44, borderRadius: '50%', color: '#fff', flexShrink: 0 }}
+      // FQ-084 rework: marginLeft auto pushes the button to the top-right of
+      // the green header (the header is a plain flex row, no space-between).
+      style={{ width: 44, height: 44, borderRadius: '50%', color: '#fff', flexShrink: 0, marginLeft: 'auto' }}
     >
       <Icon name="user" size={22} />
     </button>
