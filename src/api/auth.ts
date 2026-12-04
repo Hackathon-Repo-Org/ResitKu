@@ -113,12 +113,17 @@ export type AuthEvent =
   | 'SIGNED_IN'
   | 'SIGNED_OUT'
   | 'USER_UPDATED'
+  | 'PASSWORD_RECOVERY'
   | 'OTHER'; // TOKEN_REFRESHED, INITIAL_SESSION, …
 
 export function onAuthChange(cb: (event: AuthEvent, session: Session | null) => void): () => void {
   const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    // FQ-091 rework (row c): PASSWORD_RECOVERY passes through as its own event
+    // — S18 opens from the reset link via the recovery session.
     const mapped: AuthEvent =
-      event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED' ? event : 'OTHER';
+      event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED' || event === 'PASSWORD_RECOVERY'
+        ? event
+        : 'OTHER';
     cb(mapped, session);
   });
   return () => data.subscription.unsubscribe();

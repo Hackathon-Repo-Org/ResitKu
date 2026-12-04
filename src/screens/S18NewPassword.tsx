@@ -10,9 +10,11 @@ import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Icon } from '../components/Icon';
+import { useToast } from '../components/useToast';
 
 export function S18NewPassword() {
   const navigate = useNavigate();
+  const { showToast, ToastEl } = useToast();
   // FQ-091: a missing/used/expired recovery link leaves no session.
   const [hasSession, setHasSession] = useState<boolean | null>(null);
   const [pw1, setPw1] = useState('');
@@ -45,16 +47,22 @@ export function S18NewPassword() {
     const r = await newPassword(pw1);
     setBusy(false);
     if (!r.ok) {
-      setError(t('msg.resetLinkInvalid'));
+      // FQ-091 rework: a failed updateUser is a save failure -> msg.notSaved
+      // (msg.resetLinkInvalid is only for the no-session state).
+      setError(t('msg.notSaved'));
       return;
     }
-    // FQ-091: password changed → Home
-    navigate('/', { replace: true });
+    // FQ-091 rework: show msg.passwordUpdated (the key was unused) before Home —
+    // a short delay keeps the toast visible before the navigation unmounts this
+    // screen (same pattern as S13's demo reset).
+    showToast(t('msg.passwordUpdated'));
+    setTimeout(() => navigate('/', { replace: true }), 500);
   }
 
   if (hasSession === false) {
     return (
       <div className="stack">
+        {ToastEl}
         <Card>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <span className="tile-icon" style={{ width: 40, height: 40, background: 'var(--danger-soft)', color: 'var(--danger)' }}>
@@ -73,6 +81,7 @@ export function S18NewPassword() {
 
   return (
     <div className="stack">
+      {ToastEl}
       <Card>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
           <span className="tile-icon" style={{ width: 40, height: 40, background: 'var(--primary-soft)', color: 'var(--primary)' }}>
@@ -85,6 +94,7 @@ export function S18NewPassword() {
         <input
           id="new-password"
           type="password"
+          autoComplete="new-password"
           value={pw1}
           onChange={(e) => setPw1(e.target.value)}
           placeholder={t('placeholder.password')}
@@ -93,6 +103,7 @@ export function S18NewPassword() {
         <input
           id="confirm-password"
           type="password"
+          autoComplete="new-password"
           value={pw2}
           onChange={(e) => setPw2(e.target.value)}
           placeholder={t('field.confirmPassword')}

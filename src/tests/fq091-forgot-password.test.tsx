@@ -115,7 +115,7 @@ describe('FQ-091: new password (S18)', () => {
     expect(updateUser).not.toHaveBeenCalled();
   });
 
-  it('success calls updateUser and goes to /', async () => {
+  it('success calls updateUser, shows msg.passwordUpdated, and goes to /', async () => {
     getSessionMock.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
     updateUser.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
     renderAt('/reset-password');
@@ -124,7 +124,29 @@ describe('FQ-091: new password (S18)', () => {
     fireEvent.change(screen.getByLabelText(t('field.confirmPassword')), { target: { value: 'newpassword1' } });
     fireEvent.click(screen.getByRole('button', { name: t('btn.savePassword') }));
     await waitFor(() => expect(updateUser).toHaveBeenCalledWith({ password: 'newpassword1' }));
-    expect(await screen.findByTestId('home-screen')).toBeTruthy();
+    // FQ-091 rework: msg.passwordUpdated is shown before the (delayed) redirect
+    expect(await screen.findByText(t('msg.passwordUpdated'))).toBeTruthy();
+    expect(await screen.findByTestId('home-screen', {}, { timeout: 3000 })).toBeTruthy();
+  });
+
+  it('a failed updateUser shows msg.notSaved (not msg.resetLinkInvalid)', async () => {
+    getSessionMock.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+    updateUser.mockResolvedValue({ data: null, error: { message: 'update failed' } });
+    renderAt('/reset-password');
+    const pw1 = await screen.findByLabelText(t('field.newPassword'));
+    fireEvent.change(pw1, { target: { value: 'newpassword1' } });
+    fireEvent.change(screen.getByLabelText(t('field.confirmPassword')), { target: { value: 'newpassword1' } });
+    fireEvent.click(screen.getByRole('button', { name: t('btn.savePassword') }));
+    expect(await screen.findByText(t('msg.notSaved'))).toBeTruthy();
+    expect(screen.queryByText(t('msg.resetLinkInvalid'))).toBeNull();
+  });
+
+  it('both password inputs use autoComplete new-password', async () => {
+    getSessionMock.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+    renderAt('/reset-password');
+    const pw1 = await screen.findByLabelText(t('field.newPassword'));
+    expect(pw1.getAttribute('autocomplete')).toBe('new-password');
+    expect(screen.getByLabelText(t('field.confirmPassword')).getAttribute('autocomplete')).toBe('new-password');
   });
 
   it('no session (expired/used link) → msg.resetLinkInvalid with a way back to S17', async () => {

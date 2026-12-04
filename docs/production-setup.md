@@ -114,7 +114,7 @@ In the Amplify app settings → Environment variables:
 5. Run the GATE-B list (TEST-003/004/005/012/013/019/020/028/029/032/049) and
    record each result in `progress_log.md` §6.
 
-## 7. Forgot password (FEAT-029, FQ-091)
+## 8. Forgot password (FEAT-029, FQ-091)
 
 Password reset emails reach real users only after these Supabase Auth steps.
 Until then, the app's "Lupa kata laluan?" link will not deliver email and the
@@ -153,7 +153,7 @@ Placeholders only — never real emails, URLs with keys or secrets.
 Placeholders only — never put real emails, URLs with keys or secrets in this
 file or the repo.
 
-## 8. Keep it alive
+## 9. Keep it alive
 
 Supabase free projects pause after ~1 week of inactivity. Open the app daily
 through 14 Dec (TASK-044) so the link stays live for the competition.
