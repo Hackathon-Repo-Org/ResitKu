@@ -36,6 +36,7 @@ export async function getConsentStatus(): Promise<Result<ConsentStatus>> {
       .from('consents')
       .select('choice')
       .eq('user_id', uid)
+      .eq('kind', 'notice') // FQ-054(c): an AI consent row must not decide the notice gate
       .eq('notice_version', version)
       .order('created_at', { ascending: false })
       .limit(1);
@@ -53,6 +54,7 @@ export async function getLatestConsentDate(): Promise<Result<string | null>> {
       .from('consents')
       .select('created_at')
       .eq('user_id', uid)
+      .eq('kind', 'notice') // FQ-054(c): the AI consent date must never show here
       .eq('choice', 'agree')
       .order('created_at', { ascending: false })
       .limit(1);

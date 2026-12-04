@@ -27,8 +27,14 @@ export function S13Privacy() {
   const [busy, setBusy] = useState(false);
   const [businessName, setBusinessName] = useState('');
   const [nameBusy, setNameBusy] = useState(false);
+  // FQ-072(f): Save stays disabled until the stored name has loaded — a failed
+  // load followed by Save would wipe the name with an empty input.
+  const [nameLoaded, setNameLoaded] = useState(false);
   const [aiAgreed, setAiAgreed] = useState<boolean | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
+  // FQ-058: the date the open request was filed (shown on S13, FEAT-022)
+  const [requestDate, setRequestDate] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [requestBusy, setRequestBusy] = useState(false);
   const { demo } = useApp();
@@ -40,13 +46,20 @@ export function S13Privacy() {
       if (r.ok && r.data) setConsentDate(new Date(r.data).toLocaleDateString('en-GB'));
     });
     void getBusinessName().then((r) => {
-      if (r.ok && r.data) setBusinessName(r.data);
+      if (r.ok) {
+        setBusinessName(r.data ?? '');
+        setNameLoaded(true);
+      }
+      // a failed load keeps Save disabled (retry comes from leaving/returning)
     });
     void getAiConsent().then((r) => {
       if (r.ok) setAiAgreed(r.data === 'agreed');
     });
     void hasOpenDataRequest().then((r) => {
-      if (r.ok && r.data) setRequestOpen(true);
+      if (r.ok && r.data) {
+        setRequestOpen(true);
+        setRequestDate(new Date(r.data).toLocaleDateString('en-GB'));
+      }
     });
   }, []);
 
@@ -58,6 +71,7 @@ export function S13Privacy() {
   }
 
   async function doReset() {
+    // FQ-072(a): a failed reset must be surfaced (msg.notSaved), never silent.
     setConfirmingReset(false);
     setBusy(true);
     const r = await resetDemo();
@@ -65,6 +79,8 @@ export function S13Privacy() {
     if (r.ok) {
       showToast(t('msg.deleted'));
       setTimeout(() => navigate('/'), 500);
+    } else {
+      showToast(t('msg.notSaved'));
     }
   }
 
@@ -84,7 +100,11 @@ export function S13Privacy() {
       {!demo && (
         <div>
           {requestOpen ? (
-            <p className="hint">{t('msg.requestSent')}</p>
+            <p className="hint">
+              {requestDate
+                ? t('msg.requestOpenDate', { date: requestDate })
+                : t('msg.requestSent')}
+            </p>
           ) : (
             <Button variant="danger" onClick={() => setConfirmingDelete(true)} busy={requestBusy}>
               {t('btn.requestDeleteAll')}
@@ -103,7 +123,7 @@ export function S13Privacy() {
           placeholder={t('field.businessName')}
         />
         <p className="hint">{t('label.noBusinessName')}</p>
-        <Button variant="primary" onClick={() => void saveName()} busy={nameBusy}>
+        <Button variant="primary" onClick={() => void saveName()} busy={nameBusy} disabled={!nameLoaded}>
           {t('btn.save')}
         </Button>
       </div>
@@ -119,11 +139,20 @@ export function S13Privacy() {
           <p className="hint" style={{ margin: '0 0 10px' }}>{t('msg.aiConsentPrompt')}</p>
           <Button
             variant={aiAgreed ? 'outline' : 'primary'}
-            disabled={aiAgreed === null}
-            onClick={() => {
-              const next = !aiAgreed;
-              setAiAgreed(next);
-              void recordAiConsent(next ? 'agree' : 'decline');
+            disabled={aiAgreed === null || aiBusy}
+            onClick={async () => {
+              // FQ-054(a): the state flips only after the SERVER confirms — a
+              // failed withdrawal must not leave the screen saying AI is off
+              // while the server still has 'agree' (the next photo would be sent).
+              if (aiAgreed === null) return;
+              setAiBusy(true);
+              const r = await recordAiConsent(aiAgreed ? 'decline' : 'agree');
+              setAiBusy(false);
+              if (r.ok) {
+                setAiAgreed(!aiAgreed);
+              } else {
+                showToast(t('msg.notSaved'));
+              }
             }}
           >
             {aiAgreed ? t('btn.aiWithdraw') : t('btn.aiAllow')}

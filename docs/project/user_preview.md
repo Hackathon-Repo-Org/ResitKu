@@ -1,7 +1,7 @@
 # ResitKu (W2): Implementation Blueprint
 
 > **Document:** `user_preview.md` (main implementation specification)
-> **Version:** 1.0, 2 Dec 2026
+> **Version:** 1.1, 3 Dec 2026 (gap-audit clarifications and stale-text fixes; see `progress_log.md` CL-021)
 > **Owners:** Le, Ming Yau, Re Yao
 > **Source of truth for requirements:** `W2-functional-blueprint.md` (the "original blueprint"). This document translates it into buildable specifications. If the two disagree, the original wins and the conflict must be logged as an ISS in `progress_log.md`.
 > **Companion files:** `working_list.md` (tasks), `progress_log.md` (status, audit trail)
@@ -31,7 +31,7 @@ ResitKu ("Resit & catatan perniagaan kecil anda", name not final, ISS-027) is a 
 
 It also gives competition judges a safe demo with made-up data.
 
-Out of v1: e-Invoice/MyInvois, WhatsApp, bank links, push reminders, offline saving, buyer details, CSV export, app-made PDF. AI receipt reading and sales resit are not in v1 unless approved (ISS-006, ISS-008).
+Out of v1: e-Invoice/MyInvois, WhatsApp, bank links, push reminders, offline saving, buyer details, CSV export, app-made PDF. AI receipt reading (§8.8) and sales resit (FEAT-017) **are in v1** (decided 2 Dec: ISS-006, ISS-008; CL-015, CL-017).
 
 ## 2. Project objectives
 
@@ -71,13 +71,13 @@ Use case IDs are kept from the original blueprint §6 (full steps are there). Ma
 | UC-006 | Delete a receipt | U1 | FEAT-008 | Yes |
 | UC-007 | Set up saved desserts | U1 | FEAT-011 | Yes |
 | UC-008 | Record a sale by item | U1 | FEAT-009 | Yes |
-| UC-009 | Record a daily total | U1 | FEAT-010 | Conditional (ISS-004) |
+| UC-009 | Record a daily total | U1 | FEAT-010 | Yes (ISS-004 resolved 2 Dec) |
 | UC-010 | Edit or delete a sale | U1 | FEAT-019 | Yes |
 | UC-011 | See records (today / week) | U1 | FEAT-012 | Yes |
-| UC-012 | Use AI to fill a receipt | U1 | FEAT-018 | No (ISS-008) |
-| UC-013 | Manage privacy | U1 | FEAT-014 | Yes (AI part not in v1) |
+| UC-012 | Use AI to fill a receipt | U1 | FEAT-018, 021 | Yes (ISS-008 reversed 2 Dec, CL-017) |
+| UC-013 | Manage privacy | U1 | FEAT-014, 021, 022 | Yes |
 | UC-014 | Judge tries the demo | U2 | FEAT-015 | Yes |
-| UC-015 | Make a sales resit | U1 | FEAT-017 | Conditional (ISS-006) |
+| UC-015 | Make a sales resit | U1 | FEAT-017 | Yes (ISS-006 resolved 2 Dec) |
 
 ---
 
@@ -143,7 +143,7 @@ Priority: **P1** must have for v1 · **P2** next if time · **P3** conditional o
 | REQ-048 | Minimal personal data: email, business records she enters, receipt photos, consent choices. PDPA items in the original are a checklist only [Unverified] | P1 |
 | REQ-049 | Money stored as integer sen; shown as "RM87.40". Dates shown DD/MM/YYYY. All "today/week" logic uses timezone Asia/Kuala_Lumpur | P1 |
 | REQ-050 | Photos compressed in the browser before upload (longest side ≤ 1600px, JPEG ≈ 0.8, target ≤ 500KB) plus a 400px thumbnail | P1 |
-| REQ-051 | Network actions time out after 20 seconds and show the failure message | P1 |
+| REQ-051 | Network actions time out after 20 seconds and show the failure message. This covers **every** network action: saves, edits, deletes, lists, searches, records, counts, the consent check, demo start/reset, data requests and business name (clarified 3 Dec, FQ-051). One 20 s budget per user action | P1 |
 | REQ-052 | Plain-language errors next to the field; every screen has a way back to Home; text contrast ≥ 4.5:1 | P1 |
 | REQ-053 | Live link must stay up until at least 14 Dec 2026; source in a GitHub repo; tools credited (ILMUcode and others) [Unverified rules] | P1 |
 | REQ-054 | First screen interactive in ≤ 3 seconds on a 4G phone | P2 |
@@ -165,7 +165,7 @@ The stack below was approved on 2 Dec 2026 (GATE-A). If a different stack become
 | Layer | Choice | Why |
 |---|---|---|
 | Frontend | React 18 + TypeScript + Vite, React Router, plain CSS (or Tailwind; pick one and record it) | Small, fast to build, static hosting |
-| Hosting | Vercel (static SPA, HTTPS, free tier) | Live link with no server to run |
+| Hosting | AWS Amplify Hosting (static SPA, HTTPS), set up per §8.9 (changed from Vercel on 2 Dec, CL-018) | Live link with no server to run |
 | Backend | Supabase: Postgres + Auth + Storage, region **ap-southeast-1 (Singapore)** | Login, database, private photo storage, Row Level Security without writing a server |
 | Auth | Email + password for the real user (provisional, ISS-019); **anonymous sign-in** for judge demo | Magic links on phones often open in a different browser and lose the session |
 | Local draft store | `localStorage` (fields) + IndexedDB via `idb-keyval` (photo blob) | REQ-043 |
@@ -261,7 +261,11 @@ There is **no suppliers table** in v1. Recent suppliers = distinct `supplier_nam
 
 - RLS on every table: select/insert/update/delete only where `user_id = auth.uid()`.
 - Insert and update on `receipts`, `sales`, `desserts` also require `has_current_consent()`: a `security definer` SQL function that returns true when the user's latest consent row is `agree` for the current `notice_version` (REQ-003).
-- Storage bucket `receipt-photos`: **private**. Policies allow select/insert/update/delete only when `(storage.foldername(name))[1] = auth.uid()::text`.
+- Storage bucket `receipt-photos`: **private**. Policies allow select/insert/update/delete only when `(storage.foldername(name))[1] = auth.uid()::text`. Insert and update also require `has_current_consent()` (REQ-003; clarified 3 Dec, FQ-056). Bucket limits: `image/jpeg` only, about 2 MB per object (FQ-071).
+- `profiles` insert/update also require `has_current_consent()` (business name is personal data; FQ-056).
+- `consents.created_at` and `data_requests.created_at` are always set by the server (a trigger ignores client values), so consent history cannot be backdated (FQ-059).
+- `data_requests` insert: only for the caller's own `user_id`, only `status='open'` with no `resolved_at`, and **not** for anonymous (demo) users (FEAT-022; FQ-058).
+- Every `security definer` function: `set search_path = public`; refuse when `auth.uid()` is null (compare with `is distinct from`, never `<>`); `execute` granted to `authenticated` only, never `anon`/`public` (FQ-047). `assign_resit_no` also requires `has_current_consent()`, and `resit_no` can never be changed by a normal update (FQ-071).
 - Photos are displayed with signed URLs (1 hour). After deletion the object no longer exists, so old links stop working (TEST-019).
 - Real user account: created by a team member in the Supabase dashboard. The app has **no public sign-up screen**. Verify whether disabling sign-ups in Supabase also blocks anonymous sign-ins; if it does, leave sign-ups enabled but expose no sign-up UI, and log the result in `progress_log.md` (ISS-028).
 - `.env` holds `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` only. `.env` is git-ignored; `.env.example` is committed.
@@ -272,6 +276,7 @@ There is **no suppliers table** in v1. Recent suppliers = distinct `supplier_nam
 - Each judge gets their own isolated demo user, so judges cannot affect each other or the real user.
 - "Set semula demo / Reset demo" button (demo only): the client deletes the user's photos in storage, then calls `reset_demo_data()`, which deletes that user's rows and re-seeds.
 - Demo banner on every screen. `/demo/sample-receipt.jpg` is offered as a download for judges to upload.
+- The seeded no-total receipt's `photo_path`/`thumb_path` must be inside the demo user's own folder (`{auth.uid()}/{receipt_id}.jpg`, `_thumb.jpg`), so the client can upload the sample photo there (FQ-057).
 - All seeded names are made up. No real supplier names from her receipts.
 
 ---
@@ -419,7 +424,7 @@ stateDiagram-v2
 - The photo is always kept in every path (REQ-033).
 
 #### 8.8.5 L4 Gateway (Edge Function) — FUNC-033 `handleReadReceipt`
-1. Only `POST` and `OPTIONS`. CORS `Access-Control-Allow-Origin` = the app origin(s) from env `ALLOWED_ORIGINS` (local `http://localhost:5173,http://localhost:5199`, production Vercel URL).
+1. Only `POST` and `OPTIONS`. CORS `Access-Control-Allow-Origin` = the request's `Origin` when it is listed in env `ALLOWED_ORIGINS` (local `http://localhost:5173,http://localhost:5199`, production Amplify URL); an unlisted origin gets **no** allow header (§8.9 check 1; FQ-061). Always send `Vary: Origin`.
 2. Auth: create a Supabase client with the request's `Authorization` header; `auth.getUser()`; no user → 401 `{ ok:false, error:'AUTH' }`.
 3. Body: JSON `{ image: string(base64), mime: 'image/jpeg'|'image/png'|'image/webp', clientRequestId: string }`.
    - Decoded size ≤ 600 KB, else `TOO_LARGE`.
@@ -434,6 +439,8 @@ stateDiagram-v2
   - Real users: ≤ 50 calls per MYT day.
   - Over the limit → `LIMIT`.
 - Limit checks count all calls, including failed ones, so retry loops cannot run up cost.
+- **Reservation, not after-the-fact logging (clarified 3 Dec, FQ-048/049):** the limit check and the usage row are one atomic step. A `security definer` SQL function `ai_reserve_call(user, is_anon)` (service role only) takes a per-user advisory lock, counts, and inserts a pending `ai_usage` row only when under the limit; otherwise `LIMIT`. The row is completed after the ILMU call (ok, error, ms, prompt version, model), and a `finally` block completes it even on a crash. Requests refused after auth (`TOO_LARGE`, `BAD_IMAGE`, `NO_AI_CONSENT`) also get a row with their error code. Any database error in this step → `DISABLED` (fail closed).
+- **Overall demo cap:** to be decided (ISS-043). If adopted, `ai_reserve_call` also checks a daily total across all anonymous users.
 
 #### 8.8.7 L6 Provider adapter — FUNC-034 `callIlmu(imageB64, mime, prompt)`
 - Config from env: `ILMU_API_URL`, `ILMU_API_KEY`, `ILMU_MODEL` (default `ilmu-vision-v1.3`), `ILMU_TIMEOUT_MS` (default 20000).
@@ -453,8 +460,8 @@ stateDiagram-v2
 }
 ```
   If the API supports `response_format: { "type": "json_object" }`, send it. Read the reply text from `choices[0].message.content`. If ILMU uses a different format, change only this file and record the format in `progress_log.md` §7.4.
-- `AbortController` timeout = `ILMU_TIMEOUT_MS` → `TIMEOUT`.
-- **Retry once** only on HTTP 429/500/502/503/504 or a network error, after 800 ms, and only if ≥ 6 s of the budget remains. Never retry 400/401/403/422.
+- `AbortController` timeout = `ILMU_TIMEOUT_MS` → `TIMEOUT` (an abort is never retried and never reported as `UPSTREAM`; FQ-060).
+- **Retry once** only on HTTP 429/500/502/503/504 or a network error, after 800 ms, and only if ≥ 6 s of the budget remains. Never retry 400/401/403/422. The retry gets only the **remaining** budget, so both attempts together never exceed `ILMU_TIMEOUT_MS` (FQ-060).
 - HTTP 401/403 from ILMU → `UPSTREAM_AUTH` (logged; the user sees `msg.aiFailed`). Other non-2xx → `UPSTREAM`.
 - Never log the key, the image, or the full reply text. Log status code and latency only.
 
@@ -686,7 +693,7 @@ Wording keys (e.g. `msg.notSaved`) refer to §13.3. Every Save button: disabled 
 - Third tab `tab.thisMonth` (calendar month MYT), same summary. Build only after ISS-007 is decided.
 
 ### FEAT-014 Privacy page (S13) · MOD-002 · REQ-040
-- Shows notice §13.4, consent date, `btn.logout`. Text on deleting all data: provisional (ISS-022): "Hubungi pasukan untuk padam semua data".
+- Shows notice §13.4, consent date (from the latest `kind='notice'` row), `btn.logout`. Deleting all data: the in-app request in FEAT-022 (replaces the ISS-022 "contact the team" text).
 
 ### FEAT-015 Judge demo (S15) · MOD-008 · REQ-031
 - See §8.6. Banner `banner.demo` on every screen. Reset button `btn.resetDemo` with confirm. No path from demo to real data.
@@ -1014,7 +1021,7 @@ ILMU's retention and training-use terms are not confirmed, so the build follows 
 | Human | GATE-A approval, decisions in §16 | Done 2 Dec 2026 |
 | Human | Her answers (ISS list) via Ming Yau | Pending |
 | Human | Someone reads the competition Terms | Pending |
-| Service | Supabase project (free tier), Vercel account, GitHub repo | Not created |
+| Service | Supabase project (free tier), AWS account (Amplify, Lambda, Secrets Manager; §8.9), GitHub repo | GitHub repo pushed 3 Dec; Supabase and AWS not created yet |
 | Library | `@supabase/supabase-js` v2, `react`, `react-router-dom`, `idb-keyval`, `vitest` | — |
 | Tool | ILMUcode credit (all three team members have it, #150) | Available |
 | Asset | Made-up sample receipt image for demo | To create |
@@ -1098,7 +1105,7 @@ TEST-001…048 = original TC-001…048 (same numbers). TEST-049+ are new. Run re
 | TEST-042 | FEAT-018 | AI consent given | Function times out / returns error | Manual form; photo kept; fields blank; `msg.aiFailed` |
 | TEST-043 | FEAT-018 | AI consent given | AI returns suggestions | Nothing saved until Simpan; unread fields blank; "Sila semak" tags shown |
 | TEST-044 | FEAT-021 | AI consent given | Withdraw on Privasi | Next photo goes to manual; function refuses the call if forced |
-| **TEST-056** | REQ-056 | Production build | Search `dist/` and the repo for the key and the ILMU URL | Not found |
+| **TEST-056** | REQ-056 | Production build | Search `dist/` and the repo (all tracked files and history) for secrets: the ILMU key value or its prefix, any service-role JWT (`"role":"service_role"`), `SUPABASE_SERVICE_ROLE_KEY=` with a value. (The public URL `api.ilmu.ai` is allowed: the privacy notice must name it; reworded 3 Dec, ISS-044) | Not found |
 | **TEST-057** | FEAT-018 | 20 made-up/redacted receipts | Run AI on each | Total correct ≥ 16/20; every suggestion tagged "Sila semak" |
 | **TEST-058** | REQ-057 | Demo user | 6 reads | 6th returns `LIMIT`; manual still works |
 | **TEST-059** | FEAT-018 | Receipt with mixed BM/EN, faded corner | Run AI | Supplier kept as printed; unreadable fields blank, not guessed |
@@ -1113,6 +1120,11 @@ TEST-001…048 = original TC-001…048 (same numbers). TEST-049+ are new. Run re
 | **TEST-053** | FUNC-026 | — | 0.10 + 0.20 receipts | Expenses RM0.30 exactly |
 | **TEST-054** | FEAT-003 | Old-dated receipt saved today | Open Home | Counted in today's count; in Records under its receipt date |
 | **TEST-055** | FEAT-007 | Photo-only receipts | Tap "Belum lengkap" | Only incomplete receipts listed |
+| **TEST-060** | MOD-010, FEAT-017 | Users A, B; A has a sale | Call `assign_resit_no(A's sale)` with no login, and as B | Both refused; A's sale unchanged (no resit number, same version) |
+| **TEST-061** | REQ-003 | Logged-in account with no current consent | Upload a photo to `receipt-photos/{uid}/x.jpg`; save a business name | Both refused by the database |
+| **TEST-062** | REQ-057 | Demo user, AI on (mock) | Send 10 AI requests at the same time | Exactly 5 reach the provider adapter; 5 return `LIMIT`; 10 `ai_usage` rows, none left `PENDING` |
+| **TEST-063** | REQ-051 | Server that never answers (mocked client or blocked network) | Save, delete, open Records, open Find, start the demo | Each ends within 20 s with `msg.notSaved` / `msg.notDeleted` / `msg.couldNotLoad`; no endless spinner; form kept |
+| **TEST-064** | REQ-014, REQ-027 | Receipt and sale exist | Delete; the confirming select fails (connection drops after the delete) | `msg.notDeleted`, never `msg.deleted` |
 
 **Project-level acceptance:** all P1 REQs implemented; GATE-B tests pass on her real phone; she uses it for real; OBJ-1 to OBJ-4 observed; submission items in OBJ-6 done.
 
@@ -1123,12 +1135,14 @@ TEST-001…048 = original TC-001…048 (same numbers). TEST-049+ are new. Run re
 | Prefix | Range used | Next free | Notes |
 |---|---|---|---|
 | REQ | REQ-001 – REQ-058 | REQ-059 | 001–043 functional, 044–057 non-functional |
-| ISS | ISS-001 – ISS-042 | ISS-043 | Full list in `progress_log.md` |
+| ISS | ISS-001 – ISS-045 | ISS-046 | Full list in `progress_log.md` |
 | MOD | MOD-001 – MOD-012 | MOD-013 | |
 | FEAT | FEAT-001 – FEAT-022 | FEAT-023 | |
 | FUNC | FUNC-001 – FUNC-037 | FUNC-038 | |
 | TASK | TASK-001 – TASK-055 | TASK-056 | In `working_list.md` |
-| TEST | TEST-001 – TEST-059 | TEST-060 | 001–048 = original TC-001–048 |
+| TEST | TEST-001 – TEST-064 | TEST-065 | 001–048 = original TC-001–048 |
+| FQ | FQ-001 – FQ-075 | FQ-076 | Fix-queue items, in `progress_log.md` §4a |
+| CL | CL-001 – CL-021 | CL-022 | Change log, `progress_log.md` §9 |
 | OBJ | OBJ-1 – OBJ-6 | OBJ-7 | |
 | GATE | GATE-A – GATE-C | GATE-D | |
 | DF | DF-1 – DF-7 | DF-8 | |
@@ -1147,7 +1161,8 @@ Kept from the original (do not renumber): UC-001–015, BR-01–30, S01–S15, M
 4. **Money is integer sen everywhere.** No floats in storage or sums.
 5. **All text through `t()`.** No hard-coded BM or EN strings in components.
 6. **Enforce rules in the database too** (consent, ownership, money ≥ 0, sales-method rule). The UI check is for friendliness; the database check is for truth.
-7. **Do not add** fields for TIN, IC, buyer, address or bank details; AI; analytics; offline mode; e-Invoice wording; "profit"/"untung".
+7. **Do not add** fields for TIN, IC, buyer, address or bank details; analytics; offline mode; e-Invoice wording; "profit"/"untung". (AI is in v1 only as specified in §8.8; it only suggests.)
+13. **Errors are never "success".** Any error from a confirming read (FUNC-007/013/017/020) is a failure, never "row gone" or "saved". Database and cost controls fail closed: when a limit or consent check cannot be read, refuse (FQ-048, FQ-050).
 8. **Do not use her real data in the demo or in tests.** Use made-up data until GATE-B passes, and never put her receipts in the repo.
 9. **Never commit** `.env`, service-role keys, or real photos.
 10. **Scope:** build only tasks assigned in `working_list.md`. Anything extra goes to `progress_log.md` as a change request first.

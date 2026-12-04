@@ -26,7 +26,15 @@ export function S09QuickSale() {
   // REQ-043: a draft saved on session expiry is restored via lazy initialisers
   // (no effect, no cascading render — same pattern as S05, FQ-009).
   const DRAFT_KEY = 'sale-new';
-  const draftFields = loadDraftFields(DRAFT_KEY);
+  // FQ-064 (S09 gets the S05 FQ-020 rule): a draft restores ONLY after the
+  // session-expired path marked it reason='expiry'. An abandoned sale's draft
+  // is cleared, never silently poured into the next sale (and its saleId is
+  // not reused).
+  const rawDraft = loadDraftFields(DRAFT_KEY);
+  const draftFields = rawDraft && rawDraft.reason === 'expiry' ? rawDraft : null;
+  if (rawDraft && rawDraft.reason !== 'expiry') {
+    clearDraft(DRAFT_KEY);
+  }
 
   const [mode, setMode] = useState<Mode>(
     draftFields && draftFields.mode === 'daily' ? 'daily' : 'item',
@@ -44,10 +52,14 @@ export function S09QuickSale() {
   const [quantity, setQuantity] = useState<number>(
     (draftFields && typeof draftFields.quantity === 'number' && draftFields.quantity) || 1,
   );
+  // FQ-066: tracks a non-whole / out-of-range quantity typed into the field.
+  const [quantityInvalid, setQuantityInvalid] = useState(false);
   const [priceSen, setPriceSen] = useState<number | null>(
     draftFields && typeof draftFields.priceSen === 'number' ? draftFields.priceSen : null,
   );
   const [priceValid, setPriceValid] = useState(true);
+  // FQ-066: invalid discount text must block Save (it used to save as "no discount")
+  const [discountValid, setDiscountValid] = useState(true);
   const [discountSen, setDiscountSen] = useState<number | null>(
     draftFields && typeof draftFields.discountSen === 'number' ? draftFields.discountSen : null,
   );
@@ -107,7 +119,12 @@ export function S09QuickSale() {
 
   // FQ-043: discard guard for the header back arrow (in-page back is a link).
   const formDirty = Boolean(effectiveSelected) || dailySen !== null;
-  const guardedBack = useDiscardWarning(formDirty, () => navigate('/'));
+  // FQ-064: confirming the discard must clear the draft too, so nothing is
+  // restored later without notice.
+  const guardedBack = useDiscardWarning(formDirty, () => {
+    clearDraft(DRAFT_KEY);
+    navigate('/');
+  });
   const { setHeaderGuard } = useApp();
   useEffect(() => {
     setHeaderGuard(() => guardedBack); // FQ-044: store, never invoke
@@ -148,7 +165,12 @@ export function S09QuickSale() {
         return;
       }
       setSaveError(t(r.error === 'AUTH_EXPIRED' ? 'msg.sessionExpired' : 'msg.notSaved'));
-      if (r.error === 'AUTH_EXPIRED') navigate('/login', { state: { from: '/sell' } });
+      if (r.error === 'AUTH_EXPIRED') {
+        // FQ-064: mark the draft as expiry-left so the next login restores it.
+        const df = loadDraftFields(DRAFT_KEY);
+        saveDraftFields(DRAFT_KEY, { ...df, reason: 'expiry' });
+        navigate('/login', { state: { from: '/sell' } });
+      }
       return; // same id reused on retry (BR-26), so no second record
     }
     clearDraft(DRAFT_KEY);
@@ -166,11 +188,11 @@ export function S09QuickSale() {
       setFieldError(t('err.required'));
       return;
     }
-    if (quantity < 1 || quantity > 999) {
+    if (quantityInvalid || quantity < 1 || quantity > 999) {
       setFieldError(t('err.quantity'));
       return;
     }
-    if (!priceValid || priceSen === null) {
+    if (!priceValid || !discountValid || priceSen === null) {
       setFieldError(t('err.money'));
       return;
     }
@@ -199,7 +221,12 @@ export function S09QuickSale() {
         return;
       }
       setSaveError(t(r.error === 'AUTH_EXPIRED' ? 'msg.sessionExpired' : 'msg.notSaved'));
-      if (r.error === 'AUTH_EXPIRED') navigate('/login', { state: { from: '/sell' } });
+      if (r.error === 'AUTH_EXPIRED') {
+        // FQ-064: mark the draft as expiry-left so the next login restores it.
+        const df = loadDraftFields(DRAFT_KEY);
+        saveDraftFields(DRAFT_KEY, { ...df, reason: 'expiry' });
+        navigate('/login', { state: { from: '/sell' } });
+      }
       return; // same id reused on retry (BR-26), so no second sale
     }
     clearDraft(DRAFT_KEY);
@@ -306,11 +333,24 @@ export function S09QuickSale() {
                 min={1}
                 max={999}
                 value={quantity}
-                onChange={(e) => setQuantity(Math.min(999, Math.max(0, Number(e.target.value) || 0)))}
+                onChange={(e) => {
+                // FQ-066: whole numbers only — "1.5" must not silently truncate;
+                // an invalid or out-of-range value is refused (err.quantity).
+                const raw = e.target.value;
+                const n = Number(raw);
+                if (raw !== '' && (!Number.isInteger(n) || n < 1 || n > 999)) {
+                  setQuantityInvalid(true);
+                  return;
+                }
+                setQuantityInvalid(false);
+                setQuantity(n);
+              }}
               />
               <Button onClick={() => setQuantity((q) => Math.min(999, q + 1))} aria-label="plus">+</Button>
             </div>
-            {fieldError === t('err.quantity') && <p className="error-text">{fieldError}</p>}
+            {(quantityInvalid || fieldError === t('err.quantity')) && (
+              <p className="error-text">{t('err.quantity')}</p>
+            )}
           </div>
 
           <MoneyInput
@@ -326,8 +366,15 @@ export function S09QuickSale() {
           <MoneyInput
             label={t('field.discount')}
             sen={discountSen}
-            onChangeSen={(sen) => setDiscountSen(sen)}
-            error={fieldError === t('err.discountTooHigh') ? fieldError : null}
+            onChangeSen={(sen, valid) => {
+              setDiscountSen(sen);
+              setDiscountValid(valid);
+            }}
+            error={
+              !discountValid || fieldError === t('err.discountTooHigh') || fieldError === t('err.money')
+                ? fieldError ?? t('err.money')
+                : null
+            }
           />
 
           {fieldError && fieldError !== t('err.quantity') && fieldError !== t('err.money') && fieldError !== t('err.discountTooHigh') && (

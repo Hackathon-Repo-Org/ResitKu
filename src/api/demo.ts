@@ -24,7 +24,11 @@ export async function startDemo(): Promise<Result<null>> {
     // FQ-010: the seeded no-total receipt has photo_path set but no object.
     // Upload the public sample receipt there so the demo receipt view shows a
     // real photo. Best-effort: a failure here must not block the demo itself.
-    await uploadDemoPhoto().catch(() => undefined);
+    // FQ-057: a failed photo upload must be VISIBLE in the logs (it used to be
+    // swallowed); the demo still starts without the photo.
+    await uploadDemoPhoto().catch((e: unknown) =>
+      console.error('demo photo upload failed:', e instanceof Error ? e.message : e),
+    );
     return null;
   });
 }
@@ -75,18 +79,30 @@ export async function resetDemo(): Promise<Result<null>> {
 
     // Remove this demo user's photos first (missing objects are fine, but removal
     // errors stop the reset — ISS-034, same honesty rule as deleteReceipt).
-    const { data: list } = await supabase.storage.from(bucket).list(uid);
-    if (list && list.length > 0) {
+    // FQ-072(a): list() errors are fatal (not ignored) and the listing pages
+    // past the 100-item default page size.
+    for (let from = 0; ; from += 100) {
+      const { data: list, error: listErr } = await supabase.storage
+        .from(bucket)
+        .list(uid, { limit: 100, offset: from });
+      if (listErr) throw new Error(listErr.message);
+      if (!list || list.length === 0) break;
       const paths = list.map((f) => `${uid}/${f.name}`).filter((p) => !p.endsWith('/'));
-      const { error: removeErr } = await supabase.storage.from(bucket).remove(paths);
-      if (removeErr) throw new Error(removeErr.message);
+      if (paths.length > 0) {
+        const { error: removeErr } = await supabase.storage.from(bucket).remove(paths);
+        if (removeErr) throw new Error(removeErr.message);
+      }
+      if (list.length < 100) break;
     }
 
     const { error: rpcErr } = await supabase.rpc('reset_demo_data');
     if (rpcErr) throw new Error(rpcErr.message);
 
-    // FQ-010: the re-seeded no-total receipt needs its photo object too.
-    await uploadDemoPhoto().catch(() => undefined);
+    // FQ-010/FQ-057: the re-seeded no-total receipt needs its photo object too;
+    // a failure is logged (the demo still starts).
+    await uploadDemoPhoto().catch((e: unknown) =>
+      console.error('demo photo upload failed:', e instanceof Error ? e.message : e),
+    );
     return null;
   });
 }

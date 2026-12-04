@@ -1,0 +1,105 @@
+{
+  "_comment": "FQ-070 / \u00a78.8.13: known test images map to their mock fixture by the SHA-256 of the image bytes. Unknown images get the default clean fixture.",
+  "known": [
+    {
+      "sha256": "d391b92d31f0b06594080df646333f000bf3d20e9138f6aa04bc97a194f58ddc",
+      "image": "receipts\\r01.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "13890849fa1b380b516cc929d630602538e8222005cde2cd277700b8147af890",
+      "image": "receipts\\r02.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "3988fad6490dc1c81fe41e1ce6677c809c16706adf2ae67a3ece7d2cd412e61a",
+      "image": "receipts\\r03.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "a428682c5cff3f34173448872529cbd81d1053ba36c38ab1fa807fc9f241651f",
+      "image": "receipts\\r04.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "fa2e666aa69e4c8bb829dd827e198df81b9d5cc2ba5dd86ce52ef0c1c56ebfe6",
+      "image": "receipts\\r05.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "a2a8bd1dd41c3bc58ee1c4f0679dd047fec3f01dabbd87339332991228f76760",
+      "image": "receipts\\r06.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "3fb2e1ed458a9c6b0d4edcd91e311e3869b36117f03aa87c083d0124e0ef4a9f",
+      "image": "receipts\\r07.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "e152607510da76febf57870fd899781df11bfe2b59ab011ebcc4081c560eb065",
+      "image": "receipts\\r08.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "f4cd776302fdbaffbb89aefc4b0e796af31996789e1f2623721ee8db50292523",
+      "image": "receipts\\r09.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "2e34d2bb58adb331295603d1fbb6129dee5045f394dcb19f0a833f3ab2513bf1",
+      "image": "receipts\\r10.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "10025a4c32f52030d5b42bc8cf6c3b7e5049c6904db90f90e22ace0b02363031",
+      "image": "receipts\\r11.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "a6a5d89f476b9c2a035ac2138c68ebe453ebb7fa72fe41255eb82fd346906ec0",
+      "image": "receipts\\r12.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "a48712d694a9cc9f92d0f88e311bcfcd3e34924da7c4fbcdac38ba1c6fc88a73",
+      "image": "receipts\\r13.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "597e29ee5ac00a62e11d05ffd6c7f401ef05f48035bee907213fc5fa99d011bf",
+      "image": "receipts\\r14.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "39a8b02b14db72556822d16b08a502eccc078c51805d6141b593656941dd6334",
+      "image": "receipts\\r15.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "41bdf341ddb1292fdd083931d14235b5a1d3537731f2298545a274e19a975587",
+      "image": "receipts\\r16.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "31f021f5f2de9bf3b9b662ea24df72ff74c62f061f5fb44aadcd328124c96ee9",
+      "image": "receipts\\r17.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "708e9ef7ce6da0fc58446be2b6c1c27446063f72cf12d3b321e19e5738c4c1cc",
+      "image": "receipts\\r18.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "aa52e43f5f4b6981fd1bbfd7cefc2aa5cc80125e72ca3e82af0c0fec8badbda2",
+      "image": "receipts\\r19.jpg",
+      "fixture": 0
+    },
+    {
+      "sha256": "2a0f4348276692ec6edb4981a1124e8882fe5d3abfeae7835024d7fb7d4e8f24",
+      "image": "receipts\\r20.jpg",
+      "fixture": 0
+    }
+  ]
+}

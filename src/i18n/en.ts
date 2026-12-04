@@ -162,6 +162,8 @@ export const en: Record<string, string> = {
   'btn.requestDeleteAll': 'Request deletion of all data',
   'msg.confirmRequestDelete': 'Ask the team to delete your account, records and photos within 7 days?',
   'msg.requestSent': 'Request sent. The team will delete your data within 7 days.',
+  // FQ-058: show WHEN the open request was filed (FEAT-022)
+  'msg.requestOpenDate': 'Delete request sent on {date}. The team will delete your data within 7 days.',
 
   // Screen titles
   'title.login': 'ResitKu',

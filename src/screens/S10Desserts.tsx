@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { deleteDessert, listDesserts, saveDessert, type DessertRow } from '../api/desserts';
+import { newId } from '../lib/ids';
 import { loadDraftFields, saveDraftFields, clearDraft } from '../lib/draft';
 import { formatMoney } from '../lib/money';
 import { t } from '../i18n';
@@ -24,6 +25,10 @@ export function S10Desserts() {
   const [rows, setRows] = useState<DessertRow[] | null>(null);
   const [error, setError] = useState(false);
   const [editing, setEditing] = useState<DessertRow | null>(null);
+  // FQ-072(e) rework: the id for a NEW dessert is created ONCE per form and
+  // reused on every retry (like S09's saleId) — a late retry after a lost reply
+  // upserts the same id instead of tripping the unique-name index.
+  const [newDessertId, setNewDessertId] = useState<string>(() => newId());
   const [name, setName] = useState<string>(
     (draftFields && typeof draftFields.name === 'string' && draftFields.name) || '',
   );
@@ -91,7 +96,11 @@ export function S10Desserts() {
   }
 
   function startAdd() {
+    // FQ-072(e) rework 2: the "new" form uses a sentinel editing row with an
+    // EMPTY id (truthy `editing`, falsy `editing.id`). A fresh client id is
+    // created here and reused across retries of THIS form.
     setEditing({ id: '', name: '', price_sen: 0 } as unknown as DessertRow);
+    setNewDessertId(newId());
     setName('');
     setPriceSen(null);
     setFieldError(null);
@@ -111,7 +120,11 @@ export function S10Desserts() {
     }
     setBusy(true);
     const r = await saveDessert({
+      // FQ-072(e) rework 2: clientId only when CREATING (editing.id is '' for a
+      // new dessert — truthy editing would otherwise send no clientId and the
+      // upsert would refuse with VALIDATION, shown as err.dessertExists).
       id: editing && editing.id ? editing.id : undefined,
+      clientId: editing && editing.id ? undefined : newDessertId,
       name: name.trim(),
       priceSen,
     });
@@ -128,6 +141,8 @@ export function S10Desserts() {
       );
       return;
     }
+    // FQ-072(e) rework 2: a fresh client id for the NEXT new-dessert form.
+    setNewDessertId(newId());
     setEditing(null);
     clearDraft(DRAFT_KEY);
     void load();

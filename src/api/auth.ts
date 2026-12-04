@@ -5,7 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { Result } from '../lib/result';
 import { guard } from './errors';
-import { clearDraft } from '../lib/draft';
+import { clearAllDrafts } from '../lib/draft';
 
 export async function signIn(email: string, password: string): Promise<Result<Session>> {
   return guard(async () => {
@@ -25,9 +25,10 @@ export async function signIn(email: string, password: string): Promise<Result<Se
 
 export async function signOut(): Promise<Result<null>> {
   return guard(async () => {
-    // FUNC-002: signing out clears drafts (they belong to this device's session).
-    clearDraft('receipt-new');
-    clearDraft('sale-new');
+    // FUNC-002 / FQ-064: signing out clears EVERY draft key and its photos —
+    // the dessert form and per-sale (`sale-edit-*`) drafts stayed behind before,
+    // a shared-phone risk (ISS-017).
+    clearAllDrafts();
     await supabase.auth.signOut();
     return null;
   });
@@ -38,7 +39,20 @@ export async function getSession(): Promise<Session | null> {
   return data.session ?? null;
 }
 
-export function onAuthChange(cb: (session: Session | null) => void): () => void {
-  const { data } = supabase.auth.onAuthStateChange((_event, session) => cb(session));
+// FQ-075: the app only needs to REACT to real identity changes. Token refreshes
+// (and other background events) must not re-run the consent check, or a
+// transient failure at refresh time replaces an open form with the error card.
+export type AuthEvent =
+  | 'SIGNED_IN'
+  | 'SIGNED_OUT'
+  | 'USER_UPDATED'
+  | 'OTHER'; // TOKEN_REFRESHED, INITIAL_SESSION, …
+
+export function onAuthChange(cb: (event: AuthEvent, session: Session | null) => void): () => void {
+  const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    const mapped: AuthEvent =
+      event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED' ? event : 'OTHER';
+    cb(mapped, session);
+  });
   return () => data.subscription.unsubscribe();
 }

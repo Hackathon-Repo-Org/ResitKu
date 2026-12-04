@@ -83,12 +83,15 @@ export async function readReceiptAI(
         });
         payload = (await res.json()) as typeof payload;
       } else {
+        // FQ-062: the caller's signal (Batal / the 25 s timeout) must reach the
+        // invoke so the request actually stops.
         const { data, error } = await supabase.functions.invoke('read-receipt', {
           body: {
             image: b64,
             mime: 'image/jpeg',
             clientRequestId: crypto.randomUUID(),
           },
+          signal,
         });
         if (error) throw new Error(error.message);
         payload = data as typeof payload;
@@ -104,7 +107,10 @@ export async function readReceiptAI(
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     if (msg.includes('abort') || msg.includes('AbortError')) return { ok: false, error: 'TIMEOUT' };
-    if (msg.includes('fetch') || msg.includes('network')) return { ok: false, error: 'NETWORK' };
+    // FQ-062: fetch failures are NETWORK (the screen must offer retry), not UPSTREAM.
+    if (msg.includes('fetch') || msg.includes('network') || msg.includes('NetworkError')) {
+      return { ok: false, error: 'NETWORK' };
+    }
     return { ok: false, error: 'UPSTREAM' };
   }
 }
@@ -133,9 +139,21 @@ export async function recordAiConsent(choice: 'agree' | 'decline'): Promise<AiRe
   try {
     const uid = (await supabase.auth.getSession()).data.session?.user?.id;
     if (!uid) return { ok: false, error: 'AUTH' };
+    // FQ-054(b): the AI consent row carries the CURRENT notice version from
+    // app_config. Rework: a failed read (or a missing row) must NOT fall back
+    // to version 1 — a v1 row would make has_ai_consent() false while the
+    // screen says "on". Refuse (UPSTREAM) instead.
+    const { data: cfg, error: cfgErr } = await supabase
+      .from('app_config')
+      .select('value')
+      .eq('key', 'notice_version')
+      .maybeSingle();
+    if (cfgErr || !cfg) throw new Error('UPSTREAM: notice_version unavailable');
+    const version = Number(cfg.value);
+    if (!Number.isFinite(version)) throw new Error('UPSTREAM: notice_version invalid');
     const { error } = await supabase.from('consents').insert({
       user_id: uid,
-      notice_version: 1,
+      notice_version: version,
       kind: 'ai',
       choice,
     });

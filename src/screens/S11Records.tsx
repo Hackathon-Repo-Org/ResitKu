@@ -24,10 +24,12 @@ export function S11Records() {
   const navigate = useNavigate();
 
   // External data fetch: results land in state from the async callback
-  // (no synchronous setState inside the effect body). The summary is keyed by
-  // tab, so a stale summary is simply replaced by the fresh result.
+  // (no synchronous setState inside the effect body). FQ-068: the summary is
+  // CLEARED when the range changes, so the previous tab's totals are never
+  // shown next to the new tab's list.
   useEffect(() => {
     let cancelled = false;
+    setSummary(null); // FQ-068: clear the previous tab's totals immediately
     getRecordsSummary(rangeFor(tab)).then((r) => {
       if (cancelled) return;
       if (r.ok) {

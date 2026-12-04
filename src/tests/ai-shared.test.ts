@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { parseModelOutput } from '../../supabase/functions/_shared/parse.ts';
 import { normaliseSuggestion } from '../../supabase/functions/_shared/normalise.ts';
 import { PROMPT_V1, PROMPT_VERSION } from '../../supabase/functions/_shared/prompt.ts';
-import { FIXTURES, fixtureForHash, fallbackHash } from '../../supabase/functions/_shared/mock.ts';
+import { FIXTURES, fixtureForHash, fallbackHash, fixtureForImageHash, KNOWN_IMAGE_FIXTURES } from '../../supabase/functions/_shared/mock.ts';
 
 const TODAY = '2026-12-02';
 
@@ -99,6 +99,8 @@ describe('L9 normaliseSuggestion (FUNC-036, §8.8.10)', () => {
     expect(mk('87.40')).toBe(8740);
     expect(mk('RM 1,234.50')).toBe(123450);
     expect(mk('87,40')).toBe(8740); // single comma, 2 digits → decimal
+    expect(mk('87,4')).toBeNull(); // FQ-072(d): 1 digit after the comma is a misread, never RM874
+    expect(mk('1,2,3.5')).toBeNull(); // misplaced groups are not inventable
     expect(mk('0.00')).toBeNull(); // zero → null
     expect(mk('-5.00')).toBeNull();
     expect(mk('abc')).toBeNull();
@@ -163,6 +165,14 @@ describe('L9 normaliseSuggestion (FUNC-036, §8.8.10)', () => {
 });
 
 describe('L12 mock mode (§8.8.13)', () => {
+  it('FQ-070: a KNOWN image hash maps to its fixture; an UNKNOWN hash gets the default', () => {
+    const knownHash = Object.keys(KNOWN_IMAGE_FIXTURES)[0];
+    expect(fixtureForImageHash(knownHash)).toBe(FIXTURES[KNOWN_IMAGE_FIXTURES[knownHash]]);
+    // any other image → the clean default fixture (no random PARSE_FAILED)
+    expect(fixtureForImageHash('deadbeef'.repeat(8))).toBe(FIXTURES[0]);
+    expect(fixtureForImageHash('')).toBe(FIXTURES[0]);
+  });
+
   it('has the required fixture cases', () => {
     // clean, fenced, text-before, invalid, future date, DD/MM/YY, RM thousands,
     // comma decimal, tax>total, unknown category, mismatch, all nulls

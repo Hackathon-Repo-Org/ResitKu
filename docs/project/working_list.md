@@ -1,7 +1,7 @@
 # ResitKu (W2): Working List
 
 > **Document:** `working_list.md` (implementation tasks)
-> **Version:** 1.0, 2 Dec 2026
+> **Version:** 1.1, 3 Dec 2026 (gap round 1 assigned; see `progress_log.md` CL-021)
 > **Spec:** `user_preview.md` (all REQ / MOD / FEAT / FUNC / TEST IDs are defined there)
 > **Status and evidence:** `progress_log.md`
 > **Deadline:** plan for 8 Dec 2026, 11:59am MYT [Unverified, ISS-002]
@@ -40,21 +40,38 @@
 
 ---
 
-## Current assignment: Development — final base round (updated 3 Dec 2026)
+## Current assignment: Development (Ilmu Code), gap round 1 (set 3 Dec 2026, under TASK-037)
 
-This round finishes the **base**. After it, the repo is pushed to GitHub and handed to the team (see "Hand-off and ownership" below).
+The base is pushed (4e6fb3f). A PM gap audit against `user_preview.md` v1.1 found the items below (full problem and required fix for each: `progress_log.md` §4a; report: §5 "REVIEW — PM gap audit"). **Visual design is out of scope for this round.** Do not change screens' look; change only behaviour, data calls and tests.
 
-### A. Implement now (Development), in order
+**Rules for this round**
+1. Work on a branch `fix/gap-round-1`, open a pull request into `main`; `main` must stay green (`npm test`, `npm run build`, `npx oxlint`, `npx supabase test db`).
+2. All database changes go in **one new migration** `supabase/migrations/0008_gap_fixes.sql`. Never edit 0001 – 0007. Apply with `npx supabase db reset`.
+3. One commit per FQ item, message starting with its ID (e.g. `FQ-050: delete confirm treats a select error as failure`). Set the item to `Fixed (<commit>)` in §4a and add one line per commit in §5. Only review sets `Closed`.
+4. Each fix ships with the test named in its row (unit, mocked, pgTAP or integration). A fix without its test stays `Open`.
+5. Items marked **verify first** (FQ-074, FQ-075): reproduce before changing anything; if not reproducible, write the evidence in §4a and stop.
+6. If a required fix conflicts with the spec or is unclear, log an ISS and skip to the next item; do not guess.
+7. Keep every rule in `HANDOVER.md` §7 (truthful messages, client ids, integer sen, `t()` for all text, no IC/TIN/bank fields, RLS everywhere, no keys in the repo).
+8. **Continuous mode with PM review (from 3 Dec, after rows 1–2).** Development works through rows 3 – 10 in order without waiting. The PM review checks the branch about every 15 minutes and talks to Development only through `progress_log.md`: a `### REVIEW` entry in §5 and new or reopened rows in §4a. **Re-read §4a before starting each FQ and before each commit;** an `Open` or `Rework` item there comes first. Development reports only in §5 (one line per commit, plus a `### REPORT` when the round ends). `npx supabase db reset` is allowed for applying 0008 (local only). Still never: push, PR, merge, rebase, force, reset of commits, `git stash`, new dependencies, edits to 0001 – 0007.
 
-Items 1–13 of the final round are done except the two below.
+### A. Order of work
 
-| # | ID | What to do | Spec |
+| # | IDs | What | Why this order |
 |---|---|---|---|
-| 1 | FQ-044 (High) | `setHeaderGuard(() => guardedBack)` in S05, S09, S10, SaleEdit (currently the guard runs on mount and closes the form); add a test that these routes stay open | §4a |
-| 2 | FQ-045 | HANDOVER.md: replace the Vercel mention with AWS Amplify + Lambda (§8.9) | §4a |
-| 3 | TASK-055 prep | Re-run the pre-push check after the fix | — |
+| 1 | FQ-050, FQ-051 | Delete confirm treats errors as failure; one 20 s timeout for every network action, mapped to `TIMEOUT` | Stops false "Dipadam" and endless spinners (REQ-014, 027, 051) |
+| 2 | FQ-052, FQ-053 | Photo-edit retry must never delete the saved photo; expired token + no signal → `NETWORK`, not session-expired | Data loss and the core weak-signal scenario |
+| 3 | FQ-047, FQ-056, FQ-057, FQ-058, FQ-059, FQ-071 | Migration 0008: `assign_resit_no` hardening + grants, storage/profiles consent, demo photo path, data_requests policy, server-set `created_at`, DB hardening | All database changes in one migration; security first |
+| 4 | FQ-048, FQ-049 | AI usage reservation `ai_reserve_call` (in 0008) + fail closed | AI cost control before the live demo |
+| 5 | FQ-054, FQ-055 | AI permission toggle confirmed by server; correct notice_version and `kind` filters; AI tax/category tagged and shown | REQ-032 "she checks every field", TEST-044 |
+| 6 | FQ-060, FQ-061, FQ-062 | Adapter timeout/retry budget, CORS for unlisted origins, cancel on the Edge path | §8.8.5 – 8.8.7, §8.9 check 1 |
+| 7 | FQ-064, FQ-065, FQ-066, FQ-067, FQ-068 | Drafts (photo, signOut, S09), edit-mode load, invalid money text, duplicate self-match, Records totals | P1 logic; FQ-064 unblocks TASK-028 |
+| 8 | FQ-073 | Tests under RLS for the GATE-B cases + TEST-060 – 064; AI policy/adapter/S14 tests | GATE-B needs real assertions |
+| 9 | FQ-074, FQ-075 | Verify first, then fix if confirmed | Suspected only |
+| 10 | FQ-069, FQ-063, FQ-070, FQ-072 | Lambda bundle/README/logging, AI size re-encode, mock fixtures, small logic items | Lower risk |
 
-No need to test first; review re-runs everything. One commit per item with its ID; one line per commit in `progress_log.md` §5; set Fix-queue items to `Fixed (<commit>)`.
+**Done means:** every item above `Fixed` with its test; full local round green; a §5 report listing commits and test output. Review then re-runs everything and the browser walk.
+
+**Not in this round (team):** TASK-005 hosted Supabase and TASK-052 AWS (Ming Yau); the ISS-043 decision (demo AI spend cap); TASK-002/003. When TASK-005 exists, apply 0001 – 0008 in order.
 
 ### TASK-054 · HANDOVER.md (repo root of `app/`)
 Must let a new teammate work without asking. Sections:
@@ -142,7 +159,7 @@ Critical path: 001 → 004/005 → 007 → 008 → 010–013 → 014 → 015 →
 - **Description:** Backend project setup.
 - **REQ:** 001, 002, 031, 047 · **MOD:** 001, 010 · **FUNC:** 001, 003, 023
 - **Depends on:** TASK-001 · **Priority:** P1 · Parallel with TASK-004
-- **Instructions:** Create project in region ap-southeast-1. Enable email + password; disable email confirmation for the manually created user. Enable anonymous sign-ins. Test whether turning off public sign-ups blocks anonymous sign-ins; record the result (ISS-028). Do not create the real user's account yet (TASK-031). Store keys only in local `.env` and Vercel env vars.
+- **Instructions:** Create project in region ap-southeast-1. Enable email + password; disable email confirmation for the manually created user. Enable anonymous sign-ins. Test whether turning off public sign-ups blocks anonymous sign-ins; record the result (ISS-028). Do not create the real user's account yet (TASK-031). Store keys only in local `.env`, Amplify env vars (anon key only) and AWS Secrets Manager (§8.9). If anonymous sign-ins still work with email sign-ups turned off, turn email sign-ups off (ISS-028; anyone could otherwise create an account through the API). Apply migrations 0001 – 0008 in order.
 - **Expected output:** project URL + anon key available to the team privately.
 - **Acceptance:** anonymous sign-in works from a test page; ISS-028 result logged.
 - **Status:** `Ready` (team: create Supabase project)
@@ -151,10 +168,10 @@ Critical path: 001 → 004/005 → 007 → 008 → 010–013 → 014 → 015 →
 - **Description:** Live HTTPS link from the start.
 - **REQ:** 044, 047, 053 · **MOD:** 009
 - **Depends on:** TASK-004, TASK-005 · **Priority:** P1
-- **Instructions:** Connect repo to Vercel; set env vars; SPA rewrite so deep links (e.g. `/receipts/123`) load `index.html`.
+- **Instructions:** Connect the repo to **AWS Amplify Hosting** per `user_preview.md` §8.9 (changed from Vercel on 2 Dec, CL-018); set env vars; SPA rewrite so deep links (e.g. `/receipts/123`) load `index.html`. Done together with TASK-052.
 - **Expected output:** live URL showing the scaffold.
 - **Acceptance:** URL loads on a phone over HTTPS; refresh on a deep link works.
-- **Status:** `Blocked (TASK-005)`: prep done in 31573c5 (vercel.json, README deploy checklist)
+- **Status:** `Blocked (TASK-005)`: Vercel prep (31573c5) was removed in FQ-045; Amplify steps are in §8.9 and `docs/production-setup.md`
 
 ---
 
@@ -326,7 +343,7 @@ Critical path: 001 → 004/005 → 007 → 008 → 010–013 → 014 → 015 →
 - **Depends on:** TASK-018, TASK-022 · **Priority:** P2
 - **Instructions:** On `AUTH_EXPIRED` during save: save draft (fields + photo) → `msg.sessionExpired` → login → restore form.
 - **Acceptance:** TEST-035 passes (simulate by signing out in another tab).
-- **Status:** `Review`: TEST-035 to be checked by hand
+- **Status:** `Review`: TEST-035 to be checked by hand **after FQ-064** (audit 3 Dec: the photo is not kept in the draft today)
 
 ---
 
@@ -477,13 +494,13 @@ Critical path: 001 → 004/005 → 007 → 008 → 010–013 → 014 → 015 →
 - **Description:** `HANDOVER.md` for the team; spec in the Current assignment.
 - **Depends on:** Current assignment items 1–11 · **Priority:** P1 · **Owner:** Development
 - **Acceptance:** all 11 sections present; review can follow it to run the app and tests on a clean machine.
-- **Status:** `Ready`
+- **Status:** `Done` (3 Dec; 1f9173e. Checked 3 Dec: a new teammate set up a clean Windows machine from it and got Vitest 97/97, pgTAP 20/20, build and oxlint green)
 
 ### TASK-055 · Push to GitHub and hand off
 - **Description:** Push the base to the team GitHub repo and hand it over.
 - **Depends on:** TASK-054, pre-push check · **Priority:** P0 · **Owner:** Ming Yau (with Development)
 - **Instructions:** Create the repo (private), add the remote, push `main`; add Teammate A and B as collaborators; protect `main` (pull requests only). Confirm no secrets are in the history.
-- **Status:** `Ready` after FQ-046 (copy project docs into the repo)
+- **Status:** `Review`: pushed (4e6fb3f). Still to confirm: Teammate A and B added as collaborators; `main` protected (pull requests only)
 
 ---
 
@@ -491,9 +508,9 @@ Critical path: 001 → 004/005 → 007 → 008 → 010–013 → 014 → 015 →
 
 ### TASK-037 · Fix findings
 - **Depends on:** TASK-032 – TASK-036 · **Priority:** P1
-- **Instructions:** Fix only logged ISS items assigned to this task. Re-run affected tests.
+- **Instructions:** Fix only logged ISS / Fix-queue items assigned to this task. Re-run affected tests.
 - **Acceptance:** all re-run tests pass.
-- **Status:** `Ready` (ongoing: Fix-queue items)
+- **Status:** `In progress`: gap round 1 (FQ-047 – FQ-075), see Current assignment
 
 ### TASK-038 · Daily total mode
 - **REQ:** 019, 036 · **MOD:** 005 · **FEAT:** 010 · **FUNC:** 018 · **TEST:** 026, 027
@@ -537,7 +554,7 @@ Critical path: 001 → 004/005 → 007 → 008 → 010–013 → 014 → 015 →
 - **Status:** `Blocked`
 
 ### Not scheduled
-- AI receipt reading (FEAT-018, MOD-012, REQ-032, TEST-041–044): **not in v1** unless the humans reverse ISS-008. No task ID assigned.
+- — (AI receipt reading was scheduled on 2 Dec as TASK-047 – 053 after ISS-008 was reversed, CL-017.)
 
 ---
 

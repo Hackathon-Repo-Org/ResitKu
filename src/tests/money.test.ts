@@ -4,6 +4,19 @@
 import { describe, expect, it } from 'vitest';
 import { formatMoney, parseMoney, sumSen } from '../lib/money';
 
+// FQ-072(d): commas are ONLY thousands groups — misplaced commas are refused
+describe('FQ-072(d): parseMoney comma rules', () => {
+  it('refuses misplaced commas', () => {
+    expect(parseMoney('1,2,3.5').ok).toBe(false);
+    expect(parseMoney('1,2,3').ok).toBe(false);
+    expect(parseMoney('12,34').ok).toBe(false);
+  });
+  it('accepts proper thousands groups', () => {
+    expect(parseMoney('1,234.50')).toEqual({ ok: true, sen: 123450 });
+    expect(parseMoney('1,234,567.89')).toEqual({ ok: true, sen: 123456789 });
+  });
+});
+
 describe('parseMoney (FUNC-026)', () => {
   it.each([
     ['87.4', 8740],

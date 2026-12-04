@@ -43,7 +43,9 @@ export async function saveReceipt(draft: ReceiptDraft): Promise<Result<ReceiptRo
     const uid = await sessionUserId(); // local session, no network (FQ-042)
     if (!uid) return err('AUTH_EXPIRED');
 
-    await withSaveGuard(async (signal) => {
+    // FQ-051: ONE budget for the whole action (photo uploads + upsert + confirm
+    // select) — withSaveGuard hard-times-out at 20 s; no separate per-step guards.
+    const row = await withSaveGuard(async () => {
       if (draft.photo) {
         const { error: e1 } = await supabase.storage.from(bucket).upload(
           `${uid}/${draft.id}.jpg`,
@@ -58,10 +60,7 @@ export async function saveReceipt(draft: ReceiptDraft): Promise<Result<ReceiptRo
         );
         if (e2 && !ignoredUploadError(e2)) throw new Error(e2.message);
       }
-      void signal;
-    });
 
-    const row = await withSaveGuard(async () => {
       const { error } = await supabase.from('receipts').upsert(
         {
           id: draft.id,
@@ -85,7 +84,40 @@ export async function saveReceipt(draft: ReceiptDraft): Promise<Result<ReceiptRo
         .eq('id', draft.id)
         .single();
       if (selErr) throw new Error(selErr.message);
-      return data as ReceiptRow;
+      const row = data as ReceiptRow;
+      // FQ-074: the upsert above can be IGNORED when a lost first attempt
+      // already committed this id — the row would hold her OLD values while
+      // "Resit disimpan" is shown. Compare and, if different, run a
+      // version-checked update (or CONFLICT when edited elsewhere).
+      if (
+        (row.supplier_name ?? null) !== (draft.supplier ? draft.supplier.trim().slice(0, 80) : null) ||
+        (row.total_sen ?? null) !== (draft.totalSen ?? null) ||
+        (row.tax_sen ?? null) !== (draft.taxSen ?? null) ||
+        (row.category ?? null) !== (draft.category || null) ||
+        row.receipt_date !== draft.receiptDate
+      ) {
+        // FQ-074 rework: a CREATE retry must find the untouched version 1;
+        // anything else means another device edited the late-landed row →
+        // CONFLICT at once, never a silent overwrite.
+        if (row.version !== 1) throw new Error('CONFLICT: stale retry over newer row');
+        const { data: updated, error: updErr } = await supabase
+          .from('receipts')
+          .update({
+            receipt_date: draft.receiptDate,
+            supplier_name: draft.supplier ? draft.supplier.trim().slice(0, 80) : null,
+            category: draft.category || null,
+            total_sen: draft.totalSen,
+            tax_sen: draft.taxSen,
+          })
+          .eq('id', draft.id)
+          .eq('version', 1)
+          .select();
+        if (updErr) throw new Error(updErr.message);
+        if (updated && updated.length > 0) return updated[0] as ReceiptRow;
+        // select/update race → do NOT report her values as saved
+        throw new Error('CONFLICT: stale retry over newer row');
+      }
+      return row;
     });
     return ok(row);
   } catch (e) {
@@ -205,11 +237,12 @@ export async function getReceipt(id: string): Promise<Result<ReceiptRow & { phot
 // Version-checked update: an empty result set (0 matching rows) → CONFLICT
 // (no silent overwrite, REQ-013). Uses .select() without .single() so an empty
 // update returns [] instead of a PostgREST error (ISS-035).
-// Photo replacement (FQ-005 / ISS-038): the new photo goes to a VERSIONED path
-// (…/id-v<n>.jpg) and the row is updated ONCE with both fields and the new paths.
-// A mid-edit failure can therefore never leave a half-updated row, and a version
-// conflict never touches the stored photo. The old photo objects are removed only
-// after the row update committed.
+// Photo replacement (FQ-005 / ISS-038): the new photo goes to a UNIQUE path per
+// attempt (…/id-<uuid>.jpg, FQ-052 — never the version, so a lost-reply retry
+// cannot overwrite the object the saved row points at) and the row is updated
+// ONCE with both fields and the new paths. On CONFLICT or any update error the
+// just-uploaded objects are removed ONLY if the row does not already use them
+// (a committed-but-lost-reply first attempt must keep its photo).
 export async function updateReceipt(
   id: string,
   version: number,
@@ -239,8 +272,12 @@ export async function updateReceipt(
     }
 
     if (photo) {
-      const newPath = `${uid}/${id}-v${version}.jpg`;
-      const thumbPath = `${uid}/${id}-v${version}_thumb.jpg`;
+      // FQ-052: a fresh unique suffix per attempt. A retry after a lost reply
+      // uploads to a NEW object instead of overwriting the one the (already
+      // committed) row points at.
+      const unique = crypto.randomUUID();
+      const newPath = `${uid}/${id}-${unique}.jpg`;
+      const thumbPath = `${uid}/${id}-${unique}_thumb.jpg`;
       const { error: e1 } = await supabase.storage
         .from(bucket)
         .upload(newPath, photo.full, { upsert: true, contentType: 'image/jpeg' });
@@ -250,14 +287,28 @@ export async function updateReceipt(
         .upload(thumbPath, photo.thumb, { upsert: true, contentType: 'image/jpeg' });
       if (e2 && !ignoredUploadError(e2)) throw new Error(e2.message);
 
-      // FQ-008: if the row update fails below (e.g. CONFLICT), the just-uploaded
-      // objects must not stay orphaned in storage. Removal is best-effort — a
-      // failure to clean up is not surfaced over the original error.
+      // FQ-008 + FQ-052: if the row update fails below (e.g. CONFLICT), remove
+      // the just-uploaded objects only when the saved row does not point at
+      // them — the first attempt of a lost-reply retry already committed, and
+      // its objects are the row's photo now. Removal is best-effort: a cleanup
+      // failure is not surfaced over the original error.
+      const rowPaths = new Set(
+        [current.photo_path, current.thumb_path].filter((p): p is string => Boolean(p)),
+      );
       const cleanupNew = () =>
-        supabase.storage.from(bucket).remove([newPath, thumbPath]).then(
-          () => undefined,
-          () => undefined,
-        );
+        Promise.all(
+          [newPath, thumbPath]
+            .filter((p) => !rowPaths.has(p))
+            .map((p) =>
+              supabase.storage
+                .from(bucket)
+                .remove([p])
+                .then(
+                  () => undefined,
+                  () => undefined,
+                ),
+            ),
+        ).then(() => undefined);
 
       const patch: Record<string, unknown> = { ...fields };
       patch.photo_path = newPath;
@@ -279,12 +330,12 @@ export async function updateReceipt(
         throw new Error('CONFLICT: version mismatch');
       }
 
-      // Row committed: clean up the old photo objects (missing = fine; errors are
-      // non-fatal because the row already points at the new photo).
-      if (current.photo_path) {
-        const oldPaths = [current.photo_path];
-        if (current.thumb_path) oldPaths.push(current.thumb_path);
-        await supabase.storage.from(bucket).remove(oldPaths);
+      // Row committed: clean up the OLD photo objects, never the ones the row
+      // now uses (FQ-052). Missing objects are fine; errors are non-fatal
+      // because the row already points at the new photo.
+      const stalePaths = [...rowPaths].filter((p) => p !== newPath && p !== thumbPath);
+      if (stalePaths.length > 0) {
+        await supabase.storage.from(bucket).remove(stalePaths);
       }
       return data[0] as ReceiptRow;
     }
@@ -328,7 +379,14 @@ export async function deleteReceipt(id: string): Promise<Result<null>> {
     if (delErr) throw new Error(delErr.message);
 
     // Step 3: confirm the row is gone before showing "Dipadam" (REQ-027).
-    const { data: after } = await supabase.from('receipts').select('id').eq('id', id).maybeSingle();
+    // FQ-050: the confirm select's error must fail the delete — a failed select
+    // (e.g. no signal) is NOT proof the row is gone.
+    const { data: after, error: afterErr } = await supabase
+      .from('receipts')
+      .select('id')
+      .eq('id', id)
+      .maybeSingle();
+    if (afterErr) throw new Error(afterErr.message);
     if (after) throw new Error('NOT_DELETED: row still present');
     return null;
   });

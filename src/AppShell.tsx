@@ -37,7 +37,12 @@ export function App() {
       setSession(s);
       setReady(true);
     });
-    return onAuthChange((s) => setSession(s));
+    // FQ-075: only real identity changes re-run the consent effect. A mere
+    // TOKEN_REFRESHED must not — a transient consent-check failure at refresh
+    // time would replace an open form with the error card (REQ-042).
+    return onAuthChange((event, s) => {
+      if (event !== 'OTHER') setSession(s);
+    });
   }, []);
 
   const refreshConsent = useCallback(async () => {
@@ -49,7 +54,11 @@ export function App() {
     } else {
       // FQ-041: a failed consent check must surface as an error card with a
       // retry — never an endless "…", and never a wrong consent conclusion.
-      setConsent('unknown');
+      // FQ-075: on a TEMPORARY failure (network/TIMEOUT), KEEP the last known
+      // status so an already-agreed user's open form is not torn down; the
+      // error card still shows via consentError. Only an unknown status flips
+      // to 'unknown' (e.g. the very first check failed).
+      setConsent((prev) => (prev === 'agreed' || prev === 'declined' ? prev : 'unknown'));
       setConsentError(true);
     }
     setDemo(await isDemoUser());

@@ -3,6 +3,7 @@
 
 import type { ErrorCode, Result } from '../lib/result';
 import { err } from '../lib/result';
+import { TimeoutError, SAVE_TIMEOUT_MS } from '../lib/saveGuard';
 
 // Codes that layers throw as plain text (e.g. "VALIDATION: invalid login
 // credentials", "AUTH_EXPIRED", "NOT_FOUND"). If the message starts with one,
@@ -21,6 +22,9 @@ const THROWN_CODES: ErrorCode[] = [
 ];
 
 export function mapError(e: unknown): ErrorCode {
+  // FQ-051: the guard's hard timeout must surface as TIMEOUT (REQ-051), never
+  // fall through to UNKNOWN ("Save timed out" matches no other rule).
+  if (e instanceof TimeoutError) return 'TIMEOUT';
   const message = e instanceof Error ? e.message : String(e);
   for (const code of THROWN_CODES) {
     if (message === code || message.startsWith(`${code}:`) || message.startsWith(`${code} `)) {
@@ -56,10 +60,26 @@ export function fail(e: unknown): Result<never> {
   return err(code);
 }
 
+// FQ-051: ONE 20 s budget for every api function (reads and writes alike,
+// REQ-051). guard() races the whole function body against a hard timeout, so a
+// hung request resolves as TIMEOUT instead of leaving a busy button or a blank
+// screen forever. Reads show msg.couldNotLoad + retry; writes show msg.notSaved.
 export async function guard<T>(fn: () => Promise<T>): Promise<Result<T>> {
   try {
-    return { ok: true, data: await fn() };
+    return { ok: true, data: await withTimeout(fn(), SAVE_TIMEOUT_MS) };
   } catch (e) {
     return fail(e);
+  }
+}
+
+async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new TimeoutError('Request timed out')), ms);
+  });
+  try {
+    return await Promise.race([p, timeout]);
+  } finally {
+    clearTimeout(timer);
   }
 }

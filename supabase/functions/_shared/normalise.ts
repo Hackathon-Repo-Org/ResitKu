@@ -91,14 +91,18 @@ function normaliseMoney(v: string | null): number | null {
   // strip RM, spaces
   s = s.replace(/RM/gi, '').replace(/\s/g, '');
 
-  // comma decimal only when it is the single separator with exactly 2 digits after
+  // FQ-072(d) §8.8.10 "never invent": a comma is a decimal ONLY when it is the
+  // single separator with exactly 2 digits after ("87,40"). "87,4" (1 digit) or
+  // misplaced groups ("1,2,3.5") are NOT inventable → null (the model misread).
   const commaMatches = s.match(/,/g);
   if (commaMatches) {
     if (commaMatches.length === 1 && /^\d{1,7},\d{2}$/.test(s)) {
       s = s.replace(',', '.');
-    } else {
-      // treat commas as thousand separators
+    } else if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(s)) {
+      // strict thousands groups only
       s = s.replace(/,/g, '');
+    } else {
+      return null;
     }
   }
   s = s.replace(/,/g, '');

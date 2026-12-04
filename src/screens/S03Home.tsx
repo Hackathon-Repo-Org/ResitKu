@@ -10,6 +10,7 @@ import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/states';
+import { useToast } from '../components/useToast';
 import { LangSwitch } from '../components/LangSwitch';
 import { Tile, Card } from '../components/Card';
 import { Icon } from '../components/Icon';
@@ -23,6 +24,7 @@ export function S03Home() {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [resetting, setResetting] = useState(false);
   const { demo } = useApp();
+  const { showToast, ToastEl } = useToast();
 
   // External data fetch: results land in state from the async callback
   // (no synchronous setState inside the effect body).
@@ -50,15 +52,19 @@ export function S03Home() {
   }, []);
 
   async function doReset() {
+    // FQ-072(a): the reset result must be surfaced (msg.notSaved on failure) —
+    // a swallowed error looked like a successful reset while data stayed.
     setConfirmingReset(false);
     setResetting(true);
-    await resetDemo();
+    const r = await resetDemo();
     setResetting(false);
+    showToast(t(r.ok ? 'msg.deleted' : 'msg.notSaved'));
     void load();
   }
 
   return (
     <div className="stack">
+      {ToastEl}
       {/* Greeting card with today's date and counts (§8.7) */}
       <Card>
         <div className="hint">{today}</div>

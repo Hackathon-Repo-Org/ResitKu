@@ -163,6 +163,8 @@ export const ms: Record<string, string> = {
   'btn.requestDeleteAll': 'Minta padam semua data',
   'msg.confirmRequestDelete': 'Minta pasukan memadam akaun, rekod dan gambar anda dalam masa 7 hari?',
   'msg.requestSent': 'Permintaan dihantar. Pasukan akan memadam data anda dalam masa 7 hari.',
+  // FQ-058: show WHEN the open request was filed (FEAT-022)
+  'msg.requestOpenDate': 'Permintaan padam dihantar pada {date}. Pasukan akan memadam data anda dalam masa 7 hari.',
 
   // Screen titles
   'title.login': 'ResitKu',

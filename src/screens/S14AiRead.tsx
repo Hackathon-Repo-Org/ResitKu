@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAiConsent, readReceiptAI, recordAiConsent, aiEnabled } from '../api/ai';
 import { getPendingPhoto } from '../lib/photoStore';
+import { reencodeForAi } from '../lib/image';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -66,9 +67,19 @@ export function S14AiRead() {
       navigate('/receipt/new/details', { state: { photo: false, aiFailed: true } });
       return;
     }
+    // FQ-063 / §8.8.2: over 600 KB → re-encode at 0.7 then 0.6; still over →
+    // skip AI and go to manual with msg.aiFailed (photo kept).
+    const prepared = await reencodeForAi({ full: photo.full, thumb: photo.thumb });
+    if (!prepared) {
+      navigate('/receipt/new/details', { state: { photo: true, aiFailed: true, suggestion: null } });
+      return;
+    }
     const controller = new AbortController();
     abortRef.current = controller;
-    const r = await readReceiptAI(photo.full, controller.signal);
+    const r = await readReceiptAI(prepared.full, controller.signal);
+    // FQ-062: after Batal or unmount the late result must be ignored — no
+    // navigation (with or without suggestions) from wherever she is now.
+    if (controller.signal.aborted) return;
     setBusy(false);
     if (!r.ok) {
       // error / timeout / LIMIT → manual with toast (ManualWithToast).

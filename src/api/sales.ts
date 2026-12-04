@@ -40,6 +40,8 @@ export async function saveItemSale(draft: ItemSaleDraft): Promise<Result<SaleRow
     const discount = draft.discountSen ?? null;
     const total = draft.quantity * draft.unitPriceSen - (discount ?? 0);
 
+    // FQ-051: ONE budget for the whole action (upsert + confirm select) via
+    // withSaveGuard — this function has its own try/catch, not guard().
     const row = await withSaveGuard(async () => {
       const { error } = await supabase.from('sales').upsert(
         {
@@ -65,7 +67,39 @@ export async function saveItemSale(draft: ItemSaleDraft): Promise<Result<SaleRow
         .eq('id', draft.id)
         .single();
       if (selErr) throw new Error(selErr.message);
-      return data as SaleRow;
+      const row = data as SaleRow;
+      // FQ-074: a late-landed first attempt (ignoreDuplicates swallowed this
+      // upsert) means the row may hold her OLD values. If what the row shows
+      // differs from what she sent, bring the row up to date with a
+      // version-checked update (never silently show old values as "saved").
+      if (
+        row.quantity !== draft.quantity ||
+        row.unit_price_sen !== draft.unitPriceSen ||
+        (row.discount_sen ?? null) !== discount ||
+        row.item_name !== draft.itemName
+      ) {
+        // FQ-074 rework: this is a CREATE retry, so the late-landed row must
+        // still be the untouched version 1. Any other version means another
+        // device edited it after the lost first save → CONFLICT at once (never
+        // silently overwrite that edit with our retry).
+        if (row.version !== 1) throw new Error('CONFLICT: stale retry over newer row');
+        const { data: updated, error: updErr } = await supabase
+          .from('sales')
+          .update({
+            quantity: draft.quantity,
+            unit_price_sen: draft.unitPriceSen,
+            discount_sen: discount,
+            total_sen: draft.quantity * draft.unitPriceSen - (discount ?? 0),
+          })
+          .eq('id', draft.id)
+          .eq('version', 1)
+          .select();
+        if (updErr) throw new Error(updErr.message);
+        if (updated && updated.length > 0) return updated[0] as SaleRow;
+        // select/update race → do NOT report her values as saved
+        throw new Error('CONFLICT: stale retry over newer row');
+      }
+      return row;
     });
     return { ok: true, data: row };
   } catch (e) {
@@ -143,7 +177,14 @@ export async function deleteSale(id: string): Promise<Result<null>> {
   return guard(async () => {
     const { error } = await supabase.from('sales').delete().eq('id', id);
     if (error) throw new Error(error.message);
-    const { data: after } = await supabase.from('sales').select('id').eq('id', id).maybeSingle();
+    // FQ-050: the confirm select's error must fail the delete — a failed select
+    // (e.g. no signal) is NOT proof the row is gone (REQ-027).
+    const { data: after, error: afterErr } = await supabase
+      .from('sales')
+      .select('id')
+      .eq('id', id)
+      .maybeSingle();
+    if (afterErr) throw new Error(afterErr.message);
     if (after) throw new Error('NOT_DELETED');
     return null;
   });
