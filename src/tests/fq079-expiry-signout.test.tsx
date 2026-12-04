@@ -105,7 +105,7 @@ describe('FQ-079 rework: photo kept + login redirects to the draft form', () => 
     );
     // S05's new photo effect calls saveDraftPhoto → idb set with the draft key
     await waitFor(() => expect(idbSet).toHaveBeenCalled());
-    const call = idbSet.mock.calls[0];
+    const call = idbSet.mock.calls[0] as unknown[];
     expect(String(call[0])).toContain('draftphoto:receipt-new');
     expect((call[1] as { full: Blob }).full.size).toBeGreaterThan(0);
     cleanup();
