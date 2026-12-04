@@ -135,6 +135,7 @@ Priority: **P1** must have for v1 · **P2** next if time · **P3** conditional o
 | REQ-060 | She can download one month of records as a CSV file; no ids, photo paths or account details in it (added 4 Dec, CL-023) | new | P2 |
 | REQ-061 | Find can filter receipts by category and total range and sort by total (added 4 Dec, CL-023) | new | P2 |
 | REQ-062 | She can reset a forgotten password by email without revealing which emails have accounts; on the hosted project this needs SMTP set up (added 4 Dec, CL-023) | new | P2 |
+| REQ-063 | Anyone can create an account with email and password; the privacy notice is still agreed before any record (added 4 Dec, CL-024) | new | P2 |
 
 ## 7. Non-functional requirements
 
@@ -767,6 +768,11 @@ Wording keys (e.g. `msg.notSaved`) refer to §13.3. Every Save button: disabled 
 - S01 link `btn.forgotPassword` → S17 `/forgot`: email → reset link sent by Supabase Auth to `<site>/reset-password`. The same message `msg.resetLinkSent` for every email (never reveals which emails have accounts); `msg.tooManyRequests` on rate limit.
 - S18 `/reset-password`: new password twice (min 8, must match) → `msg.passwordUpdated` → Home. Expired or used link → `msg.resetLinkInvalid` with a way back to S17.
 - **Hosted project:** works for real users only after the team sets Site URL, the `/reset-password` redirect URL and a custom SMTP sender in Supabase Auth (steps in `docs/production-setup.md`, "Forgot password"). Until then the team resets passwords by hand. Detail: FQ-091.
+
+### FEAT-030 Sign up (S19) · MOD-001 · REQ-001, 003, 022, 063 (added 4 Dec, CL-024)
+- S01 link `btn.goSignUp` → S19 `/signup`: email, password, confirm password (min 8, must match), `btn.signUp`; `btn.goLogin` back to S01. No other fields (REQ-022).
+- With a session after sign-up she goes to the privacy notice (S02) as usual. If email confirmation is on (hosted), `msg.checkEmailToConfirm`. Any refusal shows the generic `msg.signUpFailed` (never reveals existing accounts); rate limit → `msg.tooManyRequests`.
+- **Hosted project:** "Allow new users to sign up" on (replaces the ISS-028 invite-only advice), "Confirm email" recommended on once SMTP works, `<site>/login` in Redirect URLs. Steps in `docs/production-setup.md`. Detail: FQ-092; S01 spacing: FQ-093.
 ---
 
 ## 11. Function specifications
@@ -915,6 +921,12 @@ All `api/*` functions return `{ ok: true, data }` or `{ ok: false, error: ErrorC
 | err.passwordMismatch | Kata laluan tidak sama | Passwords do not match |
 | btn.savePassword | Simpan kata laluan | Save password |
 | msg.passwordUpdated | Kata laluan ditukar | Password changed |
+| *Sign up (4 Dec, CL-024):* | | |
+| btn.goSignUp | Belum ada akaun? Daftar | No account yet? Sign up |
+| title.signUp / btn.signUp | Daftar akaun | Create account |
+| btn.goLogin | Sudah ada akaun? Log masuk | Already have an account? Log in |
+| msg.checkEmailToConfirm | Semak e-mel anda dan tekan pautan untuk mengesahkan akaun, kemudian log masuk. | Check your email and tap the link to confirm your account, then log in. |
+| msg.signUpFailed | Akaun tidak dapat dibuat. Jika anda sudah ada akaun, log masuk atau guna Lupa kata laluan. | Could not create the account. If you already have one, log in or use Forgot password. |
 | msg.resetLinkInvalid | Pautan ini sudah tamat tempoh atau sudah digunakan. Minta pautan baharu. | This link has expired or was already used. Ask for a new link. |
 | btn.tryDemo | Cuba demo | Try demo |
 | btn.agree / btn.decline | Setuju / Tidak setuju | Agree / Don't agree |
@@ -1208,20 +1220,20 @@ TEST-001…048 = original TC-001…048 (same numbers). TEST-049+ are new. Run re
 
 | Prefix | Range used | Next free | Notes |
 |---|---|---|---|
-| REQ | REQ-001 – REQ-062 | REQ-063 | 001–043 functional, 044–057 non-functional |
+| REQ | REQ-001 – REQ-063 | REQ-064 | 001–043 functional, 044–057 non-functional |
 | ISS | ISS-001 – ISS-045 | ISS-046 | Full list in `progress_log.md` |
 | MOD | MOD-001 – MOD-012 | MOD-013 | |
-| FEAT | FEAT-001 – FEAT-029 | FEAT-030 | |
+| FEAT | FEAT-001 – FEAT-030 | FEAT-031 | |
 | FUNC | FUNC-001 – FUNC-037 | FUNC-038 | |
 | TASK | TASK-001 – TASK-057 | TASK-058 | In `working_list.md` |
 | TEST | TEST-001 – TEST-064 | TEST-065 | 001–048 = original TC-001–048 |
-| FQ | FQ-001 – FQ-091 | FQ-092 | Fix-queue items, in `progress_log.md` §4a |
-| CL | CL-001 – CL-023 | CL-024 | Change log, `progress_log.md` §9 |
+| FQ | FQ-001 – FQ-093 | FQ-094 | Fix-queue items, in `progress_log.md` §4a |
+| CL | CL-001 – CL-024 | CL-025 | Change log, `progress_log.md` §9 |
 | OBJ | OBJ-1 – OBJ-6 | OBJ-7 | |
 | GATE | GATE-A – GATE-C | GATE-D | |
 | DF | DF-1 – DF-7 | DF-8 | |
 
-Kept from the original (do not renumber): UC-001–015, BR-01–30, S01–S15, M1–M12, TC-001–048. S16 (Account) added 4 Dec, CL-022. S17 (Forgot password) and S18 (New password) added 4 Dec, CL-023.
+Kept from the original (do not renumber): UC-001–015, BR-01–30, S01–S15, M1–M12, TC-001–048. S16 (Account) added 4 Dec, CL-022. S17 (Forgot password) and S18 (New password) added 4 Dec, CL-023. S19 (Sign up) added 4 Dec, CL-024.
 
 **Rules:** IDs are never reused or renumbered. A dropped item keeps its ID with status "Dropped". New IDs are requested through `progress_log.md` (Change requests) and take the next free number above.
 

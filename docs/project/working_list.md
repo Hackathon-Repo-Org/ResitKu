@@ -43,18 +43,18 @@
 
 ## Current assignment: Development (Ilmu Code), enhancement round 2 (set 4 Dec 2026, TASK-057)
 
-Enhancement round 1 is merged (PR #3; `main` = 0b3fd7f). The owner approved six items on 4 Dec (CL-023): E3, E4, E5, E6, E7, E9. Full problem, required fix and test for each: `progress_log.md` §4a FQ-086 – FQ-091; spec: `user_preview.md` FEAT-024 – FEAT-029, §13.3 (round 2 keys).
+Enhancement round 1 is merged (PR #3; `main` = 0b3fd7f). The owner approved six items on 4 Dec (CL-023): E3, E4, E5, E6, E7, E9. Later the same day the owner added sign-up and more space under the Login button (CL-024). Full problem, required fix and test for each: `progress_log.md` §4a FQ-086 – FQ-093; spec: `user_preview.md` FEAT-024 – FEAT-030, §13.3 (round 2 keys).
 
 **Rules for this round**
 1. Work on branch `chore/after-pr3` (already created from `origin/main` 0b3fd7f). Never touch `main`.
-2. Order: **FQ-088** (earlier periods; the Records items build on `rangeFor(kind, offset)`), then **FQ-086**, **FQ-087**, **FQ-089**, then **FQ-090**, then **FQ-091**.
+2. Order: **FQ-088** (earlier periods; the Records items build on `rangeFor(kind, offset)`), then **FQ-086**, **FQ-087**, **FQ-089**, then **FQ-090**, then **FQ-091**, then **FQ-092** (sign-up, added by the owner 4 Dec, CL-024) and **FQ-093** (Login button spacing).
 3. One commit per FQ, message starting with its ID, always with `--author="Ilmu Code <ilmucode@users.noreply.github.com>"` (rule 11). Set the row to `Fixed (<commit>)` and add one line per commit in §5. Only review sets `Closed`. Never overwrite a PM `Rework` status yourself.
 4. Each fix ships with the tests named in its row. Update existing tests that a change breaks; do not delete their other checks.
 5. **No database change and no new dependency.** If you think one is needed, log an ISS and stop that item. The only config change allowed is FQ-091 (e): the two local redirect URLs in `supabase/config.jsonc`.
 6. All text through `t()`, both languages, keys and wording exactly as `user_preview.md` §13.3. Existing CSS classes and tokens only; do not restyle other screens (a teammate does the design pass). Money stays integer sen until display (rule 7).
 7. FQ-091 (f) is a **document** for the teammate who sets up hosted Supabase: placeholders only, never a real email, URL with a key, or secret.
 8. Continuous mode with PM review as in gap round 1 rule 8: re-read §4a before each FQ and each commit; `Open` / `Rework` items first. Never push, open a PR, merge, rebase, force, reset commits or `git stash`.
-9. **Done means:** FQ-086 – 091 `Fixed`; `npm test`, `npm run build`, `npx oxlint` (0 warnings) and `npx supabase test db` all pass; a `### REPORT — enhancement round 2` in §5 with commits and test output. Then stop and wait.
+9. **Done means:** FQ-086 – 093 `Fixed`; `npm test`, `npm run build`, `npx oxlint` (0 warnings) and `npx supabase test db` all pass; a `### REPORT — enhancement round 2` in §5 with commits and test output. Then stop and wait.
 
 **Not in this round:** E8 add-to-home-screen and E10 repeat last sale (owner said no), any audit or visual design work, TASK-005 / TASK-052 (the hosted Supabase setup itself stays with the teammate; this round only writes the note).
 
@@ -594,11 +594,11 @@ Critical path: 001 → 004/005 → 007 → 008 → 010–013 → 014 → 015 →
 - **Acceptance:** the tests in FQ-081 – 085; full local round green; PM browser check of S03 → S16 → Log out, S13 and S12.
 - **Status:** `Done` (4 Dec; FQ-081 – 085 Closed, PM review + browser check)
 
-### TASK-057 · Enhancement round 2: Records extras, CSV, Find filters, forgot password
+### TASK-057 · Enhancement round 2: Records extras, CSV, Find filters, forgot password, sign-up
 - **REQ:** 007, 012, 023, 037, 059 – 062 · **MOD:** 001, 004, 007 · **FEAT:** 024 – 029 (new), 007, 012
-- **Description:** FQ-086 – FQ-091 (CL-023): best sellers, spending by category and earlier periods on Records; monthly CSV export; Find category / total filters and sort; forgot password (S17, S18) plus the hosted-Supabase setup note.
+- **Description:** FQ-086 – FQ-093 (CL-023, CL-024): sign-up (S19) and Login spacing added by the owner; best sellers, spending by category and earlier periods on Records; monthly CSV export; Find category / total filters and sort; forgot password (S17, S18) plus the hosted-Supabase setup note.
 - **Depends on:** enhancement round 1 merged (PR #3) · **Priority:** P2 · **Owner:** Development (Ilmu Code)
-- **Acceptance:** the tests in FQ-086 – 091; full local round green; PM browser check of S11 (periods, best sellers, categories, CSV), S07 filters, and the forgot-password flow with the local Mailpit inbox.
+- **Acceptance:** the tests in FQ-086 – 093; sign-up → consent → Home; full local round green; PM browser check of S11 (periods, best sellers, categories, CSV), S07 filters, and the forgot-password flow with the local Mailpit inbox.
 - **Status:** `In progress`
 
 ### Not scheduled
