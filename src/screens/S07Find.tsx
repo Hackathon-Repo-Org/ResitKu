@@ -101,9 +101,6 @@ export function S07Find() {
 
   const noReceiptsAtAll = rows !== null && rows.length === 0 && !hasQuery && !error;
 
-  // FQ-090: "no match" (a filter was active) vs "no receipts yet" (empty account)
-  const noMatchShown = rows !== null && rows.length === 0 && hasQuery && !error;
-  void noMatchShown;
 
   return (
     <div className="stack">
