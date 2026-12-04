@@ -599,7 +599,7 @@ Critical path: 001 → 004/005 → 007 → 008 → 010–013 → 014 → 015 →
 - **Description:** FQ-086 – FQ-093 (CL-023, CL-024): sign-up (S19) and Login spacing added by the owner; best sellers, spending by category and earlier periods on Records; monthly CSV export; Find category / total filters and sort; forgot password (S17, S18) plus the hosted-Supabase setup note.
 - **Depends on:** enhancement round 1 merged (PR #3) · **Priority:** P2 · **Owner:** Development (Ilmu Code)
 - **Acceptance:** the tests in FQ-086 – 093; sign-up → consent → Home; full local round green; PM browser check of S11 (periods, best sellers, categories, CSV), S07 filters, and the forgot-password flow with the local Mailpit inbox.
-- **Status:** `In progress`
+- **Status:** `Done` (4 Dec; FQ-086 – 094 Closed, PM review + browser check)
 
 ### Not scheduled
 - — (AI receipt reading was scheduled on 2 Dec as TASK-047 – 053 after ISS-008 was reversed, CL-017.)
