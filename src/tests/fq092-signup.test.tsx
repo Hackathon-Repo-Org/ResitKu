@@ -145,7 +145,7 @@ describe('FQ-092: sign-up (S19)', () => {
       error: { status: 422, message: 'User already registered' },
     });
     renderAt('/signup');
-    const input = await screen.findByLabelText(t('field.email'));
+    await screen.findByLabelText(t('field.email'));
     fillAndSubmit('existing@example.com', 'longenough1', 'longenough1');
     expect(await screen.findByText(t('msg.signUpFailed'))).toBeTruthy();
     expect(screen.queryByText(t('msg.tooManyRequests'))).toBeNull();
@@ -157,7 +157,7 @@ describe('FQ-092: sign-up (S19)', () => {
       error: { status: 429, message: 'Rate limit exceeded' },
     });
     renderAt('/signup');
-    const input = await screen.findByLabelText(t('field.email'));
+    await screen.findByLabelText(t('field.email'));
     fillAndSubmit('she@example.com', 'longenough1', 'longenough1');
     expect(await screen.findByText(t('msg.tooManyRequests'))).toBeTruthy();
   });
