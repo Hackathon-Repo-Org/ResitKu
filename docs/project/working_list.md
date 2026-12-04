@@ -575,7 +575,7 @@ Critical path: 001 → 004/005 → 007 → 008 → 010–013 → 014 → 015 →
 - **Description:** FQ-081 – FQ-085 (CL-022): Account page S16 from a top-right Home button; business name, language and Log out move there from S13; S13 AI card text; business-name hint and toast; set the business name on the resit.
 - **Depends on:** gap round 1 merged · **Priority:** P2 · **Owner:** Development (Ilmu Code)
 - **Acceptance:** the tests in FQ-081 – 085; full local round green; PM browser check of S03 → S16 → Log out, S13 and S12.
-- **Status:** `In progress` (set 4 Dec)
+- **Status:** `Done` (4 Dec; FQ-081 – 085 Closed, PM review + browser check)
 
 ### Not scheduled
 - — (AI receipt reading was scheduled on 2 Dec as TASK-047 – 053 after ISS-008 was reversed, CL-017.)
