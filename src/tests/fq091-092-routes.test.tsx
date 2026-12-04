@@ -4,7 +4,7 @@
 // group, so Guarded redirected them to /login.)
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, cleanup } from '@testing-library/react';
+import { render, waitFor, cleanup } from '@testing-library/react';
 
 vi.mock('../lib/supabase', () => ({
   supabase: {
