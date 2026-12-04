@@ -1227,7 +1227,7 @@ TEST-001…048 = original TC-001…048 (same numbers). TEST-049+ are new. Run re
 | FUNC | FUNC-001 – FUNC-037 | FUNC-038 | |
 | TASK | TASK-001 – TASK-057 | TASK-058 | In `working_list.md` |
 | TEST | TEST-001 – TEST-064 | TEST-065 | 001–048 = original TC-001–048 |
-| FQ | FQ-001 – FQ-093 | FQ-094 | Fix-queue items, in `progress_log.md` §4a |
+| FQ | FQ-001 – FQ-094 | FQ-095 | Fix-queue items, in `progress_log.md` §4a |
 | CL | CL-001 – CL-024 | CL-025 | Change log, `progress_log.md` §9 |
 | OBJ | OBJ-1 – OBJ-6 | OBJ-7 | |
 | GATE | GATE-A – GATE-C | GATE-D | |
