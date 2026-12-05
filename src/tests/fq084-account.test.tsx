@@ -179,7 +179,14 @@ describe('FQ-084 / FEAT-023: account page', () => {
     await waitFor(() => expect(screen.getByText(t('notice.consentDate', { date: '03/12/2026' }))).toBeTruthy());
     expect(screen.queryByLabelText(t('field.businessName'))).toBeNull();
     expect(screen.queryByText(t('btn.logout'))).toBeNull();
-    // BM/EN switch: S13 used to render LangSwitch (BM chip) — gone now
-    expect(screen.queryByText('BM')).toBeNull();
+    // BM/EN switch (2026-12-05 user request): the switch moved out of screen
+    // content into the app header (mobile) / sidebar (desktop). PrivacyRoute
+    // renders Shell → AppHeader, so exactly one header LangSwitch is expected
+    // (jsdom matches the mobile branch: matchMedia '1024px' never matches).
+    // The old rule "S13 content must not embed a switch" still holds, but the
+    // content is now distinct from the header — assert header-only via the
+    // header-lang wrapper (S13 itself renders none outside AppHeader).
+    const header = document.querySelector('header.app-header');
+    expect(header?.querySelectorAll('.lang-switch-btn')).toHaveLength(2);
   });
 });

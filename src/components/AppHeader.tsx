@@ -1,8 +1,12 @@
 // TASK-046 · AppHeader: green sticky bar (§8.7). App name on Home; back arrow +
 // screen title elsewhere. The screen title text comes from t() by the caller.
+// Responsive (user request, 2026-12-05): on mobile (<1024px, where the desktop
+// sidebar is hidden) a compact BM/EN pill sits in the header's right side.
 
 import { useNavigate } from 'react-router-dom';
 import { Icon } from './Icon';
+import { LangSwitch } from './LangSwitch';
+import { useIsDesktop } from './useIsDesktop';
 import { t } from '../i18n';
 
 // FQ-043: `onBack` (from useDiscardWarning) lets a filled form ask
@@ -20,6 +24,11 @@ export function AppHeader({
   showAccount?: boolean;
 }) {
   const navigate = useNavigate();
+  const isDesktop = useIsDesktop();
+
+  // One language toggle rule: desktop → sidebar footer; mobile → header.
+  const headerLang = isDesktop ? null : <HeaderLangSwitch />;
+
   if (back) {
     const handleBack = onBack
       ? () => onBack()
@@ -30,6 +39,7 @@ export function AppHeader({
           <Icon name="back" size={22} />
         </button>
         <span className="header-title">{title}</span>
+        {headerLang}
       </header>
     );
   }
@@ -39,8 +49,19 @@ export function AppHeader({
         <Icon name="receipt" size={24} />
         {title}
       </span>
+      {headerLang}
       {showAccount && <AccountButton />}
     </header>
+  );
+}
+
+// Compact on-green variant of the language pill for the mobile header.
+// The default LangSwitch markup is reused; CSS recolors it via .lang-switch--on-primary.
+function HeaderLangSwitch() {
+  return (
+    <div className="header-lang">
+      <LangSwitch />
+    </div>
   );
 }
 

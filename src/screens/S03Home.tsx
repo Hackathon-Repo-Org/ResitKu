@@ -11,7 +11,6 @@ import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/states';
 import { useToast } from '../components/useToast';
-import { LangSwitch } from '../components/LangSwitch';
 import { Tile, Card } from '../components/Card';
 import { Icon } from '../components/Icon';
 import { useApp } from '../AppContext';
@@ -111,7 +110,7 @@ export function S03Home() {
         </>
       )}
 
-      <LangSwitch />
+      {/* LangSwitch moved to the sidebar (desktop) / header (mobile) — one toggle only */}
       </div>
 
       {confirmingReset && (
