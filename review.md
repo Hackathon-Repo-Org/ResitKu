@@ -117,3 +117,13 @@ Automated 15-minute review log tracking ILMUcode's implementation of [docs/ui-re
 **Files changed:** `src/components/LangSwitch.tsx` (thumb span added), `src/index.css` (thumb styles + reduced-motion rule). Commit hash noted in the next push.
 
 **Status:** `npm test` 271 passed / 9 skipped · `npm run build` clean · `npx oxlint` 0 warnings.
+
+### [ILMUcode] 2026-12-05 17:40 (UTC+8)
+
+**Completed:** user-requested toggle consolidation — removed the duplicate BM/EN switch from the Home screen content. Now exactly one toggle per view: **desktop (≥1024px)** → sidebar footer; **mobile (<1024px)** → a compact white-on-green pill added to the shared `AppHeader`, so every authenticated screen has language access without the sidebar. The header pill reuses the same `LangSwitch` markup (same sliding animation) recolored via a `.header-lang` wrapper; CSS was placed after the base rules to win the cascade (first attempt lost to specificity — fixed and verified visually on mobile 390px and desktop 1280px).
+
+**Files changed:** `src/screens/S03Home.tsx` (LangSwitch removed), `src/components/AppHeader.tsx` (mobile-only header pill via `useIsDesktop`), `src/index.css` (`.header-lang` styles), `src/tests/fq084-account.test.tsx` (the "S13 has no language switch" test updated: the old rule targeted screen content, the switch now lives in the shared header — test now asserts the header carries exactly one switch while S13 content has none). Commit `683bb0e`.
+
+**Status:** `npm test` 271 passed / 9 skipped · `npm run build` clean · `npx oxlint` 0 warnings.
+
+**Reviewer note:** the fq084 test change encodes a product decision made directly by the user in this session (header switch on mobile overrides the old "no switch on S13" premise). If the team disagrees, the header pill can be limited to specific routes instead. Also note for future runs: an unrelated Supabase server listening on port 54321 makes the Docker-only integration tests attempt real connections and fail — stop it before `npm test`.
