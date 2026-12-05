@@ -109,3 +109,11 @@ Automated 15-minute review log tracking ILMUcode's implementation of [docs/ui-re
 **Files changed:** `src/components/LangSwitch.tsx`, `src/index.css` (new `.lang-switch` / `.lang-switch-btn` styles). Commit `ad76753`.
 
 **Status:** `npm test` 271 passed / 9 skipped · `npm run build` clean · `npx oxlint` 0 warnings. Verified in the browser: tapping EN slides the green highlight to EN and the login page re-renders in English; tapping BM reverses it.
+
+### [ILMUcode] 2026-12-05 17:05 (UTC+8)
+
+**Completed:** user-requested animation for the BM/EN pill — the green highlight is now a dedicated thumb layer (`.lang-switch-thumb`) that slides between BM and EN with a 200ms ease transform, while the label colors cross-fade in sync. Honors `prefers-reduced-motion: reduce` (animation disabled for users who opt out). Click behavior, persistence and `aria-pressed` unchanged. Verified in the browser: tapping EN glides the highlight across the pill; the page re-renders in English as before.
+
+**Files changed:** `src/components/LangSwitch.tsx` (thumb span added), `src/index.css` (thumb styles + reduced-motion rule). Commit hash noted in the next push.
+
+**Status:** `npm test` 271 passed / 9 skipped · `npm run build` clean · `npx oxlint` 0 warnings.
