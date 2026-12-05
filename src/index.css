@@ -924,6 +924,35 @@ label {
   color: #fff;
 }
 
+/* ---- LangSwitch: single segmented pill, active side highlighted ---- */
+.lang-switch {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 4px;
+  gap: 4px;
+  width: 100%;
+  max-width: 280px;
+  margin: 0 auto;
+}
+
+.lang-switch .lang-switch-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-pill);
+  min-height: 40px;
+  font-weight: 700;
+  color: var(--text-soft);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.lang-switch .lang-switch-btn.active {
+  background: var(--primary);
+  color: #fff;
+}
+
 /* Warning callout (no-total count) */
 .callout {
   display: flex;
