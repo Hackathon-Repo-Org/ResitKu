@@ -63,9 +63,11 @@ export function S03Home() {
   }
 
   return (
-    <div className="stack">
+    // Responsive: `.home-grid` puts the summary card and actions side by side
+    // on desktop (spec §4.1); plain stack on mobile/tablet.
+    <div className="home-grid">
       {ToastEl}
-      {/* Greeting card with today's date and counts (§8.7) */}
+      {/* Greeting card with today's date and counts (§8.7); summary panel on desktop */}
       <Card>
         <div className="hint">{today}</div>
         {counts === null && !error && <p className="hint">…</p>}
@@ -78,6 +80,7 @@ export function S03Home() {
         )}
       </Card>
 
+      <div className="stack">
       {/* Hero: the one main action (§8.7) */}
       <Link to="/receipt/new" style={{ textDecoration: 'none' }}>
         <Button variant="hero" className="hero primary">
@@ -86,7 +89,7 @@ export function S03Home() {
         </Button>
       </Link>
 
-      {/* 2×2 tile grid (§8.7) */}
+      {/* 2×2 tile grid (§8.7); 3 columns from tablet */}
       <div className="tile-grid">
         <Tile to="/receipts" icon="search" label={t('btn.findReceipt')} />
         <Tile to="/sell" icon="cart" label={t('btn.sell')} />
@@ -109,6 +112,7 @@ export function S03Home() {
       )}
 
       <LangSwitch />
+      </div>
 
       {confirmingReset && (
         <ConfirmDialog

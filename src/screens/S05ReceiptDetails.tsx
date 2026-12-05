@@ -316,22 +316,28 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
   }
 
   return (
-    <div className="stack">
-      {ToastEl}
-      <h1 className="screen-title">{t('title.receiptDetails')}</h1>
-      {draftWasRestored && !edit && <div className="callout">{t('msg.draftRestored')}</div>}
-      {aiFailed && !edit && (
-        <div className="callout">
-          <Icon name="alert" size={18} />
-          {t('msg.aiFailed')}
-        </div>
-      )}
+    // Responsive split view (spec §4.2): photo left / form right on desktop,
+    // stacked on mobile. `.split-view` is column direction below 1024px.
+    <div className="split-view">
+      <div className="split-photo stack">
+        {ToastEl}
+        {draftWasRestored && !edit && <div className="callout">{t('msg.draftRestored')}</div>}
+        {aiFailed && !edit && (
+          <div className="callout">
+            <Icon name="alert" size={18} />
+            {t('msg.aiFailed')}
+          </div>
+        )}
 
-      {photo && (
-        <div className="photo-frame">
-          <img src={photo.objectUrl} alt={t('title.receipt')} />
-        </div>
-      )}
+        {photo && (
+          <div className="photo-frame">
+            <img src={photo.objectUrl} alt={t('title.receipt')} />
+          </div>
+        )}
+      </div>
+
+      <div className="split-form stack">
+      <h1 className="screen-title">{t('title.receiptDetails')}</h1>
 
       <Card title={t('field.receiptDate')}>
         {aiSource.date && <span className="tag" style={{ marginBottom: 4 }}>{t('tag.aiCheck')}</span>}
@@ -447,6 +453,7 @@ export function S05ReceiptDetails({ edit = false }: { edit?: boolean }) {
             {t('btn.back')}
           </Button>
         </div>
+      </div>
       </div>
 
     </div>

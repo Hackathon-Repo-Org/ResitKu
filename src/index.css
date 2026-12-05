@@ -458,11 +458,45 @@ label {
   flex: 1;
 }
 
+/* Home layout: single column by default; desktop puts the summary card beside
+   the action column (spec §4.1) */
+.home-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Desktop Home: summary card in the left column, actions right (spec §4.1) */
+@media (min-width: 1024px) {
+  .home-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    align-items: start;
+  }
+
+  .home-grid > .card {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .home-grid > .stack {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
 /* ---- Tiles (Home 2×2 grid) ---- */
 .tile-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
+}
+
+/* Tablet+: 3-col quick-action tiles (spec §4.1, §3) */
+@media (min-width: 768px) {
+  .tile-grid {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
 }
 
 .tile {
@@ -528,6 +562,17 @@ label {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
+}
+
+/* Desktop: side-by-side StatCard row (spec §4.5) */
+@media (min-width: 1024px) {
+  .stat-row {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .stat-row > .full {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ---- Tags and chips ---- */
@@ -660,6 +705,26 @@ label {
   font-weight: 700;
 }
 
+/* Find results: multi-column card grid on desktop (spec §4.3) */
+@media (min-width: 1024px) {
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .results-grid > .empty-state {
+    grid-column: 1 / -1;
+  }
+
+  /* Desserts list: 2 columns on desktop (spec §3 tablet grids) */
+  .desserts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
 /* ---- Screens ---- */
 .screen-title {
   font-size: 22px;
@@ -699,6 +764,14 @@ label {
   padding: var(--space-2) 0 calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border);
   margin-top: var(--space-2);
+}
+
+/* Sticky order summary panel — desktop Quick Sale (spec §4.4) */
+@media (min-width: 1024px) {
+  .sale-summary {
+    position: sticky;
+    top: 72px;
+  }
 }
 
 /* ---- EmptyState ---- */
@@ -750,6 +823,20 @@ label {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
+}
+
+/* Tablet: 3 columns (spec §4.4) */
+@media (min-width: 768px) {
+  .dessert-grid {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+/* Desktop: 4 columns (spec §4.4) */
+@media (min-width: 1024px) {
+  .dessert-grid {
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+  }
 }
 
 .dessert-tile {

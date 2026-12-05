@@ -173,7 +173,9 @@ export function S07Find() {
       {rows === null && !error && <p className="hint">…</p>}
 
       {rows !== null && (
-        <div className="stack">
+        // Responsive (spec §4.3): multi-column card grid on desktop,
+        // single column on mobile.
+        <div className="stack results-grid">
           {rows.length === 0 && !noReceiptsAtAll && <EmptyState message={t('msg.noMatch')} />}
           {noReceiptsAtAll && <EmptyState message={t('msg.noReceiptsYet')} />}
           {rows.map((r) => (

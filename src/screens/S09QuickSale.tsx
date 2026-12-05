@@ -296,6 +296,8 @@ export function S09QuickSale() {
       )}
 
       {mode === 'item' && desserts !== null && desserts.length > 0 && !effectiveSelected && (
+        // Responsive (spec §4.4): 3–4 col dessert grid; the pick grid grows to
+        // 3 cols (tablet) / 4 cols (desktop) purely via CSS.
         <div className="stack">
           <p className="hint" style={{ textAlign: 'center', margin: 0 }}>
             {t('hint.tapDessert')}
@@ -315,8 +317,9 @@ export function S09QuickSale() {
       )}
 
       {mode === 'item' && effectiveSelected && (
-        <>
-          <div className="list-item">
+        // Responsive (spec §4.4): on desktop the selected-item form acts as the
+        // sticky order summary (`.sale-summary`), the grid stays above.
+        <div className="sale-summary stack">          <div className="list-item">
             <div style={{ flex: 1, fontWeight: 700 }}>{effectiveSelected.name}</div>
             <button className="chip" onClick={() => setSelected(null)}>
               ✕
@@ -394,7 +397,7 @@ export function S09QuickSale() {
               {t('btn.save')}
             </Button>
           </div>
-        </>
+        </div>
       )}
 
       {lastSavedSaleId && lastSavedKind === 'item' && (

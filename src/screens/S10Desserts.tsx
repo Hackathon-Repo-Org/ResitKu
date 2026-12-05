@@ -165,8 +165,10 @@ export function S10Desserts() {
       {rows === null && !error && <p className="hint">…</p>}
 
       {rows !== null && !editing && (
+        // Responsive: 2-col list on desktop (spec §3), single column on mobile.
         <>
           {rows.length === 0 && <p>{t('msg.noDesserts')}</p>}
+          <div className="desserts-grid stack">
           {rows.map((d) => (
             <div key={d.id} className="list-item">
               <span className="initial-circle" style={{ background: '#1F7A5A' }}>
@@ -184,6 +186,7 @@ export function S10Desserts() {
               </Button>
             </div>
           ))}
+          </div>
           <Button variant="primary" onClick={startAdd}>
             {t('btn.add')}
           </Button>
