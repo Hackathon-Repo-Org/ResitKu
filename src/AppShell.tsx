@@ -18,6 +18,8 @@ import { isDemoUser } from './api/demo';
 import { t, useLang } from './i18n';
 import { DemoBanner } from './components/states';
 import { AppHeader } from './components/AppHeader';
+import { Sidebar } from './components/Sidebar';
+import { useIsDesktop } from './components/useIsDesktop';
 import { Button } from './components/Button';
 import { Icon } from './components/Icon';
 import { useApp, Ctx } from './AppContext';
@@ -187,7 +189,7 @@ function LoginRoute() {
     }
     return <Navigate to={consent === 'agreed' ? '/' : '/consent'} replace />;
   }
-  return <Shell title={t('title.login')}>{<S01Slot />}</Shell>;
+  return <Shell title={t('title.login')} auth>{<S01Slot />}</Shell>;
 }
 
 function ConsentRoute() {
@@ -196,13 +198,13 @@ function ConsentRoute() {
   // Already agreed for the current notice version: no reason to stay here
   // (e.g. navigated here before the consent check completed).
   if (consent === 'agreed') return <Navigate to="/" replace />;
-  return <Shell title={t('notice.title')} back="/login">{<S02Slot />}</Shell>;
+  return <Shell title={t('notice.title')} back="/login" auth>{<S02Slot />}</Shell>;
 }
 
 function DeclinedRoute() {
   const { session } = useApp();
   if (!session) return <Navigate to="/login" replace />;
-  return <Shell title={t('title.privacy')} back="/login">{<DeclinedSlot />}</Shell>;
+  return <Shell title={t('title.privacy')} back="/login" auth>{<DeclinedSlot />}</Shell>;
 }
 
 function Guarded() {
@@ -235,12 +237,12 @@ export function HomeRoute() {
 }
 // FEAT-029 / FQ-091: S17 forgot password (outside Guarded).
 function ForgotRoute() {
-  return <Shell title={t('title.forgotPassword')} back="/login">{<ForgotSlot />}</Shell>;
+  return <Shell title={t('title.forgotPassword')} back="/login" auth>{<ForgotSlot />}</Shell>;
 }
 
 // FEAT-029 / FQ-091: S18 new password (outside Guarded; recovery session).
 function NewPasswordRoute() {
-  return <Shell title={t('title.newPassword')}>{<NewPasswordSlot />}</Shell>;
+  return <Shell title={t('title.newPassword')} auth>{<NewPasswordSlot />}</Shell>;
 }
 
 // FEAT-030 / FQ-092: S19 sign up (outside Guarded; with a session it redirects
@@ -251,7 +253,7 @@ function SignUpRoute() {
     if (consent === 'unknown') return <ConsentErrorCard />;
     return <Navigate to={consent === 'agreed' ? '/' : '/consent'} replace />;
   }
-  return <Shell title={t('title.signUp')} back="/login">{<SignUpSlot />}</Shell>;
+  return <Shell title={t('title.signUp')} back="/login" auth>{<SignUpSlot />}</Shell>;
 }
 
 // FEAT-023 / FQ-084: S16 Account.
@@ -347,10 +349,15 @@ export function PrivacyRoute() {
 
 // Shell: sticky AppHeader (brand on Home, back+title elsewhere — TASK-046 §8.7),
 // demo banner under the header. Every screen keeps its way back to Home.
-function Shell({ children, title, back, showAccount }: { children: JSX.Element; title?: string; back?: string; showAccount?: boolean }) {
+// Responsive (docs/ui-responsive-spec.md §3): on desktop (>=1024px) the guarded
+// app screens sit beside a persistent left Sidebar; auth/onboarding screens
+// (auth=true, incl. consent/declined) stay a centered card without the sidebar.
+function Shell({ children, title, back, showAccount, auth = false }: { children: JSX.Element; title?: string; back?: string; showAccount?: boolean; auth?: boolean }) {
   const { demo, session, headerGuard } = useApp();
-  return (
-    <div className="app-shell">
+  const isDesktop = useIsDesktop();
+  const showSidebar = !auth && isDesktop;
+  const inner = (
+    <div className={auth ? 'auth-shell' : showSidebar ? 'app-shell app-shell--with-sidebar' : 'app-shell'}>
       {session && (
         <AppHeader
           title={title ?? t('title.login')}
@@ -361,6 +368,13 @@ function Shell({ children, title, back, showAccount }: { children: JSX.Element; 
       )}
       {demo && session && <DemoBanner />}
       <div className="app-content">{children}</div>
+    </div>
+  );
+  if (!showSidebar) return inner;
+  return (
+    <div className="app-layout app-layout--with-sidebar">
+      <Sidebar />
+      <div className="main-content">{inner}</div>
     </div>
   );
 }

@@ -50,7 +50,9 @@ body {
   min-height: 100svh;
 }
 
-/* App shell: single column, centred, max 480px (REQ-045) */
+/* App shell: single column, centred, max 480px (REQ-045).
+   Responsive (docs/ui-responsive-spec.md §3): tablet ≥768px widens the shell,
+   desktop ≥1024px switches to sidebar + main content. Mobile stays unchanged. */
 .app-shell {
   max-width: 480px;
   margin: 0 auto;
@@ -58,6 +60,214 @@ body {
   background: var(--bg);
   display: flex;
   flex-direction: column;
+}
+
+/* ---- Responsive layout utilities (ui-responsive-spec §3/§5) ---- */
+
+/* Sidebar + main content on desktop. Mobile/tablet: hidden, header only. */
+.app-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+.sidebar {
+  display: none;
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Centered 440–480px card for auth/consent screens, all breakpoints */
+.auth-shell {
+  max-width: 440px;
+  margin: 0 auto;
+  min-height: 100svh;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  padding-top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  justify-content: center;
+}
+
+/* Desktop sidebar: persistent, brand + nav links + LangSwitch/demo pinned at
+   the bottom. Only rendered by AppShell on ≥1024px via a media-matched flag. */
+@media (min-width: 1024px) {
+  .app-layout--with-sidebar {
+    flex-direction: row;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .app-layout--with-sidebar .sidebar {
+    display: flex;
+    flex-direction: column;
+    width: 250px;
+    flex: none;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: var(--space-4);
+    gap: var(--space-2);
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    box-sizing: border-box;
+  }
+
+  .app-layout--with-sidebar .main-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+  }
+
+  /* On desktop the content column carries the width instead of the shell */
+  .app-layout--with-sidebar .app-shell,
+  .app-layout--with-sidebar .app-shell .app-content {
+    max-width: none;
+    margin: 0;
+    width: 100%;
+  }
+}
+
+/* Sidebar contents */
+.sidebar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--primary);
+  padding: var(--space-2);
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+  border: none;
+  background: none;
+  min-height: 44px;
+  font-size: 15px;
+  width: 100%;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.sidebar-link:hover {
+  background: var(--accent-soft);
+}
+
+.sidebar-link.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+.sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+
+/* Grid utilities: single column by default (mobile), 2-col from tablet */
+.grid-2,
+.grid-3 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+/* Split view (photo | form) — stacked on mobile, side-by-side on desktop */
+.split-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.split-view .split-photo,
+.split-view .split-form {
+  min-width: 0;
+}
+
+/* Sticky bottom bars shouldn't stretch absurdly wide on tablet/desktop */
+.sticky-bar-inner {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .app-shell {
+    max-width: 720px;
+  }
+
+  .grid-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Wider shells for list-heavy screens stay comfortable */
+  .app-shell--wide {
+    max-width: 960px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-shell--with-sidebar {
+    max-width: none;
+  }
+
+  .grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .split-view {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .split-view .split-photo {
+    flex: 1;
+    position: sticky;
+    top: 72px;
+  }
+
+  .split-view .split-form {
+    flex: 1;
+  }
+
+  /* Quick sale: dessert grid left, summary right */
+  .split-view .split-main {
+    flex: 2;
+    min-width: 0;
+  }
+
+  .split-view .split-side {
+    flex: 1;
+    min-width: 260px;
+    position: sticky;
+    top: 72px;
+  }
 }
 
 .app-content {

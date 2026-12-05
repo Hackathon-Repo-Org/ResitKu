@@ -30,6 +30,10 @@ export const ms: Record<string, string> = {
   'msg.confirmDeleteDessert': 'Padam pencuci mulut ini? Jualan lama tidak berubah.',
   'msg.confirmDeleteSale': 'Padam jualan ini?',
 
+  // Responsive sidebar (docs/ui-responsive-spec.md §3/§5)
+  'nav.capture': 'Ambil Resit',
+  'label.mainNav': 'Navigasi utama',
+
   // Buttons
   'btn.retry': 'Cuba lagi',
   'btn.retake': 'Ambil semula',

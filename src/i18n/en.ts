@@ -29,6 +29,10 @@ export const en: Record<string, string> = {
   'msg.confirmDeleteDessert': 'Delete this dessert? Old sales stay the same.',
   'msg.confirmDeleteSale': 'Delete this sale?',
 
+  // Responsive sidebar (docs/ui-responsive-spec.md §3/§5)
+  'nav.capture': 'Capture Receipt',
+  'label.mainNav': 'Main navigation',
+
   // Buttons
   'btn.retry': 'Try again',
   'btn.retake': 'Retake',
