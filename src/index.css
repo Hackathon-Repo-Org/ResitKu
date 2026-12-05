@@ -924,20 +924,39 @@ label {
   color: #fff;
 }
 
-/* ---- LangSwitch: single segmented pill, active side highlighted ---- */
+/* ---- LangSwitch: single segmented pill, highlight slides on toggle ---- */
 .lang-switch {
+  position: relative;
   display: flex;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   padding: 4px;
-  gap: 4px;
   width: 100%;
   max-width: 280px;
   margin: 0 auto;
 }
 
+/* The animated highlight: half the pill wide, glides left/right (BM/EN).
+   Honors reduced-motion per accessibility best practice. */
+.lang-switch-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  background: var(--primary);
+  border-radius: var(--radius-pill);
+  transition: transform 200ms ease;
+}
+
+.lang-switch-thumb--en {
+  transform: translateX(100%);
+}
+
 .lang-switch .lang-switch-btn {
+  position: relative;
+  z-index: 1;
   flex: 1;
   border: none;
   background: transparent;
@@ -945,12 +964,18 @@ label {
   min-height: 40px;
   font-weight: 700;
   color: var(--text-soft);
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: color 200ms ease;
 }
 
 .lang-switch .lang-switch-btn.active {
-  background: var(--primary);
   color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lang-switch-thumb,
+  .lang-switch .lang-switch-btn {
+    transition: none;
+  }
 }
 
 /* Warning callout (no-total count) */

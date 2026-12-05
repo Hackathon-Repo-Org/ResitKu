@@ -9,6 +9,11 @@ export function LangSwitch() {
   const [lang, setLang] = useLang();
   return (
     <div className="lang-switch" role="group" aria-label="BM / EN">
+      {/* Sliding highlight: translateX moves it under the active side */}
+      <span
+        className={`lang-switch-thumb ${lang === 'en' ? 'lang-switch-thumb--en' : ''}`}
+        aria-hidden="true"
+      />
       <button
         className={`lang-switch-btn ${lang === 'ms' ? 'active' : ''}`}
         onClick={() => setLang('ms')}
