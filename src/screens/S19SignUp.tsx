@@ -11,6 +11,7 @@ import { signUp } from '../api/auth';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { LangSwitch } from '../components/LangSwitch';
 
 export function S19SignUp() {
   const navigate = useNavigate();
@@ -114,6 +115,9 @@ export function S19SignUp() {
       <Button variant="linklike" onClick={() => navigate('/login')}>
         {t('btn.goLogin')}
       </Button>
+
+      {/* BM/EN toggle available before login */}
+      <LangSwitch />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { newPassword, getSession } from '../api/auth';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { LangSwitch } from '../components/LangSwitch';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/useToast';
 
@@ -114,6 +115,9 @@ export function S18NewPassword() {
         </Button>
         </div>
       </Card>
+
+      {/* BM/EN toggle available during password reset */}
+      <LangSwitch />
     </div>
   );
 }

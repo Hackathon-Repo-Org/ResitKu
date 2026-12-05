@@ -9,6 +9,7 @@ import { startDemo } from '../api/demo';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { LangSwitch } from '../components/LangSwitch';
 import { Icon } from '../components/Icon';
 
 export function S01Login() {
@@ -125,6 +126,9 @@ export function S01Login() {
       <Button variant="linklike" onClick={() => navigate('/signup')}>
         {t('btn.goSignUp')}
       </Button>
+
+      {/* BM/EN toggle: she may prefer EN before logging in */}
+      <LangSwitch />
     </div>
   );
 }

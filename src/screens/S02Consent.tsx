@@ -8,6 +8,7 @@ import { recordConsent } from '../api/consent';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { LangSwitch } from '../components/LangSwitch';
 import { Icon } from '../components/Icon';
 import { NoticeMarkdown } from '../components/NoticeMarkdown';
 import { useApp } from '../AppContext';
@@ -50,6 +51,9 @@ export function S02Consent() {
       <Button variant="linklike" onClick={() => choose('decline')} disabled={busy}>
         {t('btn.decline')}
       </Button>
+
+      {/* BM/EN toggle: the notice must be readable in her preferred language */}
+      <LangSwitch />
     </div>
   );
 }

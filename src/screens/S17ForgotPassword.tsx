@@ -8,6 +8,7 @@ import { requestPasswordReset } from '../api/auth';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { LangSwitch } from '../components/LangSwitch';
 import { Icon } from '../components/Icon';
 
 export function S17ForgotPassword() {
@@ -69,6 +70,9 @@ export function S17ForgotPassword() {
       <Button variant="linklike" onClick={() => navigate('/login')}>
         {t('btn.back')}
       </Button>
+
+      {/* BM/EN toggle available before login */}
+      <LangSwitch />
     </div>
   );
 }
