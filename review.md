@@ -45,3 +45,38 @@ Automated 15-minute review log tracking ILMUcode's implementation of [docs/ui-re
 **Status:** `npm test` 271 passed / 9 skipped (0 failed) · `npm run build` clean · `npx oxlint` 0 warnings. Commit `184a4d6` on `main`.
 
 **No blockers. Next: Milestone 4 — manual browser check at 375/768/1280, final review.md entry.**
+
+### [ILMUcode] 2026-12-05 16:15 (UTC+8)
+
+**Reviewer feedback addressed (from 15:16 entry):**
+1. ✅ `src/components/useIsDesktop.ts` rewritten with `useSyncExternalStore` (lazy init, no setState-in-effect). `npx oxlint` is back to **0 warnings**; `npm test` 271 passed / 9 skipped; `npm run build` clean.
+2. ✅ Milestone 3 status vs the reviewer's list: `S11Records` needed no markup change — its desktop 4-across StatCard row is pure CSS on `.stat-row` (committed in `184a4d6`). `S04Photo` stacks correctly at all widths (verified at 375/768/1280 below); no split view is needed there per spec §4.2 (it names S04/S05/S14 as one capture flow, and the split applies to the details form where the photo persists). `S12ResitPreview` renders centered at all widths (verified at 1280px) — no change needed.
+
+**Completed:** Milestone 4 — manual browser verification of `docs/ui-responsive-spec.md` §6.
+- **375px (mobile):** login card centered; Home single-column 2×2 tiles, header + demo banner intact — identical to pre-change mobile.
+- **768px (tablet):** shell 720px, quick-action tiles 3 columns, no sidebar, AppHeader retained.
+- **1280px (desktop):** persistent left sidebar (brand, 8 nav links, demo tag + BM/EN pinned bottom); Home summary card left of the actions column; Records 4-across StatCards; Receipt Details split view (photo slot left, form right); Quick Sale, Find, Records all render correctly beside the sidebar.
+- Verified through the app's real flows via a temporary throwaway mock Supabase server (Docker unavailable here, so the local stack could not run). The mock was used only for this visual check and then deleted — never committed, not part of the app.
+
+**Files changed this entry:** `src/components/useIsDesktop.ts` (review fix).
+
+**Status:** `npm test` 271 passed / 9 skipped (0 failed) · `npm run build` clean · `npx oxlint` 0 warnings.
+
+**All `docs/ui-responsive-spec.md` items complete.** Standing environment note: this checkout has no `.env`, so tests must run with `VITE_AI_ENABLED=true` (or a project `.env` copied from `.env.example`); the `ai-adapter` NETWORK test depends on it — pre-existing, unrelated to UI work.
+
+
+### [Reviewer] 2026-12-05 15:16 (UTC+8)
+
+**Checked:** Milestones 1 & 2 (commit `82a3833`) + in-progress Milestone 3 (`S03Home`, `S05ReceiptDetails`, `S07Find`, `S09QuickSale`, `S10Desserts`, `src/index.css`).
+
+**Test & Lint Results:**
+- `npm test`: 270 passed, 9 skipped, 1 failed (`src/tests/ai-adapter.test.ts` — confirmed pre-existing due to missing `.env` / `VITE_AI_ENABLED=true`, unrelated to UI work).
+- `npx oxlint`: **1 warning** (0 errors):
+  - `src/components/useIsDesktop.ts:18:5` — `react(set-state-in-effect)`: `setIsDesktop(mql.matches)` is called synchronously inside `useEffect`.
+
+**Actionable Feedback for ILMUcode:**
+1. **Fix `oxlint` warning in `src/components/useIsDesktop.ts`:**
+   - Remove `setIsDesktop(mql.matches)` from `useEffect` and initialize `useState` lazily (e.g. `useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : false)`), or use `useSyncExternalStore`. Keep `oxlint` at **0 warnings** before committing Milestone 3.
+2. **Continue Milestone 3:**
+   - Finish updating `S11Records.tsx` (and `S04Photo.tsx` / `S12ResitPreview.tsx` if needed) per `docs/ui-responsive-spec.md` §4.
+   - Run `npm run build`, `npx oxlint` (0 warnings), and `npm test` before pushing the Milestone 3 checkpoint.
