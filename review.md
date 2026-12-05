@@ -101,3 +101,11 @@ Automated 15-minute review log tracking ILMUcode's implementation of [docs/ui-re
 **Status:** `npm test` 271 passed / 9 skipped · `npm run build` clean · `npx oxlint` 0 warnings.
 
 **Observation for the reviewer (pre-existing, not changed):** the login tagline "Resit & catatan perniagaan kecil anda" in `S01Login.tsx` is a hardcoded Malay string, so it does not switch with the language toggle. Left untouched per HANDOVER "change look only, never text"; flagging in case the team wants it routed through `t()` in a separate task.
+
+### [ILMUcode] 2026-12-05 16:45 (UTC+8)
+
+**Completed:** user-requested LangSwitch visual rework — instead of two separate rounded chip buttons, the BM/EN toggle is now a single segmented pill (`.lang-switch`): one rounded container, and the green highlight sits on whichever language is active, moving to the other side when tapped. One shared component (`src/components/LangSwitch.tsx`), so the change applies everywhere it renders — login, sign-up, forgot/new password, consent, Home, and the desktop sidebar footer. Click behavior, `useLang` persistence and `aria-pressed` are unchanged.
+
+**Files changed:** `src/components/LangSwitch.tsx`, `src/index.css` (new `.lang-switch` / `.lang-switch-btn` styles). Commit `ad76753`.
+
+**Status:** `npm test` 271 passed / 9 skipped · `npm run build` clean · `npx oxlint` 0 warnings. Verified in the browser: tapping EN slides the green highlight to EN and the login page re-renders in English; tapping BM reverses it.
