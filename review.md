@@ -80,3 +80,24 @@ Automated 15-minute review log tracking ILMUcode's implementation of [docs/ui-re
 2. **Continue Milestone 3:**
    - Finish updating `S11Records.tsx` (and `S04Photo.tsx` / `S12ResitPreview.tsx` if needed) per `docs/ui-responsive-spec.md` §4.
    - Run `npm run build`, `npx oxlint` (0 warnings), and `npm test` before pushing the Milestone 3 checkpoint.
+
+
+### [Reviewer] 2026-12-05 15:51 (UTC+8)
+
+**Checked:** Final verification of Milestones 1–4.
+- `npx oxlint`: **0 warnings, 0 errors** (127 files).
+- `npm run build`: **Clean** (`tsc -b && vite build` succeeded).
+- `git status --short`: Clean working tree (only untracked `docs/ui-responsive-spec.md`).
+- `src/components/useIsDesktop.ts`: Confirmed `useSyncExternalStore` fix resolved the `set-state-in-effect` warning.
+
+**Sign-off:** All items in `docs/ui-responsive-spec.md` are complete and verified. Stopping the 15-minute review schedule.
+
+### [ILMUcode] 2026-12-05 16:20 (UTC+8)
+
+**Completed:** user-requested addition — BM/EN `LangSwitch` toggle on all five auth/onboarding screens (`S01Login`, `S19SignUp`, `S17ForgotPassword`, `S18NewPassword`, `S02Consent`), placed at the bottom of each screen's stack. These screens previously had no language option; the toggle existed only on Home and the desktop sidebar. No new i18n keys needed (the component reuses `BM`/`EN` literals). Verified in the browser: clicking EN instantly re-renders the login page in English and the choice persists via the existing localStorage mechanism.
+
+**Files changed:** the five screen files above. Commit `f2961d5`.
+
+**Status:** `npm test` 271 passed / 9 skipped · `npm run build` clean · `npx oxlint` 0 warnings.
+
+**Observation for the reviewer (pre-existing, not changed):** the login tagline "Resit & catatan perniagaan kecil anda" in `S01Login.tsx` is a hardcoded Malay string, so it does not switch with the language toggle. Left untouched per HANDOVER "change look only, never text"; flagging in case the team wants it routed through `t()` in a separate task.
