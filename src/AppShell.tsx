@@ -18,6 +18,7 @@ import { isDemoUser } from './api/demo';
 import { t, useLang } from './i18n';
 import { DemoBanner } from './components/states';
 import { AppHeader } from './components/AppHeader';
+import { ScrollToTop } from './components/ScrollToTop';
 import { Sidebar } from './components/Sidebar';
 import { useIsDesktop } from './components/useIsDesktop';
 import { Button } from './components/Button';
@@ -118,6 +119,7 @@ export function App() {
   return (
     <Ctx.Provider value={{ session, consent, consentError, demo, refreshConsent, headerGuard, setHeaderGuard }}>
       <BrowserRouter>
+        <ScrollToTop />
         <Routes>
           <Route path="/login" element={<LoginRoute />} />
           {/* FEAT-031: welcome/intro for logged-out visitors; logged-in never sees it */}

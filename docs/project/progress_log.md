@@ -975,10 +975,25 @@ All six items of the `working_list.md` Current assignment, each committed separa
 **Deviations:** none beyond the noted LangSwitch fix (a spec gap found in testing, not a change of behaviour).
 
 
+
+### REPORT — FQ-102/103/104 intro polish (fix/intro-polish) — 6 Dec 2026
+
+**FQ-102 (b665936):** `button.linklike` gained `min-height: 48px` — the link look is kept (no border/background, underline). Browser-measured: the S20 Cuba demo button is now 48px tall.
+
+**FQ-103 (b665936):** root cause was browser scroll restoration — the SPA kept the previous scroll offset across the auth-triggered route change, so Home opened ~93px down with the demo banner under the sticky header. New `ScrollToTop` component (scrolls `window` to (0,0) on every pathname change) mounted inside the router in AppShell. Browser-verified: after starting the demo from S20, Home opens at `scrollY: 0` with the yellow demo banner and the tour card fully visible at 375px (screenshot in the walkthrough).
+
+**FQ-104 (b665936):** the tour's info icon rendered as a cut-off square because only `.tile .tile-icon` had styles — bare `.tile-icon` (used by the tour, callouts and guide headers with inline sizes) had no base rule. Added a base `.tile-icon` rule (border-radius 999px, inline-flex centred, `flex: none`) in index.css. Computed style verified in the browser: 36×36, radius 999px, display flex — a proper circle aligned with the title.
+
+**Tests:** 4 new regression cases in `src/tests/intro-polish.test.tsx` — the linklike CSS carries the 48px floor; ScrollToTop scrolls on mount and on every route change (mount → /, / → /welcome, back); a base `.tile-icon` rule exists (not only `.tile .tile-icon`) and is round/centred/flex-none.
+
+**Checks:** npm test **295/295** (48 files), pgTAP 45/45, build ✓, oxlint 0 warnings, build:lambda ✓.
+
+
 ## 6. Test results
 
 | TEST | Date | Build/commit | Device/browser | Result | Evidence | Reviewed |
 |---|---|---|---|---|---|---|
+| FQ-102/103/104 polish | 6 Dec | b665936 | IAB 375, local stack | Pass: linklike 48px (measured); demo start → Home scrollY 0, banner visible (screenshot); tour icon radius 999px 36×36 circle; 295/295 tests | §5 report | |
 | FEAT-031/032 round: npm test | 6 Dec | 4135b8a | Node 24.13 / Vitest 5.1 (sequential) | Pass 291/291 (280 + 11 new) | `npm test` output | |
 | FEAT-031/032 round: full suite | 6 Dec | 4135b8a | local stack | pgTAP 45/45; build ✓; oxlint 0; build:lambda ✓ | §5 report | |
 | FEAT-031/032 browser walk | 6 Dec | 4135b8a | IAB 375/1280, local stack + ILMU_MOCK=1 | Pass: '/' logged-out → /welcome; post-logout → /welcome; logged-in /welcome redirects; S20 6 blocks + 3 buttons at both widths, BM/EN switch after fix; tour 1/4→4/4 with Next/Skip/Done/Open Guide, Skip persists; /guide 8 sections; sidebar + header Guide links | §5 report | |
@@ -1211,3 +1226,6 @@ _Not started. Produced in TASK-043: REQ-by-REQ verification, FEAT/FUNC coverage,
 | FQ-099 | Medium | `scripts/mock-supabase.mjs` | Layout-only mock with ACAO *, undocumented | Document as local-only; never in build/deploy | **Fixed (0a6a788)**: documented in SETUP-local §12 (layout-only; port-54321 conflict warning) | 
 | FQ-100 | Medium | `src/screens/S16Account.tsx` | Inline LangSwitch + sidebar footer LangSwitch both render on desktop (2 groups at 1280px) — one-toggle rule broken | Hide the inline switch on desktop | **Fixed (696f445)**: `!isDesktop && <LangSwitch />`; browser-verified 1 group at 1280 | 
 | FQ-101 | **High** | `docs/project/progress_log.md` (commit 5625ebc) | The 6 Dec sync overwrote the repo log with the stale 2 Dec desktop copy — FQ-035–094 rows and their reports lost (1152 → 725 lines) | Restore from main, re-apply only the new 6 Dec content, and copy repo → desktop (never the reverse) | **Fixed (this commit)** |
+| FQ-102 | Low | `src/screens/S20Welcome.tsx` Cuba demo (linklike) | Link-style button only 36px tall — below the 48px tap-target floor | Make linklike buttons ≥48px (keep the link look) | **Fixed (b665936)**: `min-height: 48px` on `button.linklike` in index.css; browser-verified 48px | 
+| FQ-103 | Medium | SPA navigation after demo start | Home opened scrolled ~93px — the demo banner and tour top hidden under the sticky header at 375px (browser scroll restoration kept the previous offset) | Home must open at the top with the banner visible | **Fixed (b665936)**: `ScrollToTop` component (src/components/ScrollToTop.tsx) mounted in the router scrolls to (0,0) on every pathname change; browser-verified scrollY 0 and banner visible after demo start | 
+| FQ-104 | Low | `src/components/FirstRunTour.tsx` info icon | The icon sat in a light-green square cut off at the card edge — only `.tile .tile-icon` existed, so bare `.tile-icon` had no base rule | Align it with the title like other callouts | **Fixed (b665936)**: base `.tile-icon` rule (round 999px, centred, flex:none) added to index.css; tour icon computed radius 999px, 36×36, display flex — a proper circle |

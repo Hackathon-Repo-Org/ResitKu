@@ -192,6 +192,20 @@ body {
 }
 
 /* FEAT-031: welcome help cards — 2 columns at every width (short texts) */
+/* FQ-104: base .tile-icon — round, centred, sized by the caller.
+   Only .tile .tile-icon existed, so bare usages (callouts, tour, guide
+   headers) rendered as unstyled squares cut at the card edge. */
+.tile-icon {
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+
 .welcome-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -382,6 +396,7 @@ button.linklike {
   border: none;
   color: var(--primary);
   text-decoration: underline;
+  min-height: 48px; /* FQ-102: tap-target floor, link look kept */
   padding: 6px var(--space-2);
 }
 
