@@ -69,7 +69,7 @@ describe('FQ-089: the CSV export button on S11', () => {
     await waitFor(() => expect(getRecordsSummaryMock).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: t('btn.exportCsv') })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: t('tab.thisWeek') }));
-    await waitFor(() => expect(getRecordsSummaryMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(getRecordsSummaryMock.mock.calls.length).toBeGreaterThanOrEqual(2)); // FEAT-033 chart adds calls
     expect(screen.queryByRole('button', { name: t('btn.exportCsv') })).toBeNull();
   });
 
