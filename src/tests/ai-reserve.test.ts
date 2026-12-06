@@ -22,8 +22,32 @@ async function stackIsRunning(): Promise<boolean> {
   }
 }
 
+// FQ-096: skip with a clear reason when migration 0008 (ai_reserve_call) is
+// not applied — e.g. an older local DB. Must pass after `npx supabase db reset`.
+async function aiReserveAvailable(): Promise<boolean> {
+  try {
+    const admin = createClient(URL, mintServiceRoleJwt());
+    const { error } = await admin.rpc('ai_reserve_call', {
+      p_user: null,
+      p_is_anon: null,
+    });
+    // present (even if revoked for this caller) vs "Could not find the function"
+    return !error || !error.message.includes('Could not find the function');
+  } catch {
+    return false;
+  }
+}
+
 const running = await stackIsRunning();
-const maybeDescribe = running ? describe : describe.skip;
+const reserveAvailable = running ? await aiReserveAvailable() : false;
+const maybeDescribe = running && reserveAvailable ? describe : describe.skip;
+
+if (running && !reserveAvailable) {
+  // Visible in the run output so the skip reason is not a mystery.
+  console.warn(
+    '[ai-reserve.test] SKIPPED: ai_reserve_call is missing — run `npx supabase db reset` to apply migration 0008_gap_fixes.sql',
+  );
+}
 
 maybeDescribe('FQ-049 / TEST-062: race-safe AI reservations (local DB)', () => {
   it('10 parallel ai_reserve_call reservations for one anon user grant exactly 5', { timeout: 30000 }, async () => {
