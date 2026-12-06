@@ -14,8 +14,12 @@ import { Button } from '../components/Button';
 import { EmptyState, ErrorState } from '../components/states';
 import { StatCard } from '../components/Card';
 import { Icon } from '../components/Icon';
+import { useToast } from '../components/useToast';
+import { getBusinessName } from '../api/resit';
+
 import { RecordsChart, ChartSkeleton } from '../components/RecordsChart';
 import { chartBuckets, chartPeriodsFromSummaries, type ChartPeriod } from '../lib/chartData';
+import { renderWeekSummaryPng, shareOrDownloadWeekSummary } from '../lib/weekSummary';
 import type { RecordsSummary } from '../api/records';
 
 type Tab = 'today' | 'week' | 'month';
@@ -27,6 +31,9 @@ export function S11Records() {
   // FEAT-033: chart periods for the loaded view (week/month tabs)
   const [chart, setChart] = useState<ChartPeriod[] | null>(null);
   const [chartError, setChartError] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [businessName, setBusinessName] = useState<string | null>(null);
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   // FQ-077: the tab buttons clear the summary via pickTab() (no setState
@@ -44,6 +51,17 @@ export function S11Records() {
     setSummary(null);
     setOffset((o) => o + delta);
   };
+  // FEAT-034: business name for the shared week summary (async load).
+  useEffect(() => {
+    let cancelled2 = false;
+    getBusinessName().then((r) => {
+      if (!cancelled2 && r.ok) setBusinessName(r.data);
+    });
+    return () => {
+      cancelled2 = true;
+    };
+  }, []);
+
 
   // External data fetch: results land in state from the async callback
   // (no synchronous setState inside the effect body).
@@ -105,6 +123,23 @@ export function S11Records() {
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }, [summary, tab, offset]);
 
+  const range = rangeFor(tab, offset);
+
+  // FEAT-034: share the loaded week summary as a PNG (WhatsApp-friendly).
+  // Enabled only after the week has loaded; errors show msg.notSaved.
+  const shareWeek = useCallback(async () => {
+    if (!summary) return;
+    setShareBusy(true);
+    try {
+      const blob = await renderWeekSummaryPng({ businessName, range, summary });
+      await shareOrDownloadWeekSummary(blob, range); // cancelled is not an error
+    } catch {
+      showToast(t('msg.notSaved'), true);
+    } finally {
+      setShareBusy(false);
+    }
+  }, [summary, businessName, range, showToast]);
+
   const load = useCallback(() => {
     setSummary(null);
     setError(false);
@@ -113,8 +148,6 @@ export function S11Records() {
       else setError(true);
     });
   }, [tab, offset]);
-
-  const range = rangeFor(tab, offset);
 
   return (
     <div className="stack">
@@ -167,6 +200,14 @@ export function S11Records() {
 
       {/* FQ-089: export only on the month tab, only after a successful load,
           disabled when the period has no records. */}
+      {/* FEAT-034: week-summary share — only on the week tab, only after a
+          successful load (enabled after the week has loaded). */}
+      {tab === 'week' && (
+        <Button onClick={() => void shareWeek()} disabled={!summary || error} busy={shareBusy}>
+          {t('btn.shareWeek')}
+        </Button>
+      )}
+
       {tab === 'month' && summary && !error && (
         <Button onClick={exportCsv} disabled={summary.items.length === 0}>
           {t('btn.exportCsv')}
