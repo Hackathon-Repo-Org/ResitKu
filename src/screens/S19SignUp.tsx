@@ -116,6 +116,10 @@ export function S19SignUp() {
         {t('btn.goLogin')}
       </Button>
 
+      <Button variant="linklike" onClick={() => navigate('/welcome')}>
+        {t('btn.welcomeBack')}
+      </Button>
+
       {/* BM/EN toggle available before login */}
       <LangSwitch />
     </div>

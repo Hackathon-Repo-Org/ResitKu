@@ -51,6 +51,7 @@ export function AppHeader({
       </span>
       {headerLang}
       {showAccount && <AccountButton />}
+      {showAccount && <GuideButton />}
     </header>
   );
 }
@@ -67,6 +68,30 @@ function HeaderLangSwitch() {
 
 // FQ-084: round user-icon button, right side of the green Home header,
 // aria-label btn.account, ≥ 44px target, white on the green header → /account.
+// FEAT-032 / TASK-059: guide entry in the Home header (mobile + desktop).
+function GuideButton() {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      className="header-back"
+      aria-label={t('title.guide')}
+      onClick={() => navigate('/guide')}
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: '50%',
+        color: '#fff',
+        flexShrink: 0,
+        padding: 0,
+        justifyContent: 'center',
+      }}
+    >
+      <Icon name="info" size={20} />
+    </button>
+  );
+}
+
 function AccountButton() {
   const navigate = useNavigate();
   return (

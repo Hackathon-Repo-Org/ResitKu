@@ -120,6 +120,8 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginRoute />} />
+          {/* FEAT-031: welcome/intro for logged-out visitors; logged-in never sees it */}
+          <Route path="/welcome" element={<WelcomeRoute />} />
           {/* FQ-091/092 rework: /forgot, /reset-password and /signup must be
               reachable WITHOUT a session (FEAT-029/030) — they sat inside the
               Guarded group and a logged-out visitor was bounced to /login. */}
@@ -142,6 +144,8 @@ export function App() {
             <Route path="/records" element={<RecordsRoute />} />
             <Route path="/privacy" element={<PrivacyRoute />} />
             <Route path="/account" element={<AccountRoute />} />
+            {/* FEAT-032: user guide (guarded, normal shell) */}
+            <Route path="/guide" element={<GuideRoute />} />
             <Route path="/declined" element={<DeclinedRoute />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -179,6 +183,17 @@ function expiryDraftRoute(): string | null {
   return null;
 }
 
+// FEAT-031 / TASK-058: logged-out visitors land here from "/" and after logout.
+// A logged-in user is redirected the same way as /login (never sees S20).
+function WelcomeRoute() {
+  const { session, consent } = useApp();
+  if (session) {
+    if (consent === 'unknown') return <ConsentErrorCard />;
+    return <Navigate to={consent === 'agreed' ? '/' : '/consent'} replace />;
+  }
+  return <Shell title="ResitKu" auth>{<S20Slot />}</Shell>;
+}
+
 function LoginRoute() {
   const { session, consent } = useApp();
   if (session) {
@@ -210,7 +225,8 @@ function DeclinedRoute() {
 function Guarded() {
   const { session } = useApp();
   const location = useLocation();
-  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  // FEAT-031: logged-out visitors land on the welcome screen, not login.
+  if (!session) return <Navigate to="/welcome" replace state={{ from: location.pathname }} />;
   return <Outlet />;
 }
 
@@ -261,6 +277,15 @@ export function AccountRoute() {
   return (
     <Shell title={t('title.account')} back="/">
       <RequireConsent>{<AccountSlot />}</RequireConsent>
+    </Shell>
+  );
+}
+
+// FEAT-032 / TASK-059: S21 guide, guarded, normal shell.
+function GuideRoute() {
+  return (
+    <Shell title={t('title.guide')} back="/">
+      <RequireConsent>{<S21Slot />}</RequireConsent>
     </Shell>
   );
 }
@@ -382,6 +407,8 @@ function Shell({ children, title, back, showAccount, auth = false }: { children:
 // Screen slots are filled by the screens in TASK-014–028. These imports resolve
 // to the real screen components; each screen file is one per screen ID (§8.3).
 import { S01Login } from './screens/S01Login';
+import { S20Welcome } from './screens/S20Welcome';
+import { S21Guide } from './screens/S21Guide';
 import { S02Consent } from './screens/S02Consent';
 import { S03Home } from './screens/S03Home';
 import { S04Photo } from './screens/S04Photo';
@@ -402,6 +429,8 @@ import { S18NewPassword } from './screens/S18NewPassword';
 import { S19SignUp } from './screens/S19SignUp';
 
 const S01Slot = () => <S01Login />;
+const S20Slot = () => <S20Welcome />;
+const S21Slot = () => <S21Guide />;
 const S02Slot = () => <S02Consent />;
 const S03Slot = () => <S03Home />;
 const S04Slot = () => <S04Photo />;

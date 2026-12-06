@@ -34,6 +34,11 @@ search filters/sort on S07, forgot/reset password (S17/S18), public sign-up
 useIsDesktop, split view on S05, grids on S03/S07/S10, sale summary on S09,
 one LangSwitch everywhere; see docs/ui-responsive-spec.md.
 
+**Intro and guide (6 Dec, FEAT-031/032):** welcome screen S20 (/welcome) for
+logged-out visitors — first screen from "/" and after logout, never shown
+logged-in; user guide S21 (/guide, 8 sections) reachable from the Home
+header and the Sidebar; first-run tour on Home (once per user, dismissible).
+
 Tests: 280 Vitest (unit + mocked + local integration), 45 pgTAP, 0 oxlint
 warnings, app + lambda builds pass.
 
@@ -65,7 +70,8 @@ uploads.
   (email+password for her, anonymous for the judge demo), Postgres with
   row-level security on every table, private photo storage with signed URLs.
 - **AI pipeline layers (L1–L12, spec §8.8):**
-  L1 capture/compress in the browser (`src/lib/image.ts`) → L2 AI client
+  S20 welcome (logged-out intro) and S21 guide + first-run tour; 
+L1 capture/compress in the browser (`src/lib/image.ts`) → L2 AI client
   (`src/api/ai.ts`) → L4 gateway (edge function `supabase/functions/read-receipt/`
   for local + hosted; Lambda `aws/read-receipt/` for the AWS route) → L5
   policy (kill switch, AI consent, 5/50 limits) → L6 ILMU adapter (base64
@@ -77,7 +83,7 @@ uploads.
 
 | Folder | What lives there |
 |---|---|
-| `src/screens/` | One file per screen, named S01…S15 |
+| `src/screens/` | One file per screen, named S01…S21 |
 | `src/components/` | Shared UI: Button, AppHeader, Card, Icon, Toast, NoticeMarkdown, … |
 | `src/api/` | Data functions (FUNC-…): auth, consent, receipts, sales, desserts, records, demo, resit, ai, dataRequests |
 | `src/lib/` | Pure helpers: money (integer sen), dates (MYT), image, draft, saveGuard, supplier, ids |
@@ -137,7 +143,8 @@ and `git status` clean. Review re-runs the browser walk after each push.
 ## 8. Guide for the functional teammate (new features)
 
 - **New screen:** add `src/screens/SxxName.tsx`, register the route + title in
-  `src/AppShell.tsx`, put all text in `src/i18n/ms.ts` + `en.ts`.
+  `src/AppShell.tsx` (outside `Guarded` for session-less screens like
+  /welcome, /login, /signup), put all text in `src/i18n/ms.ts` + `en.ts`.
 - **New API function:** follow `src/api/*.ts` — return
   `{ ok: true, data } | { ok: false, error }`, never throw to the UI; map
   errors via `src/api/errors.ts`.

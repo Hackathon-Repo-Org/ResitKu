@@ -23,7 +23,8 @@ export function S16Account() {
 
   async function doLogout() {
     await signOut();
-    navigate('/login', { replace: true });
+    // FEAT-031: after logout she lands on the welcome screen.
+    navigate('/welcome', { replace: true });
   }
 
   return (

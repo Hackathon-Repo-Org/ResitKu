@@ -954,10 +954,34 @@ All six items of the `working_list.md` Current assignment, each committed separa
 
 **§10 proposal (new sign-ups' AI allowance):** each new account gets the same 50/day server-side allowance. Options: (a) keep 50/day for all — simple, one rule; the server kill switch (AI_ENABLED=false) plus per-user revoke cover abuse; (b) new sign-ups start with AI off (the first-use consent prompt already gates the first call); (c) a lower new-account limit (e.g. 5/day) until verified. Recommendation: (a) keep as is for the hackathon window — the consent gate + kill switch + Secrets-Manager key already bound the blast radius; revisit only if the live link sees unexpected sign-up volume.
 
+### REPORT — FEAT-031/032 intro and guide round (feat/intro-and-guide) — 6 Dec 2026
+
+**CR-002 registered** (§10): FEAT-031, FEAT-032, TASK-058, TASK-059.
+
+**TASK-058 (382b4b8): S20 Welcome (/welcome).** Route outside Guarded next to /login and /signup. Logged-out "/" (the Guarded redirect) and the post-logout landing go to /welcome; a logged-in user is redirected exactly like /login and never sees S20. Content: headline + tagline, who-it-is-for, four icon cards (snap receipt, few-tap sale, today/week/month records, CSV export + resit), optional-AI paragraph naming ILMU (YTL AI Labs) with "off until you allow it", privacy line (private to account, no IC/bank/buyer details, in-app deletion), and three buttons: Daftar akaun (/signup), Log masuk (/login), Cuba demo (startDemo). S01 and S19 got a small link back to /welcome. No unbacked claims; no "untung"/"profit".
+
+**TASK-059 (d8ad08a): S21 Guide (/guide) + first-run tour.** S21 is Guarded with the normal shell: eight numbered sections with icons (add receipt, record a sale, manage desserts, records + CSV, find/edit/delete, resit, account + privacy, offline + honest saving). Reachable from a new round Guide button in the Home header (next to Account) and a Sidebar link (Panduan). The tour renders on Home after the first consent: four steps with Seterusnya/Langkau/Selesai, the last step links to the guide; "seen" is stored per user id in localStorage (lib/tourSeen.ts — demo users get a new uid per demo, so they see it each new demo start). No database change. The tour helpers live in a lib module so component files stay fast-refresh-clean.
+
+**S20 LangSwitch fix (4135b8a):** the browser walk found a logged-out visitor could not toggle BM/EN on /welcome — the auth Shell renders no header and S20 had no inline switch. Added one; BM verified switching live.
+
+**Tests (a87699f): 11 cases** — S20 renders all six content blocks and three actions; Daftar akaun → /signup and Log masuk → /login; Cuba demo calls startDemo; logged-in tree never renders S20 content; S21 renders all eight sections; the tour shows once per user, Langkau hides it and sets the flag, a different uid sees it again, Seterusnya advances steps and the last step links the guide.
+
+**Checks:** npm test **291/291** (47 files; fileParallelism:false after the parallel jsdom forks exhausted this machine's RAM — 46 forks, workers timed out), pgTAP 45/45, build ✓, oxlint 0 warnings, build:lambda ✓.
+
+**Browser walk:** logged-out "/" → /welcome ✓; post-logout → /welcome ✓; logged-in /welcome redirects to Home/consent ✓; S20 at 375 and 1280 (auth-style, no sidebar) ✓; BM/EN switch works on S20 after the fix ✓; Home shows the tour (1/4 → 4/4, Next/Skip/Done, Open Guide) ✓; Skip persists across reload (once per user) ✓; /guide shows all 8 sections ✓; sidebar Guide link at 1280 ✓; header Guide + Account buttons ✓. Note: the tour's step index resets if you navigate away mid-tour and return — acceptable: "shows once" is governed by the dismiss flag, and every step is dismissible.
+
+**Known limitations:** the tour state is per-browser (localStorage), so the "demo users see it each new demo" behaviour depends on the demo uid changing — true for fresh anonymous sign-ins, not for a reused session.
+
+**Deviations:** none beyond the noted LangSwitch fix (a spec gap found in testing, not a change of behaviour).
+
+
 ## 6. Test results
 
 | TEST | Date | Build/commit | Device/browser | Result | Evidence | Reviewed |
 |---|---|---|---|---|---|---|
+| FEAT-031/032 round: npm test | 6 Dec | 4135b8a | Node 24.13 / Vitest 5.1 (sequential) | Pass 291/291 (280 + 11 new) | `npm test` output | |
+| FEAT-031/032 round: full suite | 6 Dec | 4135b8a | local stack | pgTAP 45/45; build ✓; oxlint 0; build:lambda ✓ | §5 report | |
+| FEAT-031/032 browser walk | 6 Dec | 4135b8a | IAB 375/1280, local stack + ILMU_MOCK=1 | Pass: '/' logged-out → /welcome; post-logout → /welcome; logged-in /welcome redirects; S20 6 blocks + 3 buttons at both widths, BM/EN switch after fix; tour 1/4→4/4 with Next/Skip/Done/Open Guide, Skip persists; /guide 8 sections; sidebar + header Guide links | §5 report | |
 | Team-review round: npm test | 6 Dec | 696f445 | Node 24.13 / Vitest 5.1 | Pass 280/280 (after FQ-095 fix; 279/280 before) | `npm test` output | |
 | Team-review round: pgTAP | 6 Dec | 696f445 | local Supabase (Docker), migrations 0001–0008 | Pass 45/45 | `npx supabase test db` | |
 | Team-review round: build + lint | 6 Dec | 696f445 | Node 24.13 | build ✓ (chunk-size warning only); oxlint 0 warnings | `npm run build`, `npx oxlint src` | |
@@ -1150,6 +1174,7 @@ Original requirements are never overwritten. Every change below is traceable.
 | CR | Date | Request | Decision | New IDs |
 |---|---|---|---|---|
 | — | | | | |
+| CR-002 | 6 Dec | FEAT-031 Welcome/intro screen S20 (/welcome) + FEAT-032 User guide S21 (/guide) with first-run tour — TASK-058/059 | Development proposed; implemented on feat/intro-and-guide | FEAT-031, FEAT-032, TASK-058, TASK-059 |
 
 ---
 
