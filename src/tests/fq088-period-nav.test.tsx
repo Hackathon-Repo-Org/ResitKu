@@ -47,12 +47,12 @@ describe('FQ-088: S11 period navigation', () => {
         <S11Records />
       </MemoryRouter>,
     );
-    await waitFor(() => expect(getRecordsSummaryMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(getRecordsSummaryMock.mock.calls.length).toBeGreaterThanOrEqual(1)); // chart adds calls on week/month
     const firstArg = getRecordsSummaryMock.mock.calls[0][0] as { start: string };
     const currentDate = firstArg.start; // today (mocked env date)
 
     fireEvent.click(screen.getByRole('button', { name: t('btn.prevPeriod') }));
-    await waitFor(() => expect(getRecordsSummaryMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(getRecordsSummaryMock.mock.calls.length).toBeGreaterThanOrEqual(2));
     const prevArg = getRecordsSummaryMock.mock.calls[1][0] as { start: string; end: string };
     // one day earlier than the current period
     const expected = new Date(currentDate + 'T00:00:00Z');
@@ -85,8 +85,9 @@ describe('FQ-088: S11 period navigation', () => {
     await waitFor(() => expect(getRecordsSummaryMock).toHaveBeenCalledTimes(2));
 
     fireEvent.click(screen.getByRole('button', { name: t('tab.thisWeek') }));
-    await waitFor(() => expect(getRecordsSummaryMock).toHaveBeenCalledTimes(3));
-    const arg = getRecordsSummaryMock.mock.calls[2][0] as { start: string; end: string };
+    await waitFor(() => expect(getRecordsSummaryMock.mock.calls.length).toBeGreaterThanOrEqual(3));
+    // FEAT-033: the chart fires extra calls; take the LAST call (the visible period)
+    const arg = getRecordsSummaryMock.mock.calls[getRecordsSummaryMock.mock.calls.length - 1][0] as { start: string; end: string };
     // the week range shown is the CURRENT week (offset reset): end is today or later
     const today = new Date().toISOString().slice(0, 10);
     expect(arg.end >= today).toBe(true);

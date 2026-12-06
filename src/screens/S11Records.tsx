@@ -14,6 +14,8 @@ import { Button } from '../components/Button';
 import { EmptyState, ErrorState } from '../components/states';
 import { StatCard } from '../components/Card';
 import { Icon } from '../components/Icon';
+import { RecordsChart, ChartSkeleton } from '../components/RecordsChart';
+import { chartBuckets, chartPeriodsFromSummaries, type ChartPeriod } from '../lib/chartData';
 import type { RecordsSummary } from '../api/records';
 
 type Tab = 'today' | 'week' | 'month';
@@ -22,6 +24,9 @@ export function S11Records() {
   const [tab, setTab] = useState<Tab>('today');
   const [summary, setSummary] = useState<RecordsSummary | null>(null);
   const [error, setError] = useState(false);
+  // FEAT-033: chart periods for the loaded view (week/month tabs)
+  const [chart, setChart] = useState<ChartPeriod[] | null>(null);
+  const [chartError, setChartError] = useState(false);
   const navigate = useNavigate();
 
   // FQ-077: the tab buttons clear the summary via pickTab() (no setState
@@ -54,6 +59,34 @@ export function S11Records() {
         setSummary(null);
       }
     });
+
+    // FEAT-033: chart data — 4 buckets (week tab) or 6 (month tab); none on
+    // the today tab. One summary per bucket reuses getRecordsSummary (FQ-068
+    // paging inside each). A chart failure hides only the chart (the totals
+    // still show); the summary fetch above is untouched.
+    // FEAT-033: chart fetch — resets land in the async continuation too (no
+    // synchronous setState inside the effect body, same pattern as above).
+    if (tab === 'today') {
+      Promise.resolve().then(() => {
+        if (cancelled) return;
+        setChart(null);
+        setChartError(false);
+      });
+    } else {
+      const buckets = chartBuckets(tab, tab === 'week' ? 4 : 6);
+      Promise.all(
+        buckets.map((b) => getRecordsSummary(b.range).then((r) => (r.ok ? r.data : null))),
+      ).then((summaries) => {
+        if (cancelled) return;
+        if (summaries.some((x) => x === null)) {
+          setChartError(true);
+          setChart(null);
+        } else {
+          setChart(chartPeriodsFromSummaries(buckets, summaries));
+          setChartError(false);
+        }
+      });
+    }
     return () => {
       cancelled = true;
     };
@@ -194,6 +227,20 @@ export function S11Records() {
             <StatCard label={t('label.receiptCount')} value={String(summary.receiptCount)} />
             <StatCard label={t('label.salesMinusExpenses')} value={formatMoney(summary.netSen)} full />
           </div>
+
+          {/* FEAT-033: chart (week/month tabs). Error hides only the chart;
+              all-zero shows the empty message instead of empty bars. */}
+          {(tab === 'week' || tab === 'month') && !error && (
+            chart === null && !chartError ? (
+              <ChartSkeleton />
+            ) : chartError ? (
+              <p className='hint'>{t('msg.couldNotLoad')}</p>
+            ) : chart && chart.every((p) => p.salesSen === 0 && p.spendSen === 0) ? (
+              <p className='hint' style={{ padding: '14px 0' }}>{t('msg.nothingRecorded')}</p>
+            ) : (
+              chart && <RecordsChart periods={chart} />
+            )
+          )}
 
           {summary.noTotalCount > 0 && (
             <div className="callout">
