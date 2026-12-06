@@ -1,5 +1,7 @@
 // FEAT-023 / FQ-084 · S16 Account (§8.7): signed-in-as card, business name
 // (BusinessNameField), BM/EN switch, Log out — moved from S13 (CL-022).
+// FQ-100: the inline LangSwitch is mobile-only; on desktop the sidebar footer
+// already carries the single toggle (one-toggle rule).
 
 import { useNavigate } from 'react-router-dom';
 import { signOut } from '../api/auth';
@@ -9,11 +11,13 @@ import { Card } from '../components/Card';
 import { Icon } from '../components/Icon';
 import { BusinessNameField } from '../components/BusinessNameField';
 import { LangSwitch } from '../components/LangSwitch';
+import { useIsDesktop } from '../components/useIsDesktop';
 import { useApp } from '../AppContext';
 
 export function S16Account() {
   const { session, demo } = useApp();
   const navigate = useNavigate();
+  const isDesktop = useIsDesktop();
 
   const email = session?.user?.email ?? null;
 
@@ -42,7 +46,7 @@ export function S16Account() {
         <BusinessNameField />
       </Card>
 
-      <LangSwitch />
+      {!isDesktop && <LangSwitch />}
 
       <Button variant="danger" onClick={() => void doLogout()}>
         {t('btn.logout')}

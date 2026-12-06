@@ -930,10 +930,39 @@ All six items of the `working_list.md` Current assignment, each committed separa
 - **Note for the design pass (not blocking):** on S11 the best-sellers and category sections render above the stat cards; FEAT-024 says "under the stat cards".
 - **Round result:** FQ-086 – FQ-094 all Closed; TASK-057 Done. Branch `chore/after-pr3` (not pushed) is ready for a PR into `main` when the owner approves.
 
+### REPORT — team review round (fix/team-review-round) — 6 Dec 2026
+
+**Setup:** pulled main (143 new commits since 4e6fb3f), branch `fix/team-review-round`, `npm ci`, `supabase db reset` (0001–0008), read-receipt served with `ILMU_MOCK=1` (OPTIONS 200), `npm run dev`.
+
+**Checks (all pass, §6 has the rows):** npm test 280/280 (1 pre-existing fail = FQ-095, fixed), pgTAP 45/45, build ✓, oxlint 0 warnings, build:lambda ✓.
+
+**Fixed (one commit each):**
+- FQ-095 in 489955f — ai-adapter NETWORK test stubs VITE_AI_ENABLED itself.
+- FQ-096 in 73f6a2b — ai-reserve skips with a reason when ai_reserve_call missing (guard verified both ways); passes after db reset.
+- FQ-097 in 7a39ed2 + 9003c54 — HANDOVER/production-setup → 0001–0008, next 0009; status adds FQ-076–094 + responsive UI; 280/45 counts.
+- FQ-098/099 in 0a6a788 — review.md → docs/; mock-supabase documented local-only in SETUP-local §12.
+- FQ-100 in 696f445 — S16 duplicate LangSwitch at desktop (found in the walk; verified single after fix).
+- FQ-101 in this commit — the 6 Dec sync had overwritten this file with the stale 2 Dec copy (1152 → 725 lines, FQ-035–094 lost); restored from main and re-applied only the 6 Dec additions.
+
+**Repo hygiene:** secret scan clean (no keys/JWTs; the only JWT secret is the documented local-dev one in the test helper); no .env tracked; review.md relocated; mock documented.
+
+**Sign-up check (FEAT-030):** the 50/day AI limit is enforced per user on the server — `ai_reserve_call` takes the user id from the VERIFIED JWT (read-receipt/index.ts:113), takes an advisory xact lock per user, counts the MYT-day window in `ai_usage` keyed on `user_id`, returns null at ≥ 50. A new sign-up cannot exceed it, and one user's allowance cannot be spent by another.
+
+**Browser walk:** see §6 row — all listed flows pass on mobile (375) and desktop (1280); tablet 768 has no sidebar (correct); language persists across reload; one visible toggle per width everywhere after FQ-100.
+
+**Still open:** FQ-011 (per-TEST evidence), TASK-028 (manual TEST-035), TASK-030 (real phone), GATE-B, TASK-005/006 (cloud + Amplify/Lambda deploy).
+
+**§10 proposal (new sign-ups' AI allowance):** each new account gets the same 50/day server-side allowance. Options: (a) keep 50/day for all — simple, one rule; the server kill switch (AI_ENABLED=false) plus per-user revoke cover abuse; (b) new sign-ups start with AI off (the first-use consent prompt already gates the first call); (c) a lower new-account limit (e.g. 5/day) until verified. Recommendation: (a) keep as is for the hackathon window — the consent gate + kill switch + Secrets-Manager key already bound the blast radius; revisit only if the live link sees unexpected sign-up volume.
+
 ## 6. Test results
 
 | TEST | Date | Build/commit | Device/browser | Result | Evidence | Reviewed |
 |---|---|---|---|---|---|---|
+| Team-review round: npm test | 6 Dec | 696f445 | Node 24.13 / Vitest 5.1 | Pass 280/280 (after FQ-095 fix; 279/280 before) | `npm test` output | |
+| Team-review round: pgTAP | 6 Dec | 696f445 | local Supabase (Docker), migrations 0001–0008 | Pass 45/45 | `npx supabase test db` | |
+| Team-review round: build + lint | 6 Dec | 696f445 | Node 24.13 | build ✓ (chunk-size warning only); oxlint 0 warnings | `npm run build`, `npx oxlint src` | |
+| Team-review round: lambda bundle | 6 Dec | 696f445 | Node 24.13 | build:lambda ✓ (index.cjs) | `npm run build:lambda` | |
+| Browser walk (team-review) | 6 Dec | 696f445 | IAB 375/768/1280, local stack + ILMU_MOCK=1 | Pass: login, consent (full v2 notice), manual receipt save (DB verified 3330 sen), find + search filter + category filter + sort (totalHigh), S09 qty 2 → RM24.00 saved, Records (totals, best sellers, spending by category, period nav, CSV download event), desserts, resit R-0001 with not-e-Invoice footer, account, forgot, sign-up → consent, demo (10r/12s) + reset (restores), BM↔EN at all widths, auth screens no sidebar at 1280, tablet 768 no sidebar, S16 duplicate toggle found → fixed (FQ-100) | walkthrough in §5 | |
 | TASK-010 unit set | 2 Dec | d9f37ae | Node 24.13 / Vitest 5.1 | Pass (36 tests) | `npm test` output: 36 passed | Yes: re-run 2 Dec, 43/43 pass |
 | TASK-011 unit set | 2 Dec | 983ac5e | Node 24.13 / Vitest 5.1 (jsdom) | Pass (7 more tests; 43 total) | `npm test` output: 43 passed | Yes: re-run 2 Dec, 43/43 pass |
 | TASK-032 (partial: unit only) | 2 Dec | 87037db | Node 24.13 | Pass (43/43) | `npm test`; `tsc -b` clean; `npm run build` ✓ | Yes: re-run 2 Dec, 43/43 pass |
@@ -1150,3 +1179,10 @@ _Not started. Produced in TASK-043: REQ-by-REQ verification, FEAT/FUNC coverage,
 - **FQ-092 rework (Development, 4 Dec):** fixed in de33221 - (1) production-setup §3 step 4 rewritten: sign-ups stay ON because of FEAT-030 (replaces the ISS-028 advice), pointing to §8 "Sign up"; (2) `signUp` rethrows network errors (`AuthRetryableFetchError` / status 0 / "fetch") as Errors so the guard maps `NETWORK` -> `msg.couldNotLoad` (the raw auth object is re-wrapped as an Error because `mapError` reads `e.message`); S19 maps `NETWORK` -> `msg.couldNotLoad`; (3) S19's password label uses `field.password` (row b). Tests: NETWORK mapping, label check, existing checks updated (11/11 in the file). npm test 278/278 (45 files).
 - **FQ-091/092 routes rework (Development, 4 Dec, browser-check bug):** fixed in 90959e1 + b7f6559 - `/forgot`, `/reset-password` and `/signup` sat INSIDE the `<Route element={<Guarded />}>` group, so a logged-out visitor was redirected to `/login` and could never reach Forgot password or Sign up. The three routes moved out of Guarded, next to `/login`. Integration test `src/tests/fq091-092-routes.test.tsx` renders `<App />` with NO session at `/forgot` and `/signup` and asserts the S17/S19 content (hint.forgotPassword, btn.signUp, btn.goLogin), not the login form. npm test 280/280 (46 files), build + oxlint clean.
 - **FQ-094 (Development, 4 Dec):** fixed in b88df41 - both `ai-reencode` tests get an explicit 20 s timeout (test-only; `reencodeForAi` unchanged). 3 consecutive runs of the file pass.
+| FQ-095 | **High** | `src/tests/ai-adapter.test.ts` | "invoke throwing a fetch error → NETWORK" fails on a fresh clone (no VITE_AI_ENABLED in .env) | Test must set/stub the flag itself | **Fixed (489955f)**: vi.stubEnv in the test | 
+| FQ-096 | Medium | `src/tests/ai-reserve.test.ts` | Fails when migration 0008 is not applied | Skip with a clear reason when ai_reserve_call is missing; pass after db reset | **Fixed (73f6a2b)**: availability probe + visible skip reason; guard verified both ways | 
+| FQ-097 | Medium | `HANDOVER.md` §4/§8/§10, `docs/production-setup.md` | Still say 0001–0007 and "next is 0008"; status stale (no FQ-076–094, no responsive UI, old counts) | Update to 0001–0008, next 0009; add the team round + responsive UI to the status | **Fixed (7a39ed2 + 9003c54)** | 
+| FQ-098 | Medium | repo root `review.md` | Working log pushed to the repo root of main | Move into docs/ (or delete if throwaway) | **Fixed (0a6a788)**: moved to docs/review.md, kept for history | 
+| FQ-099 | Medium | `scripts/mock-supabase.mjs` | Layout-only mock with ACAO *, undocumented | Document as local-only; never in build/deploy | **Fixed (0a6a788)**: documented in SETUP-local §12 (layout-only; port-54321 conflict warning) | 
+| FQ-100 | Medium | `src/screens/S16Account.tsx` | Inline LangSwitch + sidebar footer LangSwitch both render on desktop (2 groups at 1280px) — one-toggle rule broken | Hide the inline switch on desktop | **Fixed (696f445)**: `!isDesktop && <LangSwitch />`; browser-verified 1 group at 1280 | 
+| FQ-101 | **High** | `docs/project/progress_log.md` (commit 5625ebc) | The 6 Dec sync overwrote the repo log with the stale 2 Dec desktop copy — FQ-035–094 rows and their reports lost (1152 → 725 lines) | Restore from main, re-apply only the new 6 Dec content, and copy repo → desktop (never the reverse) | **Fixed (this commit)** |

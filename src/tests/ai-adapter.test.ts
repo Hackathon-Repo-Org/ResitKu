@@ -169,6 +169,9 @@ describe('FQ-062: client maps fetch failures to NETWORK', () => {
   it('readReceiptAI: invoke throwing a fetch error → NETWORK', { timeout: 30000 }, async () => {
     vi.useRealTimers(); // FileReader (blobToBase64) needs real I/O
     vi.resetModules();
+    // FQ-095: stub the feature flag so the test passes on a fresh clone where
+    // the local .env has no VITE_AI_ENABLED=true.
+    vi.stubEnv('VITE_AI_ENABLED', 'true');
     vi.doMock('../lib/supabase', () => ({
       supabase: {
         auth: { getSession: vi.fn(async () => ({ data: { session: { user: { id: 'u1' } } } })) },
