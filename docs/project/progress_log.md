@@ -1150,6 +1150,7 @@ Original requirements are never overwritten. Every change below is traceable.
 | CR | Date | Request | Decision | New IDs |
 |---|---|---|---|---|
 | — | | | | |
+| CR-002 | 6 Dec | FEAT-031 Welcome/intro screen S20 (/welcome) + FEAT-032 User guide S21 (/guide) with first-run tour — TASK-058/059 | Development proposed; implemented on feat/intro-and-guide | FEAT-031, FEAT-032, TASK-058, TASK-059 |
 
 ---
 
