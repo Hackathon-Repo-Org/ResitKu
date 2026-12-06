@@ -11,6 +11,7 @@ import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Icon, type IconName } from '../components/Icon';
+import { LangSwitch } from '../components/LangSwitch';
 
 const HELP_CARDS: Array<{ icon: IconName; text: string }> = [
   { icon: 'camera', text: t('welcome.cardReceipt') },
@@ -116,6 +117,8 @@ export function S20Welcome() {
       <Button variant="linklike" onClick={() => void tryDemo()} busy={demoBusy}>
         {t('btn.tryDemo')}
       </Button>
+
+      <LangSwitch />
     </div>
   );
 }
