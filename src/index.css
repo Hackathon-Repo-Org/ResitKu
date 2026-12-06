@@ -191,6 +191,13 @@ body {
   padding-top: var(--space-3);
 }
 
+/* FEAT-031: welcome help cards — 2 columns at every width (short texts) */
+.welcome-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
 /* Grid utilities: single column by default (mobile), 2-col from tablet */
 .grid-2,
 .grid-3 {

@@ -127,6 +127,10 @@ export function S01Login() {
         {t('btn.goSignUp')}
       </Button>
 
+      <Button variant="linklike" onClick={() => navigate('/welcome')}>
+        {t('btn.welcomeBack')}
+      </Button>
+
       {/* BM/EN toggle: she may prefer EN before logging in */}
       <LangSwitch />
     </div>

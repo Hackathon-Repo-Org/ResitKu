@@ -2,7 +2,7 @@
 // - Home shows the round account button in the header and it goes to /account;
 //   another screen (S07) has no account button.
 // - S16 shows the email (or label.demoAccount in demo), the business-name
-//   field, the BM/EN switch and Log out; Log out calls signOut and lands on /login.
+//   field, the BM/EN switch and Log out; Log out calls signOut and lands on /welcome (FEAT-031).
 // - S13 has NO Log out, no business-name input and no language switch
 //   (existing S13 checks elsewhere keep passing).
 
@@ -69,6 +69,7 @@ function renderRoutes() {
         <Route path="/account" element={<AccountProbe />} />
         <Route path="/privacy" element={<S13Probe />} />
         <Route path="/login" element={<div data-testid="login-screen">login</div>} />
+        <Route path="/welcome" element={<div data-testid="welcome-screen">welcome</div>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -160,12 +161,12 @@ describe('FQ-084 / FEAT-023: account page', () => {
     expect(screen.queryByText(t('label.signedInAs', { email: 'she@test.local' }))).toBeNull();
   });
 
-  it('Log out calls signOut and lands on /login', async () => {
+  it('Log out calls signOut and lands on /welcome (FEAT-031)', async () => {
     renderRoutes();
     fireEvent.click(await screen.findByRole('button', { name: t('btn.account') }));
     fireEvent.click(await screen.findByRole('button', { name: t('btn.logout') }));
     await waitFor(() => expect(signOutSpy).toHaveBeenCalledTimes(1));
-    expect(await screen.findByTestId('login-screen')).toBeTruthy();
+    expect(await screen.findByTestId('welcome-screen')).toBeTruthy();
   });
 
   it('S13 has no Log out, no business-name input and no language switch', async () => {
