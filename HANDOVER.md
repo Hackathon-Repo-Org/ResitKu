@@ -23,8 +23,19 @@ records (today/week/month), sales resit (R-0001 numbering), judge demo
 (isolated, resettable), BM/EN language switch, in-app deletion request, the
 whole AI pipeline (edge function + Lambda variant, mock mode + one confirmed
 real ILMU call with base64 images). AI accuracy on the 20-receipt eval set:
-supplier 19/20, date 20/20, total 20/20. Tests: 97 Vitest (unit + mocked +
-local integration), 20 pgTAP, 0 oxlint warnings, build passes.
+supplier 19/20, date 20/20, total 20/20.
+
+**Team round (FQ-076–094, merged via PRs #2–#4):** account page S16,
+best sellers, spending by category, period navigation and CSV export on S11,
+search filters/sort on S07, forgot/reset password (S17/S18), public sign-up
+(S19, FEAT-029/030).
+
+**Responsive UI (5 Dec, 13 commits on main):** breakpoints, desktop Sidebar,
+useIsDesktop, split view on S05, grids on S03/S07/S10, sale summary on S09,
+one LangSwitch everywhere; see docs/ui-responsive-spec.md.
+
+Tests: 280 Vitest (unit + mocked + local integration), 45 pgTAP, 0 oxlint
+warnings, app + lambda builds pass.
 
 **Open items** (details in `progress_log.md` §4a — check it before starting
 any work):
@@ -72,7 +83,7 @@ uploads.
 | `src/lib/` | Pure helpers: money (integer sen), dates (MYT), image, draft, saveGuard, supplier, ids |
 | `src/i18n/` | `ms.ts`, `en.ts` — every user-visible string |
 | `src/tests/` | Vitest: unit, mocked, integration (skip without Docker), EXIF, Lambda handler |
-| `supabase/migrations/` | SQL 0001–0007, applied in order |
+| `supabase/migrations/` | SQL 0001–0008, applied in order |
 | `supabase/functions/` | `read-receipt` edge function + `_shared` pure layers |
 | `aws/read-receipt/` | Lambda adapter (code only, not deployed) + README |
 | `ai-eval/` | 20 made-up receipts + `expected.json` for the accuracy run |
@@ -130,7 +141,7 @@ and `git status` clean. Review re-runs the browser walk after each push.
 - **New API function:** follow `src/api/*.ts` — return
   `{ ok: true, data } | { ok: false, error }`, never throw to the UI; map
   errors via `src/api/errors.ts`.
-- **New migration:** the next number is **0008**. Never edit an applied
+- **New migration:** the next number is **0009**. Never edit an applied
   migration; always add a new one. Apply locally with
   `npx supabase db reset`.
 - **New i18n keys:** add to both `ms.ts` and `en.ts` (a unit test enforces
@@ -160,7 +171,7 @@ custom SMTP sender, rate limits) — steps in `docs/production-setup.md`
 "Forgot password". Until then the team resets passwords by hand.
 
 - **Hosted Supabase:** step-by-step in `docs/production-setup.md` — create the
-  project in ap-southeast-1, apply migrations 0001–0007 in order, auth
+  project in ap-southeast-1, apply migrations 0001–0008 in order, auth
   settings (email+password, confirmations off, anonymous on), the ISS-028
   check, storage verification, first-run smoke test, and the `data_requests`
   daily check (7-day deletion promise).
