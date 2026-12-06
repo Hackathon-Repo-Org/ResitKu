@@ -14,6 +14,7 @@ import { useToast } from '../components/useToast';
 import { Tile, Card } from '../components/Card';
 import { Icon } from '../components/Icon';
 import { useApp } from '../AppContext';
+import { FirstRunTour } from '../components/FirstRunTour';
 
 export function S03Home() {
   // Date captured once per mount (purity: no impure call during render).
@@ -22,7 +23,7 @@ export function S03Home() {
   const [error, setError] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const { demo } = useApp();
+  const { demo, session } = useApp();
   const { showToast, ToastEl } = useToast();
 
   // External data fetch: results land in state from the async callback
@@ -66,6 +67,8 @@ export function S03Home() {
     // on desktop (spec §4.1); plain stack on mobile/tablet.
     <div className="home-grid">
       {ToastEl}
+      {/* FEAT-032: first-run tour, once per user (demo users: every new demo) */}
+      {session?.user?.id && <FirstRunTour userId={session.user.id} />}
       {/* Greeting card with today's date and counts (§8.7); summary panel on desktop */}
       <Card>
         <div className="hint">{today}</div>

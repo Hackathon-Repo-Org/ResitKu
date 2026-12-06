@@ -19,6 +19,7 @@ const NAV: Array<{ to: string; icon: IconName; label: string; end?: boolean }> =
   { to: '/records', icon: 'chart', label: t('title.records') },
   { to: '/privacy', icon: 'shield', label: t('title.privacy') },
   { to: '/account', icon: 'user', label: t('title.account') },
+  { to: '/guide', icon: 'info', label: t('nav.guide') },
 ];
 
 export function Sidebar() {

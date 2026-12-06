@@ -144,6 +144,8 @@ export function App() {
             <Route path="/records" element={<RecordsRoute />} />
             <Route path="/privacy" element={<PrivacyRoute />} />
             <Route path="/account" element={<AccountRoute />} />
+            {/* FEAT-032: user guide (guarded, normal shell) */}
+            <Route path="/guide" element={<GuideRoute />} />
             <Route path="/declined" element={<DeclinedRoute />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -278,6 +280,15 @@ export function AccountRoute() {
     </Shell>
   );
 }
+
+// FEAT-032 / TASK-059: S21 guide, guarded, normal shell.
+function GuideRoute() {
+  return (
+    <Shell title={t('title.guide')} back="/">
+      <RequireConsent>{<S21Slot />}</RequireConsent>
+    </Shell>
+  );
+}
 function PhotoRoute() {
   return (
     <Shell title={t('btn.snapReceipt')} back="/">
@@ -397,6 +408,7 @@ function Shell({ children, title, back, showAccount, auth = false }: { children:
 // to the real screen components; each screen file is one per screen ID (§8.3).
 import { S01Login } from './screens/S01Login';
 import { S20Welcome } from './screens/S20Welcome';
+import { S21Guide } from './screens/S21Guide';
 import { S02Consent } from './screens/S02Consent';
 import { S03Home } from './screens/S03Home';
 import { S04Photo } from './screens/S04Photo';
@@ -418,6 +430,7 @@ import { S19SignUp } from './screens/S19SignUp';
 
 const S01Slot = () => <S01Login />;
 const S20Slot = () => <S20Welcome />;
+const S21Slot = () => <S21Guide />;
 const S02Slot = () => <S02Consent />;
 const S03Slot = () => <S03Home />;
 const S04Slot = () => <S04Photo />;
