@@ -1190,6 +1190,7 @@ Original requirements are never overwritten. Every change below is traceable.
 |---|---|---|---|---|
 | — | | | | |
 | CR-002 | 6 Dec | FEAT-031 Welcome/intro screen S20 (/welcome) + FEAT-032 User guide S21 (/guide) with first-run tour — TASK-058/059 | Development proposed; implemented on feat/intro-and-guide | FEAT-031, FEAT-032, TASK-058, TASK-059 |
+| CR-003 | 6 Dec | FEAT-033 chart on S11, FEAT-034 share week summary PNG, FEAT-035 year summary + CSV — TASK-060/061/062 | Development proposed; implemented on feat/records-insights | FEAT-033, FEAT-034, FEAT-035, TASK-060, TASK-061, TASK-062 |
 
 ---
 
