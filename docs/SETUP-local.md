@@ -155,6 +155,20 @@ npx supabase db reset
 | `npm test` shows 8 skipped | Normal when the local stack is stopped; start it to run the integration tests |
 | Integration test failures after pulling | Run `npx supabase db reset` to apply new migrations |
 
-## 12. Deploying (not part of local setup)
+## 12. Mock Supabase for layout checks (local only)
+
+`scripts/mock-supabase.mjs` is a throwaway mock of GoTrue + PostgREST for
+**visual layout checks only** — no real data, no RLS, no security. Run it
+only when you need to check layouts without Docker:
+
+```bash
+node scripts/mock-supabase.mjs   # listens on :54321, accepts everything
+```
+
+It sets `Access-Control-Allow-Origin: *` and returns fake data for every
+endpoint. **Never use it in a build, test run or deploy** — stop it before
+running the real local stack or the integration tests (both use port 54321).
+
+## 13. Deploying (not part of local setup)
 
 The live version is set up by Ming Yau on AWS (Amplify + Lambda + Secrets Manager) with a hosted Supabase project. See `user_preview.md` §8.9 and `docs/production-setup.md`.
