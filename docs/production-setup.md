@@ -29,7 +29,7 @@ Open **SQL Editor** in the Supabase dashboard and run each file from
 | 7 | `0007_data_requests.sql` | `data_requests` table + RLS for the in-app "delete all data" request |
 | 8 | `0008_gap_fixes.sql` | race-safe `ai_reserve_call` (advisory lock + atomic count) and gap fixes |
 
-All eight were verified together on a local Supabase stack (pgTAP 20/20), so any
+All eight were verified together on a local Supabase stack (pgTAP 45/45), so any
 error during apply means something is different in the dashboard environment —
 stop and note it in `progress_log.md` rather than editing the SQL ad hoc.
 
