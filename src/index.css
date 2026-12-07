@@ -2353,3 +2353,184 @@ button.rk-install__btn:focus-visible {
   outline: 2px solid #2b2b2f;
   outline-offset: 2px;
 }
+
+/* ---------------------------------------------------------------------
+   Brand colours for the three Uiverse elements (user request): keep the
+   shapes, borders and motion; swap black/yellow/neon for ResitKu's pandan
+   green, gula melaka orange, cream and cocoa. These rules come last so they
+   override the original colours above.
+   --------------------------------------------------------------------- */
+
+/* Profile card */
+.rk-prof-card {
+  --rk-prof-ink: var(--text); /* cocoa instead of pure black */
+  --rk-prof-display: var(--font);
+  background: var(--surface);
+  border-width: 4px;
+  border-radius: 18px;
+  box-shadow: 8px 8px 0 var(--primary);
+  border-color: var(--text);
+}
+.rk-prof-photo {
+  background: var(--primary);
+  border-bottom: 4px solid var(--text);
+}
+/* kuih-lapis layers instead of the yellow hatching */
+.rk-prof-photo::before {
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0 18px,
+    rgba(255, 255, 255, 0.07) 18px 36px
+  );
+}
+.rk-prof-photo-num {
+  color: rgba(255, 255, 255, 0.1);
+  font-weight: 900;
+}
+.rk-prof-avatar {
+  background: var(--accent);
+  border-color: var(--text);
+  border-width: 4px;
+  border-radius: 0 14px 0 0;
+  color: #fff;
+  font-weight: 900;
+  font-size: 1.7rem;
+}
+.rk-prof-status {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 2px solid var(--text);
+  box-shadow: 3px 3px 0 var(--text);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.rk-prof-status--demo {
+  background: var(--accent-soft);
+  color: #8a3f14;
+}
+.rk-prof-handle {
+  color: var(--text-soft);
+}
+.rk-prof-name {
+  font-weight: 900;
+  font-size: 2rem;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.rk-prof-bio {
+  border-left-color: var(--accent);
+  color: var(--text-soft);
+  font-size: 0.8rem;
+}
+.rk-prof-stats {
+  border-top: 3px solid var(--text);
+  background: var(--bg);
+}
+.rk-prof-stat {
+  border-right: 3px solid var(--text);
+}
+.rk-prof-stat .rk-prof-sv {
+  font-weight: 900;
+  font-size: 1.6rem;
+  color: var(--primary);
+}
+.rk-prof-stat .rk-prof-sl {
+  color: var(--text-soft);
+  font-size: 0.6rem;
+}
+button.rk-prof-btn {
+  background: var(--primary);
+  color: #fff;
+  border-top: 3px solid var(--text);
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
+}
+button.rk-prof-btn:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Warning dialog */
+.rk-warn {
+  border-color: var(--text);
+  border-radius: 14px;
+  box-shadow: 10px 10px 0 var(--text);
+  font-family: var(--font);
+}
+.rk-warn__header,
+.rk-warn__message {
+  border-bottom-color: var(--border);
+}
+.rk-warn__icon {
+  background-color: var(--danger);
+  border-radius: 10px;
+}
+.rk-warn__alert,
+.rk-warn__message {
+  color: var(--text);
+}
+button.rk-warn__button {
+  border-color: var(--text);
+  border-radius: 10px;
+  color: var(--text);
+  box-shadow: 5px 5px 0 var(--text);
+}
+button.rk-warn__button--read {
+  background-color: var(--danger);
+  border-color: var(--text);
+  color: #fff;
+}
+button.rk-warn__button:hover {
+  box-shadow: 7px 7px 0 var(--text);
+}
+button.rk-warn__button--mark:hover {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  box-shadow: 7px 7px 0 #14543e;
+}
+button.rk-warn__button--read:hover {
+  background-color: #8f1c13;
+  border-color: #8f1c13;
+  color: #fff;
+  box-shadow: 7px 7px 0 var(--text);
+}
+
+/* Install card */
+.rk-install {
+  background: linear-gradient(180deg, var(--primary-soft) 0%, var(--surface) 30.21%);
+  border: 1px solid var(--border);
+}
+.rk-install__title,
+.rk-install__benefits > span,
+.rk-install__price {
+  color: var(--text);
+}
+.rk-install__description,
+.rk-install__benefits ul li span,
+.rk-install__price sub {
+  color: var(--text-soft);
+}
+.rk-install__tabs {
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+}
+button.rk-install__tab {
+  color: var(--text);
+}
+.rk-install__benefits ul li svg rect {
+  fill: var(--primary);
+}
+button.rk-install__btn {
+  background: var(--primary);
+}
+button.rk-install__btn:hover {
+  background-color: #14543e;
+}
+button.rk-install__btn:focus-visible,
+button.rk-install__tab:focus-visible {
+  outline-color: var(--accent);
+}
