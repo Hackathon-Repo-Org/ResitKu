@@ -18,7 +18,7 @@ describe('ProfileCard', () => {
     expect(screen.getByText('Kuih Mak Ani')).toBeTruthy();
     expect(screen.getAllByText('KM')).toHaveLength(1); // avatar only
     expect(screen.getByText('ani@example.com')).toBeTruthy();
-    expect(screen.getByText(new RegExp(t('profile.statusActive')))).toBeTruthy();
+    expect(screen.getByText(t('profile.statusActive'))).toBeTruthy();
     await waitFor(() => expect(screen.getByText('34')).toBeTruthy());
     expect(screen.getByText('12')).toBeTruthy();
     expect(screen.getByText('5')).toBeTruthy();
@@ -30,7 +30,7 @@ describe('ProfileCard', () => {
     counts.mockResolvedValueOnce({ ok: false, error: 'NETWORK' });
     render(<ProfileCard businessName={null} email={null} demo onEdit={() => {}} />);
     expect(screen.getByText(t('profile.noName'))).toBeTruthy();
-    expect(screen.getByText(new RegExp(t('profile.statusDemo')))).toBeTruthy();
+    expect(screen.getByText(t('profile.statusDemo'))).toBeTruthy();
     await waitFor(() => expect(screen.getAllByText('—')).toHaveLength(3));
     expect(screen.queryByText('0')).toBeNull();
   });

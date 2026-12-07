@@ -1,15 +1,16 @@
 /*
- * From Uiverse.io by WattoRex - https://uiverse.io/WattoRex/odd-fish-37
+ * S16 Account · profile card.
+ * Started from: From Uiverse.io by WattoRex - https://uiverse.io/WattoRex/odd-fish-37
  * MIT License, Copyright (c) WattoRex (Valentin Manier)
- *
- * Adapted for ResitKu (S16 Account): the profile card shows the business name,
- * the login email, demo/active status and all-time counts of receipts, sales
- * and desserts. Class names are prefixed rk-prof- to stay clear of app styles.
- * The button jumps to the business-name field.
+ * Redesigned for ResitKu (user request): green cover with the kuih-lapis
+ * stripe from the welcome page, round initials avatar, name + status tag,
+ * three stat tiles (receipts / sales / desserts) and an edit button that
+ * jumps to the business-name field.
  */
 import { useEffect, useState } from 'react';
 import { getAccountCounts } from '../api/records';
 import { t } from '../i18n';
+import { Icon, type IconName } from './Icon';
 
 function initials(name: string | null, email: string | null): string {
   const src = (name ?? '').trim() || (email ?? '').split('@')[0] || 'Resit Ku';
@@ -44,44 +45,47 @@ export function ProfileCard({
     };
   }, []);
 
-  const mono = initials(businessName, email);
-  const name = businessName ?? t('profile.noName');
   // Honest numbers: "…" while loading, "—" if the load failed (never a fake 0).
   const stat = (n: number | undefined) => (failed ? '—' : n === undefined ? '…' : String(n));
+  const stats: Array<{ icon: IconName; value: string; label: string }> = [
+    { icon: 'receipt', value: stat(counts?.receipts), label: t('profile.statReceipts') },
+    { icon: 'cart', value: stat(counts?.sales), label: t('profile.statSales') },
+    { icon: 'store', value: stat(counts?.desserts), label: t('profile.statDesserts') },
+  ];
 
   return (
-    <div className="rk-prof-card" data-testid="profile-card">
-      <div className="rk-prof-photo">
-        <div className="rk-prof-avatar" aria-hidden="true">{mono}</div>
-        <div className={`rk-prof-status ${demo ? 'rk-prof-status--demo' : ''}`}>
-          ● {demo ? t('profile.statusDemo') : t('profile.statusActive')}
+    <section className="rk-prof" data-testid="profile-card">
+      <div className="rk-prof__cover" aria-hidden="true" />
+      <div className="rk-prof__main">
+        <div className="rk-prof__avatar" aria-hidden="true">
+          {initials(businessName, email)}
         </div>
+        <div className="rk-prof__who">
+          <div className="rk-prof__name-row">
+            <h2 className="rk-prof__name">{businessName ?? t('profile.noName')}</h2>
+            <span className={`rk-prof__tag ${demo ? 'rk-prof__tag--demo' : ''}`}>
+              {demo ? t('profile.statusDemo') : t('profile.statusActive')}
+            </span>
+          </div>
+          <p className="rk-prof__handle">{demo ? t('label.demoAccount') : email ?? '—'}</p>
+        </div>
+        <button type="button" className="rk-prof__edit" onClick={onEdit}>
+          <Icon name="edit" size={16} />
+          {t('profile.edit')}
+        </button>
       </div>
 
-      <div className="rk-prof-body">
-        <div className="rk-prof-handle">{demo ? t('profile.handleDemo') : email ?? '—'}</div>
-        <div className="rk-prof-name">{name}</div>
-        <div className="rk-prof-bio">{demo ? t('label.demoAccount') : t('profile.bio')}</div>
+      <div className="rk-prof__stats">
+        {stats.map((s) => (
+          <div key={s.label} className="rk-prof__stat">
+            <span className="rk-prof__stat-icon" aria-hidden="true">
+              <Icon name={s.icon} size={18} />
+            </span>
+            <span className="rk-prof__stat-value">{s.value}</span>
+            <span className="rk-prof__stat-label">{s.label}</span>
+          </div>
+        ))}
       </div>
-
-      <div className="rk-prof-stats">
-        <div className="rk-prof-stat">
-          <span className="rk-prof-sv">{stat(counts?.receipts)}</span>
-          <span className="rk-prof-sl">{t('profile.statReceipts')}</span>
-        </div>
-        <div className="rk-prof-stat">
-          <span className="rk-prof-sv">{stat(counts?.sales)}</span>
-          <span className="rk-prof-sl">{t('profile.statSales')}</span>
-        </div>
-        <div className="rk-prof-stat">
-          <span className="rk-prof-sv">{stat(counts?.desserts)}</span>
-          <span className="rk-prof-sl">{t('profile.statDesserts')}</span>
-        </div>
-      </div>
-
-      <button type="button" className="rk-prof-btn" onClick={onEdit}>
-        + {t('profile.edit')}
-      </button>
-    </div>
+    </section>
   );
 }

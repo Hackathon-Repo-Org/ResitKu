@@ -205,7 +205,6 @@ body {
   flex: none;
 }
 
-
 .welcome-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1860,185 +1859,7 @@ a.list-item:hover {
     min-height: 340px;
   }
 }
-
-/* ---------------------------------------------------------------------
-   Profile card (S16 Account)
-   From Uiverse.io by WattoRex - https://uiverse.io/WattoRex/odd-fish-37
-   MIT License, Copyright (c) WattoRex (Valentin Manier)
-   Classes renamed card-profile/prof-* → rk-prof-*. The demo's
-   transform: scale(0.8) is dropped and the fixed 360px width became a
-   max-width so it fits phones. Bebas Neue is not bundled (no external font
-   request); Impact / Arial Narrow stand in.
-   --------------------------------------------------------------------- */
-.rk-prof-card {
-  --rk-prof-ink: #0a0a0a;
-  --rk-prof-display: 'Bebas Neue', Impact, 'Arial Narrow', 'Roboto Condensed', sans-serif;
-  background: #f5f5f0;
-  border: 5px solid var(--rk-prof-ink);
-  box-shadow: 8px 8px 0 var(--rk-prof-ink);
-  position: relative;
-  overflow: hidden;
-  width: 100%;
-  max-width: 360px;
-  color: var(--rk-prof-ink);
-}
-.rk-prof-photo {
-  height: 160px;
-  background: #f5e642;
-  border-bottom: 5px solid var(--rk-prof-ink);
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: flex-end;
-}
-.rk-prof-photo::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    45deg,
-    transparent 0px,
-    transparent 8px,
-    rgba(0, 0, 0, 0.12) 8px,
-    rgba(0, 0, 0, 0.12) 10px
-  );
-}
-.rk-prof-photo-num {
-  font-family: var(--rk-prof-display);
-  font-size: 7rem;
-  line-height: 0.85;
-  color: rgba(0, 0, 0, 0.08);
-  position: absolute;
-  right: -8px;
-  bottom: -10px;
-  letter-spacing: -0.02em;
-  pointer-events: none;
-}
-.rk-prof-avatar {
-  width: 72px;
-  height: 72px;
-  background: var(--rk-prof-ink);
-  border: 5px solid var(--rk-prof-ink);
-  border-bottom: none;
-  border-left: none;
-  margin-left: 20px;
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--rk-prof-display);
-  font-size: 2rem;
-  color: #f5e642;
-  flex-shrink: 0;
-}
-.rk-prof-status {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 2;
-  background: #00e060;
-  border: 3px solid var(--rk-prof-ink);
-  box-shadow: 3px 3px 0 var(--rk-prof-ink);
-  font-size: 0.55rem;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  padding: 3px 8px;
-  text-transform: uppercase;
-}
-.rk-prof-status--demo {
-  background: #ff9f43;
-}
-.rk-prof-body {
-  padding: 16px 18px 0;
-}
-.rk-prof-handle {
-  font-size: 0.55rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: #a8a49a;
-  text-transform: uppercase;
-  margin-bottom: 2px;
-  overflow-wrap: anywhere;
-}
-.rk-prof-name {
-  font-family: var(--rk-prof-display);
-  font-size: 2.4rem;
-  line-height: 0.88;
-  color: var(--rk-prof-ink);
-  letter-spacing: -0.01em;
-  margin-bottom: 10px;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.rk-prof-bio {
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--rk-prof-ink);
-  border-left: 5px solid #e8180a;
-  padding-left: 10px;
-  line-height: 1.55;
-  margin-bottom: 14px;
-}
-.rk-prof-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  border-top: 3px solid var(--rk-prof-ink);
-}
-.rk-prof-stat {
-  padding: 12px 10px;
-  border-right: 3px solid var(--rk-prof-ink);
-  text-align: center;
-}
-.rk-prof-stat:last-child {
-  border-right: none;
-}
-.rk-prof-stat .rk-prof-sv {
-  font-family: var(--rk-prof-display);
-  font-size: 1.8rem;
-  line-height: 1;
-  color: var(--rk-prof-ink);
-  display: block;
-}
-.rk-prof-stat .rk-prof-sl {
-  font-size: 0.48rem;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  color: #a8a49a;
-  text-transform: uppercase;
-  display: block;
-  margin-top: 2px;
-}
 /* The app's global button rules are overridden here so the card keeps its look */
-button.rk-prof-btn {
-  display: block;
-  width: 100%;
-  padding: 13px;
-  background: var(--rk-prof-ink);
-  color: #f5e642;
-  border: none;
-  border-top: 5px solid var(--rk-prof-ink);
-  border-radius: 0;
-  font-family: var(--rk-prof-display);
-  font-size: 1.1rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  cursor: pointer;
-  text-align: center;
-  min-height: 48px;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-button.rk-prof-btn:hover {
-  background: #f5e642;
-  color: var(--rk-prof-ink);
-}
-.rk-prof-wrap {
-  display: flex;
-  justify-content: center;
-  padding: 4px 8px 12px 0; /* room for the 8px hard shadow */
-}
 
 /* ---------------------------------------------------------------------
    Confirm dialog (delete / reset)
@@ -2353,7 +2174,6 @@ button.rk-install__btn:focus-visible {
   outline: 2px solid #2b2b2f;
   outline-offset: 2px;
 }
-
 /* ---------------------------------------------------------------------
    Brand colours for the three Uiverse elements (user request): keep the
    shapes, borders and motion; swap black/yellow/neon for ResitKu's pandan
@@ -2361,97 +2181,7 @@ button.rk-install__btn:focus-visible {
    override the original colours above.
    --------------------------------------------------------------------- */
 
-/* Profile card */
-.rk-prof-card {
-  --rk-prof-ink: var(--text); /* cocoa instead of pure black */
-  --rk-prof-display: var(--font);
-  background: var(--surface);
-  border-width: 4px;
-  border-radius: 18px;
-  box-shadow: 8px 8px 0 var(--primary);
-  border-color: var(--text);
-}
-.rk-prof-photo {
-  background: var(--primary);
-  border-bottom: 4px solid var(--text);
-}
 /* kuih-lapis layers instead of the yellow hatching */
-.rk-prof-photo::before {
-  background: repeating-linear-gradient(
-    180deg,
-    transparent 0 18px,
-    rgba(255, 255, 255, 0.07) 18px 36px
-  );
-}
-.rk-prof-photo-num {
-  color: rgba(255, 255, 255, 0.1);
-  font-weight: 900;
-}
-.rk-prof-avatar {
-  background: var(--accent);
-  border-color: var(--text);
-  border-width: 4px;
-  border-radius: 0 14px 0 0;
-  color: #fff;
-  font-weight: 900;
-  font-size: 1.7rem;
-}
-.rk-prof-status {
-  background: var(--primary-soft);
-  color: var(--primary);
-  border: 2px solid var(--text);
-  box-shadow: 3px 3px 0 var(--text);
-  border-radius: 999px;
-  padding: 3px 10px;
-}
-.rk-prof-status--demo {
-  background: var(--accent-soft);
-  color: #8a3f14;
-}
-.rk-prof-handle {
-  color: var(--text-soft);
-}
-.rk-prof-name {
-  font-weight: 900;
-  font-size: 2rem;
-  line-height: 1;
-  text-transform: none;
-  letter-spacing: -0.02em;
-  color: var(--text);
-}
-.rk-prof-bio {
-  border-left-color: var(--accent);
-  color: var(--text-soft);
-  font-size: 0.8rem;
-}
-.rk-prof-stats {
-  border-top: 3px solid var(--text);
-  background: var(--bg);
-}
-.rk-prof-stat {
-  border-right: 3px solid var(--text);
-}
-.rk-prof-stat .rk-prof-sv {
-  font-weight: 900;
-  font-size: 1.6rem;
-  color: var(--primary);
-}
-.rk-prof-stat .rk-prof-sl {
-  color: var(--text-soft);
-  font-size: 0.6rem;
-}
-button.rk-prof-btn {
-  background: var(--primary);
-  color: #fff;
-  border-top: 3px solid var(--text);
-  font-weight: 800;
-  font-size: 0.95rem;
-  letter-spacing: 0.12em;
-}
-button.rk-prof-btn:hover {
-  background: var(--accent);
-  color: #fff;
-}
 
 /* Warning dialog */
 .rk-warn {
@@ -2535,7 +2265,155 @@ button.rk-install__tab:focus-visible {
   outline-color: var(--accent);
 }
 
-/* Profile card: wider (user request); the big faded background initials were removed */
-.rk-prof-card {
-  max-width: 480px;
+/* ---------------------------------------------------------------------
+   S16 Account · profile card (redesigned in ResitKu style).
+   Started from Uiverse.io by WattoRex - https://uiverse.io/WattoRex/odd-fish-37
+   MIT License, Copyright (c) WattoRex (Valentin Manier)
+   --------------------------------------------------------------------- */
+.rk-prof {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 10px 28px rgba(43, 33, 24, 0.08);
+  overflow: hidden;
+}
+.rk-prof__cover {
+  height: 92px;
+  background: var(--primary);
+  position: relative;
+}
+/* kuih-lapis stripe, same as the welcome page hero */
+.rk-prof__cover::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 12px;
+  background: repeating-linear-gradient(180deg, var(--accent) 0 4px, #f4c7a6 4px 8px, #14543e 8px 12px);
+}
+.rk-prof__main {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 4px 16px;
+  padding: 0 20px;
+  margin-top: -40px; /* only the avatar overlaps the cover */
+  position: relative;
+}
+.rk-prof__avatar {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.7rem;
+  letter-spacing: 0.02em;
+  display: grid;
+  place-items: center;
+  border: 4px solid var(--surface);
+  box-shadow: 0 4px 12px rgba(43, 33, 24, 0.15);
+}
+.rk-prof__who {
+  min-width: 0;
+  padding-top: 50px; /* text starts below the cover */
+}
+.rk-prof__name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.rk-prof__name {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.rk-prof__tag {
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+  padding: 2px 10px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.rk-prof__tag--demo {
+  background: var(--accent-soft);
+  color: #8a3f14;
+}
+.rk-prof__handle {
+  margin: 2px 0 0;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+button.rk-prof__edit {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  margin-top: 12px;
+  background: var(--surface);
+  color: var(--primary);
+  border: 1.5px solid var(--primary);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  min-height: 44px;
+  padding: 8px 18px;
+}
+button.rk-prof__edit:hover {
+  background: var(--primary);
+  color: #fff;
+}
+.rk-prof__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 16px 20px 20px;
+}
+.rk-prof__stat {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.rk-prof__stat-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primary-soft);
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+.rk-prof__stat-value {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.1;
+}
+.rk-prof__stat-label {
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}
+/* wider screens: edit button sits on the right of the name */
+@media (min-width: 600px) {
+  .rk-prof__main {
+    grid-template-columns: auto 1fr auto;
+  }
+  button.rk-prof__edit {
+    grid-column: auto;
+    justify-self: end;
+    align-self: start;
+    margin: 54px 0 0;
+  }
 }

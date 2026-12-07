@@ -49,9 +49,7 @@ export function S16Account() {
   return (
     <div className="stack">
       <h1 className="screen-title">{t('title.account')}</h1>
-      <div className="rk-prof-wrap">
-        <ProfileCard businessName={businessName} email={email} demo={demo} onEdit={editProfile} />
-      </div>
+      <ProfileCard businessName={businessName} email={email} demo={demo} onEdit={editProfile} />
       {/* the plain signed-in line stays for real accounts (demo: the card says it) */}
       {!demo && (
         <p className="hint" style={{ textAlign: 'center', margin: 0 }}>
