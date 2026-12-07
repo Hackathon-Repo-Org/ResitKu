@@ -45,8 +45,14 @@ be misread as ESM on AWS. The bundle is generated — do not edit or commit it
    - `ILMU_MODEL=ilmu-vision-v1.3`, `ILMU_TIMEOUT_MS=20000`
    - `ALLOWED_ORIGINS=https://<amplify-app>.amplifyapp.com` (comma-separated)
    - `ILMU_MOCK=0` (real ILMU calls in production)
-   - `SECRET_ID=resitku/ai` (required in production — see below; with it set,
-     plain env vars are NOT consulted as a fallback, FQ-069)
+   - `SECRET_ID=resitku/ai` (required in production — see below)
+
+   **Which settings live where (FQ-105):** with `SECRET_ID` set, only
+   `ILMU_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are read from the secret,
+   and never from plain env vars (FQ-069). Every other setting above is read
+   from the Lambda environment variables. If the secret JSON also contains a
+   non-secret name (e.g. `ALLOWED_ORIGINS`), the secret's value wins, so keep
+   each setting in one place.
 5. Secrets Manager (recommended, FQ-035):
    - Create secret `resitku/ai` with JSON keys
      `ILMU_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY`.
