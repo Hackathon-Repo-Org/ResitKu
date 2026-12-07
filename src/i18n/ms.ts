@@ -384,4 +384,6 @@ export const ms: Record<string, string> = {
   'install.iphone2': "Pilih Tambah ke Skrin Utama, kemudian Tambah.",
   'install.free': "percuma",
   'install.gotIt': "Faham",
+  'title.install': 'Pasang aplikasi',
+  'nav.install': 'Pasang aplikasi',
 };

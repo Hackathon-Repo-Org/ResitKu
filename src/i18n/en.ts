@@ -383,4 +383,6 @@ export const en: Record<string, string> = {
   'install.iphone2': "Choose Add to Home Screen, then Add.",
   'install.free': "free",
   'install.gotIt': "Got it",
+  'title.install': 'Install app',
+  'nav.install': 'Install app',
 };

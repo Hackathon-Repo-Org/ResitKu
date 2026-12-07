@@ -3,7 +3,7 @@
  * Started from: From Uiverse.io by WattoRex - https://uiverse.io/WattoRex/odd-fish-37
  * MIT License, Copyright (c) WattoRex (Valentin Manier)
  * Redesigned for ResitKu (user request): green cover with the kuih-lapis
- * stripe from the welcome page, round initials avatar, name + status tag,
+ * stripe from the welcome page, name + status tag (no avatar),
  * three stat tiles (receipts / sales / desserts) and an edit button that
  * jumps to the business-name field.
  */
@@ -11,13 +11,6 @@ import { useEffect, useState } from 'react';
 import { getAccountCounts } from '../api/records';
 import { t } from '../i18n';
 import { Icon, type IconName } from './Icon';
-
-function initials(name: string | null, email: string | null): string {
-  const src = (name ?? '').trim() || (email ?? '').split('@')[0] || 'Resit Ku';
-  const words = src.split(/[\s._-]+/).filter(Boolean);
-  const two = words.length > 1 ? words[0][0] + words[1][0] : src.slice(0, 2);
-  return two.toUpperCase();
-}
 
 export function ProfileCard({
   businessName,
@@ -57,9 +50,6 @@ export function ProfileCard({
     <section className="rk-prof" data-testid="profile-card">
       <div className="rk-prof__cover" aria-hidden="true" />
       <div className="rk-prof__main">
-        <div className="rk-prof__avatar" aria-hidden="true">
-          {initials(businessName, email)}
-        </div>
         <div className="rk-prof__who">
           <div className="rk-prof__name-row">
             <h2 className="rk-prof__name">{businessName ?? t('profile.noName')}</h2>

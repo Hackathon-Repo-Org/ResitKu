@@ -2279,7 +2279,7 @@ button.rk-install__tab:focus-visible {
   overflow: hidden;
 }
 .rk-prof__cover {
-  height: 92px;
+  height: 64px;
   background: var(--primary);
   position: relative;
 }
@@ -2295,30 +2295,16 @@ button.rk-install__tab:focus-visible {
 }
 .rk-prof__main {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 1fr;
   align-items: start;
   gap: 4px 16px;
-  padding: 0 20px;
-  margin-top: -40px; /* only the avatar overlaps the cover */
+  padding: 16px 20px 0;
   position: relative;
 }
-.rk-prof__avatar {
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  font-weight: 800;
-  font-size: 1.7rem;
-  letter-spacing: 0.02em;
-  display: grid;
-  place-items: center;
-  border: 4px solid var(--surface);
-  box-shadow: 0 4px 12px rgba(43, 33, 24, 0.15);
-}
+
 .rk-prof__who {
   min-width: 0;
-  padding-top: 50px; /* text starts below the cover */
+  padding-top: 0;
 }
 .rk-prof__name-row {
   display: flex;
@@ -2408,12 +2394,18 @@ button.rk-prof__edit:hover {
 /* wider screens: edit button sits on the right of the name */
 @media (min-width: 600px) {
   .rk-prof__main {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 1fr auto;
+    align-items: center;
   }
   button.rk-prof__edit {
     grid-column: auto;
     justify-self: end;
-    align-self: start;
-    margin: 54px 0 0;
+    align-self: center;
+    margin: 0;
   }
+}
+
+/* Install card: wider (user request) */
+.rk-install {
+  max-width: 640px;
 }

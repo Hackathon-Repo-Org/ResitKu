@@ -148,6 +148,7 @@ export function App() {
             <Route path="/account" element={<AccountRoute />} />
             {/* FEAT-032: user guide (guarded, normal shell) */}
             <Route path="/guide" element={<GuideRoute />} />
+            <Route path="/install" element={<InstallRoute />} />
             <Route path="/declined" element={<DeclinedRoute />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -292,6 +293,14 @@ function GuideRoute() {
     </Shell>
   );
 }
+// S22: install-app page, guarded, normal shell.
+function InstallRoute() {
+  return (
+    <Shell title={t('title.install')} back="/">
+      <RequireConsent>{<S22Slot />}</RequireConsent>
+    </Shell>
+  );
+}
 function PhotoRoute() {
   return (
     <Shell title={t('btn.snapReceipt')} back="/">
@@ -412,6 +421,7 @@ function Shell({ children, title, back, showAccount, auth = false }: { children:
 import { S01Login } from './screens/S01Login';
 import { S20Welcome } from './screens/S20Welcome';
 import { S21Guide } from './screens/S21Guide';
+import { S22Install } from './screens/S22Install';
 import { S02Consent } from './screens/S02Consent';
 import { S03Home } from './screens/S03Home';
 import { S04Photo } from './screens/S04Photo';
@@ -434,6 +444,7 @@ import { S19SignUp } from './screens/S19SignUp';
 const S01Slot = () => <S01Login />;
 const S20Slot = () => <S20Welcome />;
 const S21Slot = () => <S21Guide />;
+const S22Slot = () => <S22Install />;
 const S02Slot = () => <S02Consent />;
 const S03Slot = () => <S03Home />;
 const S04Slot = () => <S04Photo />;

@@ -21,6 +21,7 @@ const NAV: Array<{ to: string; icon: IconName; labelKey: string; end?: boolean }
   { to: '/privacy', icon: 'shield', labelKey: 'title.privacy' },
   { to: '/account', icon: 'user', labelKey: 'title.account' },
   { to: '/guide', icon: 'info', labelKey: 'nav.guide' },
+  { to: '/install', icon: 'plus', labelKey: 'nav.install' },
 ];
 
 export function Sidebar() {

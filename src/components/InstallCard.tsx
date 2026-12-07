@@ -10,13 +10,16 @@
  * the install steps for the chosen phone, the price → "RM0, free" (ResitKu
  * costs nothing), the upgrade button → Install (when the browser offers it)
  * or "Got it", which hides the card. Classes renamed to rk-install-*.
- * Hidden when ResitKu already runs as an installed app.
+ * Home ('home' mode): shown once only, on the first Home visit (or until
+ * hidden), and never when ResitKu already runs as an installed app.
+ * Install page ('page' mode, /install): always shown, no "Got it".
  */
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { canInstall, promptInstall, subscribeInstall } from '../lib/installPrompt';
 import { t } from '../i18n';
 
 const HIDE_KEY = 'resitku:install-card-hidden';
+const SEEN_KEY = 'resitku:install-card-seen';
 type Phone = 'android' | 'iphone';
 
 function isStandalone(): boolean {
@@ -38,15 +41,26 @@ function Check() {
   );
 }
 
-export function InstallCard() {
+export function InstallCard({ mode = 'home' }: { mode?: 'home' | 'page' }) {
   const available = useSyncExternalStore(subscribeInstall, canInstall, () => false);
-  const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE_KEY) === '1' || isStandalone());
+  const onPage = mode === 'page';
+  // Home: decided once per mount — hidden if dismissed, already shown once
+  // before, or already installed. The page always shows it.
+  const [hidden, setHidden] = useState(
+    () =>
+      !onPage &&
+      (localStorage.getItem(HIDE_KEY) === '1' || localStorage.getItem(SEEN_KEY) === '1' || isStandalone()),
+  );
   const [phone, setPhone] = useState<Phone>(guessPhone);
+  // Home: remember that it has been shown, so the next Home visit skips it.
+  useEffect(() => {
+    if (!onPage && !hidden) localStorage.setItem(SEEN_KEY, '1');
+  }, [onPage, hidden]);
   if (hidden) return null;
 
   function hide() {
     localStorage.setItem(HIDE_KEY, '1');
-    setHidden(true);
+    if (!onPage) setHidden(true);
   }
 
   async function install() {
@@ -59,7 +73,7 @@ export function InstallCard() {
     : [t('install.android1'), t('install.android2')];
 
   return (
-    <div className="rk-install" data-testid="install-card">
+    <div className={`rk-install ${onPage ? 'rk-install--page' : ''}`} data-testid="install-card">
       <div className="rk-install__form">
         <div className="rk-install__banner" />
         <h2 className="rk-install__title">{t('install.title')}</h2>
@@ -106,7 +120,7 @@ export function InstallCard() {
             <button type="button" className="rk-install__btn" onClick={() => void install()}>
               {t('btn.installApp')}
             </button>
-          ) : (
+          ) : onPage ? null : (
             <button type="button" className="rk-install__btn" onClick={hide}>
               {t('install.gotIt')}
             </button>

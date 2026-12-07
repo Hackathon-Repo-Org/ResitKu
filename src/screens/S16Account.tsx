@@ -61,6 +61,9 @@ export function S16Account() {
         <BusinessNameField onSaved={setBusinessName} />
       </Card>
 
+      {/* Install page link (phones have no sidebar) */}
+      <Button onClick={() => navigate('/install')}>{t('title.install')}</Button>
+
       {!isDesktop && <LangSwitch />}
 
       <Button variant="danger" onClick={() => void doLogout()}>

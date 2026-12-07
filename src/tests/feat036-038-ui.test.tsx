@@ -116,6 +116,7 @@ describe('FEAT-037 · landing page', () => {
 describe('FEAT-038 · install card (Uiverse form design)', () => {
   it('Android: Install opens the browser prompt when offered', async () => {
     localStorage.removeItem('resitku:install-card-hidden');
+    localStorage.removeItem('resitku:install-card-seen');
     const prompt = vi.fn(async () => {});
     __setInstallEventForTest(
       Object.assign(new Event('beforeinstallprompt'), {
@@ -132,10 +133,12 @@ describe('FEAT-038 · install card (Uiverse form design)', () => {
     expect(prompt).toHaveBeenCalledOnce();
     expect(screen.queryByTestId('install-card')).toBeNull(); // accepted → hidden
     localStorage.removeItem('resitku:install-card-hidden');
+    localStorage.removeItem('resitku:install-card-seen');
   });
 
   it('iPhone tab shows the Safari steps; Got it hides the card and remembers', () => {
     localStorage.removeItem('resitku:install-card-hidden');
+    localStorage.removeItem('resitku:install-card-seen');
     __setInstallEventForTest(null);
     render(<InstallCard />);
     fireEvent.click(screen.getByRole('tab', { name: 'iPhone' }));
@@ -147,6 +150,25 @@ describe('FEAT-038 · install card (Uiverse form design)', () => {
     render(<InstallCard />);
     expect(screen.queryByTestId('install-card')).toBeNull();
     localStorage.removeItem('resitku:install-card-hidden');
+    localStorage.removeItem('resitku:install-card-seen');
+  });
+});
+
+describe('FEAT-038 · install card shows once on Home; always on /install', () => {
+  it('Home: second visit does not show it again; the page still does', () => {
+    localStorage.removeItem('resitku:install-card-hidden');
+    localStorage.removeItem('resitku:install-card-seen');
+    __setInstallEventForTest(null);
+    render(<InstallCard />);
+    expect(screen.getByTestId('install-card')).toBeTruthy();
+    cleanup();
+    render(<InstallCard />); // next Home visit
+    expect(screen.queryByTestId('install-card')).toBeNull();
+    cleanup();
+    render(<InstallCard mode="page" />);
+    expect(screen.getByTestId('install-card')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t('install.gotIt') })).toBeNull();
+    localStorage.removeItem('resitku:install-card-seen');
   });
 });
 
