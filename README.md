@@ -27,15 +27,16 @@ Receipts and sales records for home food sellers, right from the phone.
 1. [The problem](#the-problem)
 2. [Our solution](#our-solution)
 3. [Try it in 60 seconds](#try-it-in-60-seconds)
-4. [Features](#features)
-5. [AI receipt reading](#ai-receipt-reading)
-6. [Privacy and security](#privacy-and-security)
-7. [Architecture](#architecture)
-8. [Engineering quality](#engineering-quality)
-9. [Run it locally](#run-it-locally)
-10. [Deployment](#deployment)
-11. [Project structure](#project-structure)
-12. [Limitations and roadmap](#limitations-and-roadmap)
+4. [User flow](#user-flow)
+5. [Features](#features)
+6. [AI receipt reading](#ai-receipt-reading)
+7. [Privacy and security](#privacy-and-security)
+8. [Architecture](#architecture)
+9. [Engineering quality](#engineering-quality)
+10. [Run it locally](#run-it-locally)
+11. [Deployment](#deployment)
+12. [Project structure](#project-structure)
+13. [Limitations and roadmap](#limitations-and-roadmap)
 
 ---
 
@@ -67,6 +68,38 @@ There is nothing to install: it runs in the phone's browser.
 4. Tap **Jual** → tap a dessert → **Simpan** → **Buat Resit** to see the sales resit.
 5. Open **Rekod** for the week's totals, best sellers and spending by category.
 6. **Set semula demo** puts the demo data back to the start at any time.
+
+## User flow
+
+```mermaid
+flowchart TD
+    A([Open ResitKu]) --> B{Logged in?}
+    B -- No --> W[Welcome page<br/>who it is for, how it helps]
+    W --> D1[Cuba demo<br/>anonymous, made-up data]
+    W --> S1[Sign up]
+    W --> L1[Log in]
+    L1 -. forgot .-> FP[Reset password]
+    D1 --> C
+    S1 --> C
+    L1 --> C
+    B -- Yes --> C{Privacy notice<br/>accepted?}
+    C -- No --> N[Read notice] --> NA{Setuju?}
+    NA -- No --> X[Declined screen<br/>no data stored]
+    NA -- Yes --> H
+    C -- Yes --> H[Home<br/>today's count + first-run tour]
+
+    H --> R1[Ambil Gambar Resit]
+    H --> SL[Jual]
+    H --> FD[Cari resit]
+    H --> RC[Rekod]
+    H --> PV[Privasi / Akaun]
+
+    R1 --> RF[[Receipt flow<br/>see AI receipt reading]]
+    SL --> SL2[Tap desserts or<br/>enter daily total] --> SL3[Simpan] --> SL4[Buat Resit<br/>share R-0001 image]
+    FD --> FD2[Search / filter / sort] --> FD3[View photo] --> FD4[Edit or Padam]
+    RC --> RC2[Today / week / month<br/>best sellers, categories] --> RC3[Export CSV]
+    PV --> PV2[AI on/off, language,<br/>business name, delete my data]
+```
 
 ## Features
 
@@ -115,16 +148,55 @@ The AI reads a receipt photo and **suggests** the supplier, date, total, tax and
 - **Off until allowed.** Photos are sent only after explicit permission, which can be withdrawn at any time in Privasi. The server checks that permission again on every call.
 - **Fails gracefully.** On a timeout, an unclear photo or the daily limit, the app falls back to manual entry and keeps the photo.
 
-**Pipeline:**
+**Receipt flow:**
 
+```mermaid
+flowchart TD
+    P[Take or choose photo] --> Q[Compress to 1600 px<br/>strip EXIF / GPS]
+    Q --> AIq{AI allowed?}
+    AIq -- "Not yet" --> ASK{Allow AI for<br/>this receipt?}
+    ASK -- "No, I'll type it" --> M
+    ASK -- Yes --> G
+    AIq -- Yes --> G[Send to AI gateway]
+    G --> V{Login valid, consent on,<br/>under daily limit?}
+    V -- No --> M[Manual form<br/>photo kept]
+    V -- Yes --> I[ILMU reads image]
+    I --> OK{Clear answer<br/>within 20 s?}
+    OK -- No --> M
+    OK -- Yes --> F[Form pre-filled<br/>every field marked Sila semak]
+    F --> U[User checks and edits]
+    M --> U
+    U --> DUP{Same supplier, date<br/>and total exists?}
+    DUP -- Yes --> W2[Warning: save anyway or go back]
+    DUP -- No --> SV[Simpan]
+    W2 --> SV
+    SV --> SC{Server confirmed?}
+    SC -- Yes --> DONE([Resit disimpan])
+    SC -- "No / offline" --> RT[Try again<br/>same id, no duplicate]
+    RT --> SV
 ```
-Browser                         AI gateway (AWS Lambda)                         ILMU
-───────                         ───────────────────────                         ────
-compress + strip EXIF  ──►  verify login (Supabase JWT)
-re-encode ≤ 600 KB          check AI permission + kill switch
-                            reserve a call (race-safe daily limit)  ──►  vision model reads image
-                            parse + normalise (money in sen, MYT dates) ◄──  JSON answer
-form filled, "Sila semak" ◄─ log status + duration only (no image, no text)
+
+**Gateway pipeline:**
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant L as AWS Lambda gateway
+    participant S as Supabase
+    participant I as ILMU (YTL AI Labs)
+    B->>B: Re-encode photo (max 600 KB)
+    B->>L: POST image + user JWT
+    L->>S: Verify JWT, check AI consent
+    L->>S: Reserve call (advisory lock, daily limit)
+    alt allowed
+        L->>I: Vision request (base64 image)
+        I-->>L: JSON answer
+        L->>L: Parse + normalise (sen, MYT date)
+        L->>S: Log status + duration only
+        L-->>B: Suggestions
+    else limit reached / no consent / timeout
+        L-->>B: Error code, app falls back to manual
+    end
 ```
 
 | Control | Value |
@@ -154,21 +226,33 @@ form filled, "Sila semak" ◄─ log status + duration only (no image, no text)
 
 ## Architecture
 
-```
-                 ┌─────────────────────────────────────────────┐
-  Phone browser  │  React 18 SPA (TypeScript, Vite)            │   AWS Amplify Hosting
-                 │  BM/EN · offline-safe drafts (IndexedDB)    │
-                 └───────┬──────────────────────────┬──────────┘
-                         │ supabase-js (anon key)   │ HTTPS + user JWT
-                         ▼                          ▼
-        ┌────────────────────────────┐   ┌──────────────────────────────┐
-        │ Supabase (Singapore)       │   │ AWS Lambda read-receipt      │
-        │ • Auth: email + anonymous  │◄──│ • Function URL, own CORS     │
-        │ • Postgres + RLS           │   │ • Secrets Manager (keys)     │
-        │ • Storage: private bucket  │   │ • CloudWatch (7-day logs)    │
-        └────────────────────────────┘   └──────────────┬───────────────┘
-                                                        ▼
-                                          ILMU vision model (YTL AI Labs)
+```mermaid
+flowchart LR
+    subgraph Client["Phone browser"]
+        APP["React 18 SPA<br/>TypeScript · Vite<br/>BM/EN · drafts in IndexedDB"]
+    end
+    subgraph AWS["AWS (Singapore)"]
+        AMP["Amplify Hosting<br/>static site + SPA rewrite"]
+        LAM["Lambda read-receipt<br/>Node 22 · Function URL"]
+        SEC[("Secrets Manager<br/>ILMU key, service key")]
+        CW[("CloudWatch logs<br/>7 days, no content")]
+    end
+    subgraph SB["Supabase (Singapore)"]
+        AUTH["Auth<br/>email + anonymous demo"]
+        DB[("Postgres<br/>row-level security")]
+        ST[("Storage<br/>private photo bucket")]
+    end
+    ILMU["ILMU vision model<br/>YTL AI Labs"]
+
+    AMP -- serves --> APP
+    APP -- "anon key + user JWT" --> AUTH
+    APP --> DB
+    APP -- "signed URLs" --> ST
+    APP -- "photo + JWT" --> LAM
+    LAM --> SEC
+    LAM --> CW
+    LAM -- "verify, consent, limit, log" --> DB
+    LAM -- "base64 image" --> ILMU
 ```
 
 | Layer | Technology |
