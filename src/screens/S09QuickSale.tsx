@@ -19,6 +19,8 @@ import { EmptyState, ErrorState } from '../components/states';
 import { useToast } from '../components/useToast';
 import { useDiscardWarning } from '../components/useDiscardWarning';
 import { useApp } from '../AppContext';
+import { Icon } from '../components/Icon';
+import { useIsDesktop } from '../components/useIsDesktop';
 
 type Mode = 'item' | 'daily';
 
@@ -116,6 +118,14 @@ export function S09QuickSale() {
   const draftedDessert =
     nameDraft && desserts && !selected ? desserts.find((d) => d.name === nameDraft) ?? null : null;
   const effectiveSelected = selected ?? draftedDessert;
+  // FEAT-036: product search (name contains, case-insensitive).
+  const isDesktop = useIsDesktop();
+  const [query, setQuery] = useState('');
+  const visibleDesserts = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!desserts) return [];
+    return q ? desserts.filter((d) => d.name.toLowerCase().includes(q)) : desserts;
+  }, [desserts, query]);
 
   // FQ-043: discard guard for the header back arrow (in-page back is a link).
   const formDirty = Boolean(effectiveSelected) || dailySen !== null;
@@ -295,108 +305,148 @@ export function S09QuickSale() {
         </>
       )}
 
-      {mode === 'item' && desserts !== null && desserts.length > 0 && !effectiveSelected && (
-        // Responsive (spec §4.4): 3–4 col dessert grid; the pick grid grows to
-        // 3 cols (tablet) / 4 cols (desktop) purely via CSS.
-        <div className="stack">
-          <p className="hint" style={{ textAlign: 'center', margin: 0 }}>
-            {t('hint.tapDessert')}
-          </p>
-          <div className="dessert-grid">
-            {desserts.map((d) => (
-              <button key={d.id} className="dessert-tile" onClick={() => pick(d)}>
-                <span className="initial-circle" style={{ background: initialColor(d.name) }}>
-                  {d.name.charAt(0).toUpperCase()}
-                </span>
-                <span style={{ fontWeight: 700 }}>{d.name}</span>
-                <span className="price">{formatMoney(d.price_sen)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {mode === 'item' && effectiveSelected && (
-        // Responsive (spec §4.4): on desktop the selected-item form acts as the
-        // sticky order summary (`.sale-summary`), the grid stays above.
-        <div className="sale-summary stack">          <div className="list-item">
-            <div style={{ flex: 1, fontWeight: 700 }}>{effectiveSelected.name}</div>
-            <button className="chip" onClick={() => setSelected(null)}>
-              ✕
-            </button>
-          </div>
-
-          <div>
-            <label>{t('field.quantity')}</label>
-            <div className="stepper">
-              <Button onClick={() => setQuantity((q) => Math.max(1, q - 1))} aria-label="minus">−</Button>
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={999}
-                value={quantity}
-                onChange={(e) => {
-                // FQ-066: whole numbers only — "1.5" must not silently truncate;
-                // an invalid or out-of-range value is refused (err.quantity).
-                const raw = e.target.value;
-                const n = Number(raw);
-                if (raw !== '' && (!Number.isInteger(n) || n < 1 || n > 999)) {
-                  setQuantityInvalid(true);
-                  return;
-                }
-                setQuantityInvalid(false);
-                setQuantity(n);
-              }}
-              />
-              <Button onClick={() => setQuantity((q) => Math.min(999, q + 1))} aria-label="plus">+</Button>
-            </div>
-            {(quantityInvalid || fieldError === t('err.quantity')) && (
-              <p className="error-text">{t('err.quantity')}</p>
-            )}
-          </div>
-
-          <MoneyInput
-            label={t('field.price')}
-            sen={priceSen}
-            onChangeSen={(sen, valid) => {
-              setPriceSen(sen);
-              setPriceValid(valid);
-            }}
-            error={fieldError === t('err.money') ? fieldError : null}
-          />
-
-          <MoneyInput
-            label={t('field.discount')}
-            sen={discountSen}
-            onChangeSen={(sen, valid) => {
-              setDiscountSen(sen);
-              setDiscountValid(valid);
-            }}
-            error={
-              !discountValid || fieldError === t('err.discountTooHigh') || fieldError === t('err.money')
-                ? fieldError ?? t('err.money')
-                : null
-            }
-          />
-
-          {fieldError && fieldError !== t('err.quantity') && fieldError !== t('err.money') && fieldError !== t('err.discountTooHigh') && (
-            <p className="error-text">{fieldError}</p>
-          )}
-          {fieldError === t('err.mixedHasDaily') && <p className="error-text">{fieldError}</p>}
-          {saveError && <p className="error-text">{saveError}</p>}
-
-          <div className="sticky-bar">
-            <div
-              className="money"
-              style={{ fontSize: '1.3rem', textAlign: 'center', marginBottom: 8 }}
+      {mode === 'item' && desserts !== null && desserts.length > 0 && (
+        // FEAT-036: products on the side. Desktop: a searchable product panel stays
+        // beside the selected item's form (POS-style). Mobile: the grid shows until
+        // a product is picked, as before, now with a search box for long lists.
+        <div className={isDesktop ? 'split-view sell-layout' : 'stack'}>
+          {(isDesktop || !effectiveSelected) && (
+            <aside
+              className={isDesktop ? 'split-side product-panel stack' : 'stack'}
+              aria-label={t('label.products')}
             >
-              {total !== null ? formatMoney(total) : ''}
+              {isDesktop && <h2 className="panel-title">{t('label.products')}</h2>}
+              {desserts.length > 3 && (
+                <input
+                  type="search"
+                  className="product-search"
+                  placeholder={t('field.searchProduct')}
+                  aria-label={t('field.searchProduct')}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              )}
+              {!isDesktop && (
+                <p className="hint" style={{ textAlign: 'center', margin: 0 }}>
+                  {t('hint.tapDessert')}
+                </p>
+              )}
+              {visibleDesserts.length === 0 ? (
+                <p className="hint" style={{ textAlign: 'center' }}>{t('msg.noMatch')}</p>
+              ) : (
+                <div className="dessert-grid">
+                  {visibleDesserts.map((d) => (
+                    <button
+                      key={d.id}
+                      className={`dessert-tile ${effectiveSelected?.id === d.id ? 'selected' : ''}`}
+                      aria-pressed={effectiveSelected?.id === d.id}
+                      onClick={() => pick(d)}
+                    >
+                      <span className="initial-circle" style={{ background: initialColor(d.name) }}>
+                        {d.name.charAt(0).toUpperCase()}
+                      </span>
+                      <span style={{ fontWeight: 700 }}>{d.name}</span>
+                      <span className="price">{formatMoney(d.price_sen)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </aside>
+          )}
+
+          {effectiveSelected ? (
+            <div className={isDesktop ? 'split-main' : undefined}>
+              <div className="sale-summary stack">
+                <div className="list-item">
+                  <div style={{ flex: 1, fontWeight: 700 }}>{effectiveSelected.name}</div>
+                  <button className="chip" onClick={() => setSelected(null)}>
+                    ✕
+                  </button>
+                </div>
+
+                <div>
+                  <label>{t('field.quantity')}</label>
+                  <div className="stepper">
+                    <Button onClick={() => setQuantity((q) => Math.max(1, q - 1))} aria-label="minus">−</Button>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={999}
+                      value={quantity}
+                      onChange={(e) => {
+                      // FQ-066: whole numbers only — "1.5" must not silently truncate;
+                      // an invalid or out-of-range value is refused (err.quantity).
+                      const raw = e.target.value;
+                      const n = Number(raw);
+                      if (raw !== '' && (!Number.isInteger(n) || n < 1 || n > 999)) {
+                        setQuantityInvalid(true);
+                        return;
+                      }
+                      setQuantityInvalid(false);
+                      setQuantity(n);
+                    }}
+                    />
+                    <Button onClick={() => setQuantity((q) => Math.min(999, q + 1))} aria-label="plus">+</Button>
+                  </div>
+                  {(quantityInvalid || fieldError === t('err.quantity')) && (
+                    <p className="error-text">{t('err.quantity')}</p>
+                  )}
+                </div>
+
+                <MoneyInput
+                  label={t('field.price')}
+                  sen={priceSen}
+                  onChangeSen={(sen, valid) => {
+                    setPriceSen(sen);
+                    setPriceValid(valid);
+                  }}
+                  error={fieldError === t('err.money') ? fieldError : null}
+                />
+
+                <MoneyInput
+                  label={t('field.discount')}
+                  sen={discountSen}
+                  onChangeSen={(sen, valid) => {
+                    setDiscountSen(sen);
+                    setDiscountValid(valid);
+                  }}
+                  error={
+                    !discountValid || fieldError === t('err.discountTooHigh') || fieldError === t('err.money')
+                      ? fieldError ?? t('err.money')
+                      : null
+                  }
+                />
+
+                {fieldError && fieldError !== t('err.quantity') && fieldError !== t('err.money') && fieldError !== t('err.discountTooHigh') && (
+                  <p className="error-text">{fieldError}</p>
+                )}
+                {fieldError === t('err.mixedHasDaily') && <p className="error-text">{fieldError}</p>}
+                {saveError && <p className="error-text">{saveError}</p>}
+
+                <div className="sticky-bar">
+                  <div
+                    className="money"
+                    style={{ fontSize: '1.3rem', textAlign: 'center', marginBottom: 8 }}
+                  >
+                    {total !== null ? formatMoney(total) : ''}
+                  </div>
+                  <Button variant="primary" onClick={() => void save()} busy={busy}>
+                    {t('btn.save')}
+                  </Button>
+                </div>
+              </div>
             </div>
-            <Button variant="primary" onClick={() => void save()} busy={busy}>
-              {t('btn.save')}
-            </Button>
-          </div>
+          ) : (
+            isDesktop && (
+              <div className="split-main">
+                <div className="panel-placeholder">
+                  <Icon name="cart" size={32} />
+                  <p style={{ margin: 0 }}>{t('hint.pickProduct')}</p>
+                </div>
+              </div>
+            )
+          )}
         </div>
       )}
 

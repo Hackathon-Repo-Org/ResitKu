@@ -15,6 +15,7 @@ import { Tile, Card } from '../components/Card';
 import { Icon } from '../components/Icon';
 import { useApp } from '../AppContext';
 import { FirstRunTour } from '../components/FirstRunTour';
+import { InstallCard } from '../components/InstallCard';
 
 export function S03Home() {
   // Date captured once per mount (purity: no impure call during render).
@@ -98,6 +99,8 @@ export function S03Home() {
         <Tile to="/records" icon="chart" label={t('btn.records')} />
         <Tile to="/privacy" icon="shield" label={t('btn.privacy')} />
       </div>
+
+      <InstallCard />
 
       {demo && (
         <>

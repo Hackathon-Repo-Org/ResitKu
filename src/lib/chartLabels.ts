@@ -10,9 +10,12 @@ export function monthName(num: number): string {
 }
 
 export function periodLabel(p: ChartPeriod): string {
-  // weeks use W1..W4 (W-last = current); months use the MYT month name
+  // Weeks: the current week reads "Minggu ini"; earlier weeks show their
+  // Monday as DD/MM. Months use the MYT month name.
   if (p.label.startsWith('W')) {
-    return t('tab.thisWeek') + ' ' + p.label.replace('W', '#');
+    if (p.current) return t('tab.thisWeek');
+    const [, mm, dd] = p.range.start.split('-');
+    return `${dd}/${mm}`;
   }
   return monthName(Number(p.label));
 }

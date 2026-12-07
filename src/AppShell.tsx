@@ -193,7 +193,8 @@ function WelcomeRoute() {
     if (consent === 'unknown') return <ConsentErrorCard />;
     return <Navigate to={consent === 'agreed' ? '/' : '/consent'} replace />;
   }
-  return <Shell title="ResitKu" auth>{<S20Slot />}</Shell>;
+  // FEAT-037: the landing page is full width, outside the app shell.
+  return <S20Slot />;
 }
 
 function LoginRoute() {

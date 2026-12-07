@@ -50,7 +50,8 @@ export function RecordsChart({ periods }: { periods: ChartPeriod[] }) {
         width="100%"
         role="img"
         aria-label={aria}
-        style={{ display: 'block' }}
+        // Wide screens: cap the height so the chart doesn't grow to a full screen.
+        style={{ display: 'block', maxHeight: 300, maxWidth: 720 }}
       >
         {/* zero baseline */}
         <line x1={PAD_L} y1={PAD_T + plotH} x2={W - PAD_L} y2={PAD_T + plotH} stroke="var(--border)" strokeWidth={1} />
