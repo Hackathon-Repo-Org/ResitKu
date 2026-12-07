@@ -342,10 +342,7 @@ export function S09QuickSale() {
                       aria-pressed={effectiveSelected?.id === d.id}
                       onClick={() => pick(d)}
                     >
-                      <span className="initial-circle" style={{ background: initialColor(d.name) }}>
-                        {d.name.charAt(0).toUpperCase()}
-                      </span>
-                      <span style={{ fontWeight: 700 }}>{d.name}</span>
+                      <span className="dessert-name">{d.name}</span>
                       <span className="price">{formatMoney(d.price_sen)}</span>
                     </button>
                   ))}
@@ -461,12 +458,4 @@ export function S09QuickSale() {
       </Button>
     </div>
   );
-}
-
-// Fixed 6-colour palette for dessert initial circles, chosen by name (§8.7).
-const PALETTE = ['#1F7A5A', '#E07A3F', '#B42318', '#6B5E52', '#2B6CB0', '#8B5CF6'];
-function initialColor(name: string): string {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  return PALETTE[h % PALETTE.length];
 }

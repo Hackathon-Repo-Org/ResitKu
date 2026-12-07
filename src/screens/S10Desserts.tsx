@@ -171,9 +171,6 @@ export function S10Desserts() {
           <div className="desserts-grid stack">
           {rows.map((d) => (
             <div key={d.id} className="list-item">
-              <span className="initial-circle" style={{ background: '#1F7A5A' }}>
-                {d.name.charAt(0).toUpperCase()}
-              </span>
               <div className="item-body">
                 <div className="item-title">{d.name}</div>
                 <div className="item-sub money">{formatMoney(d.price_sen)}</div>

@@ -8,15 +8,16 @@ import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { Icon, type IconName } from '../components/Icon';
 
-const SECTIONS: Array<{ icon: IconName; title: string; body: string }> = [
-  { icon: 'camera', title: t('guide.step1Title'), body: t('guide.step1Body') },
-  { icon: 'cart', title: t('guide.step2Title'), body: t('guide.step2Body') },
-  { icon: 'store', title: t('guide.step3Title'), body: t('guide.step3Body') },
-  { icon: 'chart', title: t('guide.step4Title'), body: t('guide.step4Body') },
-  { icon: 'search', title: t('guide.step5Title'), body: t('guide.step5Body') },
-  { icon: 'receipt', title: t('guide.step6Title'), body: t('guide.step6Body') },
-  { icon: 'shield', title: t('guide.step7Title'), body: t('guide.step7Body') },
-  { icon: 'check', title: t('guide.step8Title'), body: t('guide.step8Body') },
+// Step numbers only; the text is translated at render (follows BM/EN).
+const SECTIONS: Array<{ icon: IconName; n: number }> = [
+  { icon: 'camera', n: 1 },
+  { icon: 'cart', n: 2 },
+  { icon: 'store', n: 3 },
+  { icon: 'chart', n: 4 },
+  { icon: 'search', n: 5 },
+  { icon: 'receipt', n: 6 },
+  { icon: 'shield', n: 7 },
+  { icon: 'check', n: 8 },
 ];
 
 export function S21Guide() {
@@ -35,9 +36,9 @@ export function S21Guide() {
             </span>
             <div>
               <h2 className="card-title" style={{ margin: '0 0 4px' }}>
-                {i + 1}. {s.title}
+                {i + 1}. {t(`guide.step${s.n}Title`)}
               </h2>
-              <p style={{ margin: 0 }}>{s.body}</p>
+              <p style={{ margin: 0 }}>{t(`guide.step${s.n}Body`)}</p>
             </div>
           </div>
         </Card>

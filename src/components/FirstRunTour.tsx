@@ -10,7 +10,8 @@ import { Button } from './Button';
 import { Icon } from './Icon';
 import { tourWasSeen, dismissTour } from '../lib/tourSeen';
 
-const STEPS = [t('tour.step1'), t('tour.step2'), t('tour.step3'), t('tour.step4')];
+// Keys, not text: translated at render so the tour follows the BM/EN switch.
+const STEPS = ['tour.step1', 'tour.step2', 'tour.step3', 'tour.step4'];
 
 export function FirstRunTour({ userId }: { userId: string }) {
   // Lazy initialiser: the localStorage read is local and synchronous, so the
@@ -41,7 +42,7 @@ export function FirstRunTour({ userId }: { userId: string }) {
           {step + 1}/{STEPS.length}
         </span>
       </div>
-      <p style={{ margin: '0 0 12px' }}>{STEPS[step]}</p>
+      <p style={{ margin: '0 0 12px' }}>{t(STEPS[step])}</p>
       <div className="row">
         {last ? (
           <Button variant="primary" onClick={close}>

@@ -7,23 +7,25 @@ import { NavLink } from 'react-router-dom';
 import { Icon, type IconName } from './Icon';
 import { LangSwitch } from './LangSwitch';
 import { Tag } from './Card';
-import { t } from '../i18n';
+import { t, useLang } from '../i18n';
 import { useApp } from '../AppContext';
 
-const NAV: Array<{ to: string; icon: IconName; label: string; end?: boolean }> = [
-  { to: '/', icon: 'receipt', label: t('btn.home'), end: true },
-  { to: '/receipt/new', icon: 'camera', label: t('nav.capture') },
-  { to: '/receipts', icon: 'search', label: t('title.find') },
-  { to: '/sell', icon: 'cart', label: t('title.sell') },
-  { to: '/desserts', icon: 'store', label: t('title.desserts') },
-  { to: '/records', icon: 'chart', label: t('title.records') },
-  { to: '/privacy', icon: 'shield', label: t('title.privacy') },
-  { to: '/account', icon: 'user', label: t('title.account') },
-  { to: '/guide', icon: 'info', label: t('nav.guide') },
+// Keys, not text: translated at render so the menu follows the BM/EN switch.
+const NAV: Array<{ to: string; icon: IconName; labelKey: string; end?: boolean }> = [
+  { to: '/', icon: 'receipt', labelKey: 'btn.home', end: true },
+  { to: '/receipt/new', icon: 'camera', labelKey: 'nav.capture' },
+  { to: '/receipts', icon: 'search', labelKey: 'title.find' },
+  { to: '/sell', icon: 'cart', labelKey: 'title.sell' },
+  { to: '/desserts', icon: 'store', labelKey: 'title.desserts' },
+  { to: '/records', icon: 'chart', labelKey: 'title.records' },
+  { to: '/privacy', icon: 'shield', labelKey: 'title.privacy' },
+  { to: '/account', icon: 'user', labelKey: 'title.account' },
+  { to: '/guide', icon: 'info', labelKey: 'nav.guide' },
 ];
 
 export function Sidebar() {
   const { demo } = useApp();
+  useLang(); // re-render on BM/EN switch
   return (
     <nav className="sidebar" aria-label={t('label.mainNav')}>
       <span className="sidebar-brand">
@@ -39,7 +41,7 @@ export function Sidebar() {
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
           >
             <Icon name={item.icon} size={20} />
-            {item.label}
+            {t(item.labelKey)}
           </NavLink>
         ))}
       </div>

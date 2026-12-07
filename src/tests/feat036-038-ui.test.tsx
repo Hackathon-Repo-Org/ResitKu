@@ -134,3 +134,37 @@ describe('FEAT-038 · install card', () => {
     expect(screen.queryByTestId('install-card')).toBeNull(); // single-use event
   });
 });
+
+describe('BM/EN switch reaches the sidebar, tour and guide', () => {
+  it('re-translates text that used to be fixed at load', async () => {
+    const { setLang, useLang } = await import('../i18n');
+    const { Sidebar } = await import('../components/Sidebar');
+    const { FirstRunTour } = await import('../components/FirstRunTour');
+    const { S21Guide } = await import('../screens/S21Guide');
+    function Harness() {
+      useLang(); // same as AppShell: re-render on a language change
+      return (
+        <MemoryRouter>
+          <Sidebar />
+          <FirstRunTour userId="lang-test-user" />
+          <S21Guide />
+        </MemoryRouter>
+      );
+    }
+    const count = (s: string) =>
+      screen.queryAllByText((_, el) =>
+        !!el && Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? '').includes(s)),
+      ).length;
+    const texts = () => [t('nav.capture'), t('tour.step1'), t('guide.step1Body')];
+    setLang('ms');
+    render(<Harness />);
+    const bm = texts();
+    for (const s of bm) expect(count(s)).toBeGreaterThan(0);
+    act(() => setLang('en'));
+    const en = texts();
+    for (let i = 0; i < en.length; i++) expect(en[i]).not.toBe(bm[i]);
+    for (const s of en) expect(count(s)).toBeGreaterThan(0);
+    for (const s of bm) expect(count(s)).toBe(0);
+    act(() => setLang('ms'));
+  });
+});
