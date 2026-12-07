@@ -20,16 +20,23 @@ import * as crypto from 'node:crypto';
 // SUPABASE_SERVICE_ROLE_KEY), read once per cold start and cached.
 // Without SECRET_ID (local runs), plain process.env is used.
 const secretsCache = new Map<string, string>();
-// FQ-069: remember whether SECRET_ID is set — with it set, plain process.env is
-// NOT consulted (a stale/missing key must not silently fall back).
+// FQ-069: remember whether SECRET_ID is set — with it set, the SECRET names
+// below are NOT read from plain process.env (a stale/missing key must not
+// silently fall back).
 let secretMode = false;
 
-function loadFromEnv(n: string): string | undefined {
+// FQ-105: only these two names are secret-only. Every other setting
+// (SUPABASE_URL, SUPABASE_ANON_KEY, ALLOWED_ORIGINS, AI_ENABLED, ILMU_API_URL,
+// ILMU_MODEL, ILMU_TIMEOUT_MS, ILMU_MOCK) is a plain Lambda environment
+// variable; a value present in the secret JSON still takes precedence.
+export const SECRET_ONLY_NAMES: ReadonlySet<string> = new Set(['ILMU_API_KEY', 'SUPABASE_SERVICE_ROLE_KEY']);
+
+export function loadFromEnv(n: string): string | undefined {
   const cached = secretsCache.get(n);
   if (cached !== undefined) return cached;
-  // FQ-069: when SECRET_ID is set, env fallback is disabled — secrets come
-  // from Secrets Manager only.
-  return secretMode ? undefined : process.env[n];
+  // FQ-069: in secret mode the secret names come from Secrets Manager only.
+  if (secretMode && SECRET_ONLY_NAMES.has(n)) return undefined;
+  return process.env[n];
 }
 
 (globalThis as unknown as { envGet: (n: string) => string | undefined }).envGet = (n) =>
