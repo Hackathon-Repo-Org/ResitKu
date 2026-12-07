@@ -191,3 +191,17 @@ export async function getTodayCounts(): Promise<Result<{ receipts: number; sales
     return { receipts: receiptsRes.count ?? 0, sales: salesRes.count ?? 0 };
   });
 }
+
+// Profile card (S16): all-time counts for the signed-in user (RLS limits the
+// rows to the user's own). head:true + count:'exact' returns no row data.
+export async function getAccountCounts(): Promise<
+  Result<{ receipts: number; sales: number; desserts: number }>
+> {
+  return guard(async () => {
+    const count = (table: 'receipts' | 'sales' | 'desserts') =>
+      supabase.from(table).select('id', { count: 'exact', head: true });
+    const [r, s, d] = await Promise.all([count('receipts'), count('sales'), count('desserts')]);
+    for (const x of [r, s, d]) if (x.error) throw new Error(x.error.message);
+    return { receipts: r.count ?? 0, sales: s.count ?? 0, desserts: d.count ?? 0 };
+  });
+}

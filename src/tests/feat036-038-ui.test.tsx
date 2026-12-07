@@ -113,25 +113,40 @@ describe('FEAT-037 · landing page', () => {
   });
 });
 
-describe('FEAT-038 · install card', () => {
-  it('hidden until the browser offers install; the button opens the prompt', async () => {
-    render(<InstallCard />);
-    expect(screen.queryByTestId('install-card')).toBeNull();
+describe('FEAT-038 · install card (Uiverse form design)', () => {
+  it('Android: Install opens the browser prompt when offered', async () => {
+    localStorage.removeItem('resitku:install-card-hidden');
     const prompt = vi.fn(async () => {});
-    act(() => {
-      __setInstallEventForTest(
-        Object.assign(new Event('beforeinstallprompt'), {
-          prompt,
-          userChoice: Promise.resolve({ outcome: 'accepted' as const }),
-        }),
-      );
-    });
+    __setInstallEventForTest(
+      Object.assign(new Event('beforeinstallprompt'), {
+        prompt,
+        userChoice: Promise.resolve({ outcome: 'accepted' as const }),
+      }),
+    );
+    render(<InstallCard />);
     expect(screen.getByTestId('install-card')).toBeTruthy();
+    expect(screen.getByText(t('install.android1'))).toBeTruthy();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: new RegExp(t('btn.installApp')) }));
+      fireEvent.click(screen.getByRole('button', { name: t('btn.installApp') }));
     });
     expect(prompt).toHaveBeenCalledOnce();
-    expect(screen.queryByTestId('install-card')).toBeNull(); // single-use event
+    expect(screen.queryByTestId('install-card')).toBeNull(); // accepted → hidden
+    localStorage.removeItem('resitku:install-card-hidden');
+  });
+
+  it('iPhone tab shows the Safari steps; Got it hides the card and remembers', () => {
+    localStorage.removeItem('resitku:install-card-hidden');
+    __setInstallEventForTest(null);
+    render(<InstallCard />);
+    fireEvent.click(screen.getByRole('tab', { name: 'iPhone' }));
+    expect(screen.getByRole('tab', { name: 'iPhone', selected: true })).toBeTruthy();
+    expect(screen.getByText(t('install.iphone1'))).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: t('install.gotIt') }));
+    expect(screen.queryByTestId('install-card')).toBeNull();
+    cleanup();
+    render(<InstallCard />);
+    expect(screen.queryByTestId('install-card')).toBeNull();
+    localStorage.removeItem('resitku:install-card-hidden');
   });
 });
 

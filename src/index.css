@@ -1860,3 +1860,496 @@ a.list-item:hover {
     min-height: 340px;
   }
 }
+
+/* ---------------------------------------------------------------------
+   Profile card (S16 Account)
+   From Uiverse.io by WattoRex - https://uiverse.io/WattoRex/odd-fish-37
+   MIT License, Copyright (c) WattoRex (Valentin Manier)
+   Classes renamed card-profile/prof-* → rk-prof-*. The demo's
+   transform: scale(0.8) is dropped and the fixed 360px width became a
+   max-width so it fits phones. Bebas Neue is not bundled (no external font
+   request); Impact / Arial Narrow stand in.
+   --------------------------------------------------------------------- */
+.rk-prof-card {
+  --rk-prof-ink: #0a0a0a;
+  --rk-prof-display: 'Bebas Neue', Impact, 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  background: #f5f5f0;
+  border: 5px solid var(--rk-prof-ink);
+  box-shadow: 8px 8px 0 var(--rk-prof-ink);
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 360px;
+  color: var(--rk-prof-ink);
+}
+.rk-prof-photo {
+  height: 160px;
+  background: #f5e642;
+  border-bottom: 5px solid var(--rk-prof-ink);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+.rk-prof-photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent 0px,
+    transparent 8px,
+    rgba(0, 0, 0, 0.12) 8px,
+    rgba(0, 0, 0, 0.12) 10px
+  );
+}
+.rk-prof-photo-num {
+  font-family: var(--rk-prof-display);
+  font-size: 7rem;
+  line-height: 0.85;
+  color: rgba(0, 0, 0, 0.08);
+  position: absolute;
+  right: -8px;
+  bottom: -10px;
+  letter-spacing: -0.02em;
+  pointer-events: none;
+}
+.rk-prof-avatar {
+  width: 72px;
+  height: 72px;
+  background: var(--rk-prof-ink);
+  border: 5px solid var(--rk-prof-ink);
+  border-bottom: none;
+  border-left: none;
+  margin-left: 20px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--rk-prof-display);
+  font-size: 2rem;
+  color: #f5e642;
+  flex-shrink: 0;
+}
+.rk-prof-status {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  background: #00e060;
+  border: 3px solid var(--rk-prof-ink);
+  box-shadow: 3px 3px 0 var(--rk-prof-ink);
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  padding: 3px 8px;
+  text-transform: uppercase;
+}
+.rk-prof-status--demo {
+  background: #ff9f43;
+}
+.rk-prof-body {
+  padding: 16px 18px 0;
+}
+.rk-prof-handle {
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #a8a49a;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+  overflow-wrap: anywhere;
+}
+.rk-prof-name {
+  font-family: var(--rk-prof-display);
+  font-size: 2.4rem;
+  line-height: 0.88;
+  color: var(--rk-prof-ink);
+  letter-spacing: -0.01em;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.rk-prof-bio {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--rk-prof-ink);
+  border-left: 5px solid #e8180a;
+  padding-left: 10px;
+  line-height: 1.55;
+  margin-bottom: 14px;
+}
+.rk-prof-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  border-top: 3px solid var(--rk-prof-ink);
+}
+.rk-prof-stat {
+  padding: 12px 10px;
+  border-right: 3px solid var(--rk-prof-ink);
+  text-align: center;
+}
+.rk-prof-stat:last-child {
+  border-right: none;
+}
+.rk-prof-stat .rk-prof-sv {
+  font-family: var(--rk-prof-display);
+  font-size: 1.8rem;
+  line-height: 1;
+  color: var(--rk-prof-ink);
+  display: block;
+}
+.rk-prof-stat .rk-prof-sl {
+  font-size: 0.48rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: #a8a49a;
+  text-transform: uppercase;
+  display: block;
+  margin-top: 2px;
+}
+/* The app's global button rules are overridden here so the card keeps its look */
+button.rk-prof-btn {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  background: var(--rk-prof-ink);
+  color: #f5e642;
+  border: none;
+  border-top: 5px solid var(--rk-prof-ink);
+  border-radius: 0;
+  font-family: var(--rk-prof-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-align: center;
+  min-height: 48px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+button.rk-prof-btn:hover {
+  background: #f5e642;
+  color: var(--rk-prof-ink);
+}
+.rk-prof-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 4px 8px 12px 0; /* room for the 8px hard shadow */
+}
+
+/* ---------------------------------------------------------------------
+   Confirm dialog (delete / reset)
+   From Uiverse.io by 0xnihilism - https://uiverse.io/0xnihilism/thin-crab-36
+   MIT License, Copyright (c) 0xnihilism (0xNihilist )
+   Classes renamed brutalist-card* → rk-warn*; <a> → <button> (global button
+   rules are reset below). Fixed 320px width became a max-width for phones.
+   --------------------------------------------------------------------- */
+.rk-warn {
+  width: 100%;
+  max-width: 320px;
+  border: 4px solid #000;
+  background-color: #fff;
+  padding: 1.5rem;
+  box-shadow: 10px 10px 0 #000;
+  font-family: 'Arial', sans-serif;
+}
+.rk-warn__header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid #000;
+  padding-bottom: 1rem;
+}
+.rk-warn__icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #000;
+  padding: 0.5rem;
+}
+.rk-warn__icon svg {
+  height: 1.5rem;
+  width: 1.5rem;
+  fill: #fff;
+}
+.rk-warn__alert {
+  font-weight: 900;
+  color: #000;
+  font-size: 1.5rem;
+  text-transform: uppercase;
+}
+.rk-warn__message {
+  margin-top: 1rem;
+  color: #000;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  border-bottom: 2px solid #000;
+  padding-bottom: 1rem;
+  font-weight: 600;
+}
+.rk-warn__actions {
+  margin-top: 1rem;
+}
+button.rk-warn__button {
+  display: block;
+  width: 100%;
+  padding: 0.75rem;
+  text-align: center;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  border: 3px solid #000;
+  border-radius: 0;
+  background-color: #fff;
+  color: #000;
+  position: relative;
+  transition: all 0.2s ease;
+  box-shadow: 5px 5px 0 #000;
+  overflow: hidden;
+  text-decoration: none;
+  margin-bottom: 1rem;
+  cursor: pointer;
+}
+button.rk-warn__button:last-child {
+  margin-bottom: 0.25rem;
+}
+button.rk-warn__button--read {
+  background-color: #000;
+  color: #fff;
+}
+button.rk-warn__button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transition: all 0.6s;
+}
+button.rk-warn__button:hover::before {
+  left: 100%;
+}
+button.rk-warn__button:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 #000;
+}
+button.rk-warn__button--mark:hover {
+  background-color: #296fbb;
+  border-color: #296fbb;
+  color: #fff;
+  box-shadow: 7px 7px 0 #004280;
+}
+button.rk-warn__button--read:hover {
+  background-color: #ff0000;
+  border-color: #ff0000;
+  color: #fff;
+  box-shadow: 7px 7px 0 #800000;
+}
+button.rk-warn__button:active {
+  transform: translate(5px, 5px);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  button.rk-warn__button,
+  button.rk-warn__button::before {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Install card (Home)
+   From Uiverse.io by zanina-yassine - https://uiverse.io/zanina-yassine/bad-cat-10
+   MIT License, Copyright (c) zanina-yassine (Yassine Zanina)
+   Classes renamed (modal/form/tab/… → rk-install__*). Fixed 450px width became
+   a max-width. The tab indicator follows the selected tab (click) as well as
+   hover. Global button rules are reset for the tabs and the green button.
+   The old .install-card rules above are no longer used.
+   --------------------------------------------------------------------- */
+.rk-install {
+  width: 100%;
+  max-width: 450px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, #dcf9e0 0%, #ffffff 30.21%);
+  box-shadow:
+    0px 187px 75px rgba(0, 0, 0, 0.01),
+    0px 105px 63px rgba(0, 0, 0, 0.05),
+    0px 47px 47px rgba(0, 0, 0, 0.09),
+    0px 12px 26px rgba(0, 0, 0, 0.1),
+    0px 0px 0px rgba(0, 0, 0, 0.1);
+  border-radius: 16px;
+}
+.rk-install__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rk-install__banner {
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  background-size: 100%;
+  background-repeat: no-repeat;
+}
+.rk-install__title {
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 21px;
+  text-align: center;
+  color: #2b2b2f;
+  margin: 0 0 15px;
+}
+.rk-install__description {
+  max-width: 80%;
+  margin: auto;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  color: #5f5d6b;
+}
+.rk-install__tabs {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  position: relative;
+  padding: 2px;
+  background-color: #ebebec;
+  border-radius: 9px;
+  margin: 10px 20px 0px 20px;
+}
+.rk-install__indicator {
+  width: 50%;
+  height: 28px;
+  background: #ffffff;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  z-index: 9;
+  border: 0.5px solid rgba(0, 0, 0, 0.04);
+  box-shadow: 0px 3px 8px rgba(0, 0, 0, 0.12), 0px 3px 1px rgba(0, 0, 0, 0.04);
+  border-radius: 7px;
+  transition: all 0.2s ease-out;
+}
+.rk-install__indicator.is-2 {
+  left: calc(50% - 2px);
+}
+button.rk-install__tab {
+  width: 50%;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  position: relative;
+  z-index: 99;
+  background-color: transparent;
+  border: 0;
+  border-radius: 7px;
+  outline: none;
+  flex: none;
+  align-self: stretch;
+  flex-grow: 1;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 14px;
+  color: #2b2b2f;
+}
+button.rk-install__tab:focus-visible {
+  outline: 2px solid #0bdd12;
+}
+.rk-install__tab--1:hover ~ .rk-install__indicator {
+  left: 2px;
+}
+.rk-install__tab--2:hover ~ .rk-install__indicator {
+  left: calc(50% - 2px);
+}
+.rk-install__benefits {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.rk-install__benefits > span {
+  font-size: 15px;
+  color: #2b2b2f;
+  font-weight: 700;
+}
+.rk-install__benefits ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rk-install__benefits ul li {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.rk-install__benefits ul li svg {
+  flex: none;
+}
+.rk-install__benefits ul li span {
+  font-weight: 600;
+  font-size: 12px;
+  color: #5f5d6b;
+}
+.rk-install__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px;
+  border-top: 1px solid #ebebec;
+}
+.rk-install__price {
+  position: relative;
+  font-size: 32px;
+  color: #2b2b2f;
+  font-weight: 900;
+}
+.rk-install__price sup {
+  font-size: 13px;
+}
+.rk-install__price sub {
+  width: fit-content;
+  position: absolute;
+  font-size: 11px;
+  color: #5f5d6b;
+  bottom: 5px;
+  display: inline-block;
+  white-space: nowrap;
+}
+button.rk-install__btn {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  width: 215px;
+  max-width: 60%;
+  height: 40px;
+  background: #0bdd12;
+  box-shadow: 0px 0.5px 0.5px #efefef, 0px 1px 0.5px rgba(239, 239, 239, 0.5);
+  border-radius: 7px;
+  border: 0;
+  outline: none;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.15, 0.83, 0.66, 1);
+}
+button.rk-install__btn:hover {
+  background-color: #07b90d;
+}
+button.rk-install__btn:focus-visible {
+  outline: 2px solid #2b2b2f;
+  outline-offset: 2px;
+}

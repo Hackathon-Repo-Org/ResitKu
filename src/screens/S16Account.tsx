@@ -3,12 +3,14 @@
 // FQ-100: the inline LangSwitch is mobile-only; on desktop the sidebar footer
 // already carries the single toggle (one-toggle rule).
 
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getBusinessName } from '../api/resit';
 import { signOut } from '../api/auth';
 import { t } from '../i18n';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
-import { Icon } from '../components/Icon';
+import { ProfileCard } from '../components/ProfileCard';
 import { BusinessNameField } from '../components/BusinessNameField';
 import { LangSwitch } from '../components/LangSwitch';
 import { useIsDesktop } from '../components/useIsDesktop';
@@ -20,6 +22,23 @@ export function S16Account() {
   const isDesktop = useIsDesktop();
 
   const email = session?.user?.email ?? null;
+  // Profile card: shows the saved business name; updated when it is saved below.
+  const [businessName, setBusinessName] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    getBusinessName().then((r) => {
+      if (!cancelled && r.ok) setBusinessName(r.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function editProfile() {
+    const input = document.getElementById('business-name');
+    input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    input?.focus();
+  }
 
   async function doLogout() {
     await signOut();
@@ -29,22 +48,19 @@ export function S16Account() {
 
   return (
     <div className="stack">
-      <Card>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-          <span className="tile-icon" style={{ width: 40, height: 40, background: 'var(--primary-soft)', color: 'var(--primary)' }}>
-            <Icon name="user" size={22} />
-          </span>
-          <h1 className="screen-title" style={{ margin: 0 }}>{t('title.account')}</h1>
-        </div>
-        {demo ? (
-          <p className="hint">{t('label.demoAccount')}</p>
-        ) : (
-          <p className="hint">{t('label.signedInAs', { email: email ?? '—' })}</p>
-        )}
-      </Card>
+      <h1 className="screen-title">{t('title.account')}</h1>
+      <div className="rk-prof-wrap">
+        <ProfileCard businessName={businessName} email={email} demo={demo} onEdit={editProfile} />
+      </div>
+      {/* the plain signed-in line stays for real accounts (demo: the card says it) */}
+      {!demo && (
+        <p className="hint" style={{ textAlign: 'center', margin: 0 }}>
+          {t('label.signedInAs', { email: email ?? '—' })}
+        </p>
+      )}
 
       <Card>
-        <BusinessNameField />
+        <BusinessNameField onSaved={setBusinessName} />
       </Card>
 
       {!isDesktop && <LangSwitch />}
