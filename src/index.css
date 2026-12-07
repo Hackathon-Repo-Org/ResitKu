@@ -2534,3 +2534,8 @@ button.rk-install__btn:focus-visible,
 button.rk-install__tab:focus-visible {
   outline-color: var(--accent);
 }
+
+/* Profile card: wider (user request); the big faded background initials were removed */
+.rk-prof-card {
+  max-width: 480px;
+}

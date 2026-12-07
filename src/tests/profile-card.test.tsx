@@ -16,7 +16,7 @@ describe('ProfileCard', () => {
     const onEdit = vi.fn();
     render(<ProfileCard businessName="Kuih Mak Ani" email="ani@example.com" demo={false} onEdit={onEdit} />);
     expect(screen.getByText('Kuih Mak Ani')).toBeTruthy();
-    expect(screen.getAllByText('KM')).toHaveLength(2); // avatar + big background mark
+    expect(screen.getAllByText('KM')).toHaveLength(1); // avatar only
     expect(screen.getByText('ani@example.com')).toBeTruthy();
     expect(screen.getByText(new RegExp(t('profile.statusActive')))).toBeTruthy();
     await waitFor(() => expect(screen.getByText('34')).toBeTruthy());

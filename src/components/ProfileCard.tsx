@@ -52,7 +52,6 @@ export function ProfileCard({
   return (
     <div className="rk-prof-card" data-testid="profile-card">
       <div className="rk-prof-photo">
-        <div className="rk-prof-photo-num" aria-hidden="true">{mono}</div>
         <div className="rk-prof-avatar" aria-hidden="true">{mono}</div>
         <div className={`rk-prof-status ${demo ? 'rk-prof-status--demo' : ''}`}>
           ● {demo ? t('profile.statusDemo') : t('profile.statusActive')}
