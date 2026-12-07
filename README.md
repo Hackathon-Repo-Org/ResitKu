@@ -1,62 +1,96 @@
 # ResitKu
 
-Resit & catatan perniagaan kecil anda — a mobile-first web app for a home dessert seller to
-save supplier receipts (photo or typed), find them later by supplier or date, record sales
-quickly, and see today's and this week's totals honestly.
+**Resit & catatan perniagaan kecil anda.** Receipts and sales records for home food sellers, right from the phone.
 
-One line on who it is for: a home-based dessert seller who keeps business records on paper.
+### 🔗 Live app: **https://main.d3uub3i71kzxom.amplifyapp.com**
 
-## Stack
+> Tap **Cuba demo** on the welcome screen to try it with made-up data. No account needed.
 
-- React 18 + TypeScript + Vite (plain CSS, single column, max 480px)
-- Supabase: Postgres + Auth + Storage (region ap-southeast-1, Singapore)
-- React Router v6, `@supabase/supabase-js` v2, `idb-keyval`, Vitest
+Built for the **Ilmucode Jom Bina Hackathon 2026**.
 
-## Setup
+---
 
-1. `npm install`
-2. Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
-   (anon/public key only — never the service-role key).
-3. Apply the SQL migrations in `supabase/migrations/` (0001–0004) to your Supabase project,
-   in order, via the Supabase SQL editor.
-4. `npm run dev` for local development (needs `.env`; `crypto.randomUUID` requires HTTPS or localhost).
+## The problem
 
-## Scripts
+Many home food and dessert sellers in Malaysia run their business from the kitchen and keep records on paper or in WhatsApp. Supplier receipts fade or get lost, sales are scribbled in a notebook, and at the end of the week nobody knows how much came in and how much went out.
 
-- `npm run dev` — local dev server
-- `npm run build` — production build (`tsc -b && vite build`)
-- `npm test` — Vitest unit tests (`src/tests/`)
+## What ResitKu does
 
-## Deploy
+| | |
+|---|---|
+| 📸 **Snap a supplier receipt** | Take a photo (camera or gallery). The photo is shrunk and its hidden location data is removed before upload. |
+| 🤖 **Optional AI reading** | The **ILMU** model by **YTL AI Labs** reads the photo and suggests the supplier, date and total. Every suggestion is marked *Sila semak*: the seller checks it and taps Save herself. AI never saves anything on its own, and it is off until she allows it. |
+| 🛒 **Record a sale in a few taps** | Tap the desserts sold, or enter one daily total. |
+| 🧾 **Sales resit** | Turn a sale into a numbered resit image (R-0001…) to share with the customer. |
+| 📊 **Records** | Today, this week and this month: sales, spending, best sellers, spending by category, earlier periods, and CSV export. |
+| 🔍 **Find any receipt** | Search by supplier or date, filter by category or amount, open and zoom the photo, edit or delete. |
+| 🌐 **BM / EN** | Every screen in Bahasa Melayu and English. |
+| 📖 **Built-in guide** | A welcome page for first-time visitors, a short first-run tour and a step-by-step guide. |
 
-Static SPA. The live hackathon URL runs on **AWS Amplify Hosting** (see
-`user_preview.md` §8.9): connect the GitHub repo, app root `app/`, build
-`npm ci && npm run build`, output `dist`, with the SPA rewrite rule from §8.9
-so deep links like `/receipts` load `index.html`. Any other static host with an
-SPA rewrite also works.
+**Honest saving:** "Resit disimpan" appears only after the server confirms the save. A retry after a lost connection never creates a duplicate.
 
-**Deploy checklist (in order):**
+## Privacy by design
 
-1. Create the Supabase project in region **ap-southeast-1** (see `docs/production-setup.md`).
-2. Apply the SQL migrations **in order** via the Supabase SQL editor:
-   `supabase/migrations/0001_init.sql` → `0002_rls.sql` → `0003_storage.sql` →
-   `0004_demo.sql` → `0005_resit_no.sql`.
-3. In the Supabase dashboard: enable **email + password** auth, **disable email
-   confirmations**, and enable **anonymous sign-ins** (needed for the judge demo).
-4. Push this repo to GitHub and connect it to AWS Amplify Hosting.
-5. Set the Amplify env vars: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
-   (the **anon/public** key only — never the service-role key).
-6. Deploy, then open the live URL on a phone over HTTPS and refresh a deep link
-   (e.g. `/receipts`) to confirm the SPA rewrite works.
+- Each user sees only their own records (row-level security on every table, private photo storage with short-lived links).
+- No IC number, TIN, address, bank or buyer details are ever asked for.
+- Receipt photos go to the AI only with the user's explicit permission, which can be withdrawn at any time. The AI usage log stores no photo and no receipt text.
+- Users can request deletion of all their data inside the app.
+- ResitKu is a record-keeping helper, **not** an e-Invoice service and not tax advice.
 
-## Built with
+## How it works
 
-- [ILMUcode](https://ilmucode.com) — AI coding assistant (implementation)
-- [Vite](https://vite.dev), [React](https://react.dev), [Supabase](https://supabase.com),
-  [Vitest](https://vitest.dev)
+```
+Phone browser (React SPA on AWS Amplify)
+   │
+   ├── Supabase (Singapore): login, Postgres with row-level security, private photo storage
+   │
+   └── AWS Lambda "read-receipt" (Singapore): checks the login, consent and daily AI limit
+          │   keys kept in AWS Secrets Manager
+          └── ILMU vision model (YTL AI Labs): suggests supplier / date / total
+```
 
-## Notes
+| Layer | Technology |
+|---|---|
+| Web app | React 18, TypeScript, Vite, React Router, plain CSS (mobile-first, responsive desktop layout) |
+| Backend | Supabase: Auth (email + anonymous demo), Postgres + RLS, Storage |
+| AI gateway | AWS Lambda (Node 22, arm64) with a Function URL, Secrets Manager, CloudWatch logs |
+| AI model | ILMU `ilmu-vision-v1.3` by YTL AI Labs |
+| Hosting | AWS Amplify Hosting |
+| Tests | Vitest (300 tests), pgTAP database tests (45), oxlint |
 
-- Money is stored as integer sen; dates use timezone Asia/Kuala_Lumpur; week = Monday–Sunday.
-- No AI service, no analytics, no offline mode in v1.
-- This app is not an e-Invoice service and not tax advice. "Resit ini bukan e-Invois."
+## Run it locally
+
+Full guide: [`docs/SETUP-local.md`](docs/SETUP-local.md). It needs Node 22+ and Docker. No cloud account or API key is needed: the AI runs in mock mode.
+
+```bash
+npm ci
+cp .env.example .env
+cp supabase/functions/.env.example supabase/functions/.env
+npx supabase start && npx supabase db reset
+npx supabase functions serve read-receipt --env-file supabase/functions/.env   # 2nd terminal
+npm run dev                                                                   # 3rd terminal → http://localhost:5173
+```
+
+| Command | What |
+|---|---|
+| `npm test` | Unit and integration tests |
+| `npx supabase test db` | Database (pgTAP) tests |
+| `npm run build` | Type check and production build |
+| `npx oxlint` | Code checker |
+| `npm run build:lambda` | Bundle the AWS Lambda |
+
+## Project layout
+
+| Folder | Contents |
+|---|---|
+| `src/screens/` | One file per screen (S01 login … S21 guide) |
+| `src/api/` | Data functions (receipts, sales, desserts, records, AI, …) |
+| `src/lib/` | Helpers: money in integer sen, Malaysia-time dates, image compression |
+| `src/i18n/` | All BM and EN text |
+| `supabase/migrations/` | Database schema and security, 0001–0009 |
+| `supabase/functions/read-receipt/` | AI gateway logic (shared by the local function and the Lambda) |
+| `aws/read-receipt/` | AWS Lambda adapter |
+| `ai-eval/` | 20 sample receipts for the AI accuracy check |
+| `docs/` | Setup, production setup and project documents |
+
+More detail for contributors: [`HANDOVER.md`](HANDOVER.md) · Production setup: [`docs/production-setup.md`](docs/production-setup.md)
